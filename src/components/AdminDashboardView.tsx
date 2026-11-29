@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   BarChart3,
   Package,
@@ -16,6 +16,7 @@ import {
   ToggleLeft,
   ToggleRight,
   Download,
+  Upload,
   ClipboardList,
   Share2,
   Menu,
@@ -44,6 +45,7 @@ import { fetchAllWaitlistEntriesForAdmin, fetchAllSalesOrdersForAdmin, updateSal
 import { nextAdminStatuses, type SalesOrder, type SalesOrderStatus, type PromoCode } from '../lib/salesN12.ts';
 import type { SharedStoryDoc } from '../lib/storySharingN13.ts';
 import { Locale, formatCurrency, formatScoreOutOfFive, translations, fmt } from '../lib/i18n.ts';
+import { getDriveClientId, requestDriveAccessToken, uploadImageToDrive, isDriveUploadError } from '../lib/googleDrive.ts';
 
 interface AdminDashboardViewProps {
   perfumes: PerfumeDoc[];
@@ -474,6 +476,13 @@ export function AdminDashboardView({
   const [formSourceDate, setFormSourceDate] = useState('');
   const [formPhotoUrl, setFormPhotoUrl] = useState('');
   const [formPhotoChecklist, setFormPhotoChecklist] = useState({ ratio: false, background: false, rounded: false, cover: false });
+  // Upload via Drive (perintah founder 29 Nov 2026): status upload sesi ini
+  // + URL hasil upload, untuk mencatat image_source saat simpan. Token
+  // Drive tidak disimpan di state — hanya hidup di memori saat upload.
+  const [driveUploadStatus, setDriveUploadStatus] = useState<'idle' | 'uploading' | 'done' | 'error'>('idle');
+  const [driveUploadError, setDriveUploadError] = useState<string | null>(null);
+  const [driveUploadedUrl, setDriveUploadedUrl] = useState('');
+  const driveFileInputRef = useRef<HTMLInputElement | null>(null);
   const [formSampleCandidate, setFormSampleCandidate] = useState(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [formSaveError, setFormSaveError] = useState<string | null>(null);
@@ -506,6 +515,9 @@ export function AdminDashboardView({
     setFormSourceDate('');
     setFormPhotoUrl('');
     setFormPhotoChecklist({ ratio: false, background: false, rounded: false, cover: false });
+    setDriveUploadStatus('idle');
+    setDriveUploadError(null);
+    setDriveUploadedUrl('');
     setFormSampleCandidate(false);
     setFormErrors({});
     setFormSaveError(null);
@@ -550,6 +562,11 @@ export function AdminDashboardView({
       rounded: Boolean(p.photo_verified),
       cover: Boolean(p.photo_verified),
     });
+    // Upload sesi sebelumnya tidak terbawa ke edit berikutnya: URL yang
+    // dimuat bukan hasil upload sesi ini, jadi image_source lama dipertahankan.
+    setDriveUploadStatus('idle');
+    setDriveUploadError(null);
+    setDriveUploadedUrl('');
     setFormSampleCandidate(p.sample_candidate);
     setFormErrors({});
     setFormSaveError(null);
@@ -600,6 +617,13 @@ export function AdminDashboardView({
       ...(formPhotoUrl.trim()
         ? { photo_url: formPhotoUrl.trim(), photo_verified: photoVerified }
         : { photo_url: undefined, photo_verified: false }),
+      // Bila URL foto saat ini adalah hasil upload Drive sesi ini, catat
+      // sumbernya di field image_source yang sudah ada di skema (bukan
+      // field baru). Bila admin menempel URL lain sesudah upload, kondisi
+      // ini tidak terpenuhi dan image_source lama dipertahankan.
+      ...(formPhotoUrl.trim() !== '' && driveUploadedUrl !== '' && formPhotoUrl.trim() === driveUploadedUrl
+        ? { image_source: 'Google Drive (upload admin)' }
+        : {}),
       ...(formSeason ? { season: formSeason } : { season: undefined }),
       ...(formOccasionTags.length > 0 ? { occasion_tags: formOccasionTags } : { occasion_tags: undefined }),
       ...(formPerfumer.trim() ? { perfumer: formPerfumer.trim() } : { perfumer: undefined }),
@@ -638,6 +662,63 @@ export function AdminDashboardView({
   ];
 
   const admin = translations[locale].admin;
+  // Client ID Drive dibaca sekali per render; null = setup belum dilakukan
+  // (tombol tampil nonaktif, form tetap berfungsi penuh via URL).
+  const driveClientId = getDriveClientId();
+
+  /** Petakan kode error upload Drive (googleDrive.ts) ke teks i18n. */
+  const driveErrorMessage = (err: unknown): string => {
+    if (!isDriveUploadError(err)) return admin.photoUploadDriveErrorUpload;
+    switch (err.code) {
+      case 'not_image': return admin.photoUploadDriveErrorNotImage;
+      case 'popup_blocked': return admin.photoUploadDriveErrorPopupBlocked;
+      case 'popup_closed': return admin.photoUploadDriveErrorPopupClosed;
+      case 'access_denied': return admin.photoUploadDriveErrorAccessDenied;
+      case 'permission_failed': return admin.photoUploadDriveErrorPermission;
+      case 'gis_load_failed': return admin.photoUploadDriveErrorGis;
+      case 'no_client_id': return admin.photoUploadDriveSetupMissing;
+      case 'token_failed': return admin.photoUploadDriveErrorToken;
+      case 'upload_failed':
+      default: return admin.photoUploadDriveErrorUpload;
+    }
+  };
+
+  /** Tombol "Upload via Drive": buka file picker; upload sendiri jalan di onChange. */
+  const handleDriveUploadClick = () => {
+    if (!driveClientId || driveUploadStatus === 'uploading') return;
+    setDriveUploadError(null);
+    driveFileInputRef.current?.click();
+  };
+
+  /**
+   * Alur upload Drive (client-side, tanpa backend): pilih file gambar →
+   * minta access token GIS (scope drive.file) → upload multipart →
+   * bagikan publik → isi URL foto + tandai sumber. Checklist verifikasi
+   * foto TIDAK dicentang otomatis — admin tetap memeriksa manual.
+   */
+  const handleDriveFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Kosongkan value agar file yang sama bisa dipilih ulang.
+    e.target.value = '';
+    if (!file) return;
+    if (!driveClientId) {
+      setDriveUploadStatus('error');
+      setDriveUploadError(admin.photoUploadDriveSetupMissing);
+      return;
+    }
+    setDriveUploadStatus('uploading');
+    setDriveUploadError(null);
+    try {
+      const token = await requestDriveAccessToken(driveClientId);
+      const { thumbnailUrl } = await uploadImageToDrive(file, token);
+      setFormPhotoUrl(thumbnailUrl);
+      setDriveUploadedUrl(thumbnailUrl);
+      setDriveUploadStatus('done');
+    } catch (err) {
+      setDriveUploadStatus('error');
+      setDriveUploadError(driveErrorMessage(err));
+    }
+  };
   const navItems: { id: AdminTab; label: string; icon: typeof BarChart3; count?: number }[] = [
     { id: 'analytics', label: admin.navDashboard, icon: BarChart3 },
     { id: 'catalog', label: admin.navCatalog, icon: Package, count: perfumes.length },
@@ -2468,7 +2549,26 @@ export function AdminDashboardView({
                     <div className="space-y-1">
                       <label htmlFor="admin-perfume-photo-url" className="block font-semibold">URL foto (bukan hasil pencarian/marketplace)</label>
                       <input type="url" value={formPhotoUrl} id="admin-perfume-photo-url" name="perfume-photo-url" autoComplete="off" spellCheck={false} onChange={e => setFormPhotoUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/foto-produk.jpg" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                      <p className="text-[11px] text-muted">Upload file ditunda sampai keputusan Blaze — v1 hanya foto via URL + checklist verifikasi.</p>
+                      <p className="text-[11px] text-muted">{admin.photoUploadDriveNote}</p>
+                    </div>
+                    {/* Upload via Drive (perintah founder 29 Nov 2026): file
+                        dipilih → token GIS (scope drive.file) → upload
+                        multipart → dibagikan publik → URL terisi. Tanpa
+                        Client ID, tombol nonaktif dan form tetap jalan via URL. */}
+                    <div className="space-y-1">
+                      <input ref={driveFileInputRef} type="file" accept="image/*" className="hidden" tabIndex={-1} aria-hidden="true" onChange={handleDriveFileChange} />
+                      <button
+                        type="button"
+                        disabled={!driveClientId || driveUploadStatus === 'uploading'}
+                        onClick={handleDriveUploadClick}
+                        className="flex min-h-[44px] items-center gap-2 rounded-full border border-ink bg-white px-4 py-2 text-xs font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Upload className="h-4 w-4" />
+                        {driveUploadStatus === 'uploading' ? admin.photoUploadDriveUploading : admin.photoUploadDrive}
+                      </button>
+                      {!driveClientId && <p className="text-[11px] text-muted">{admin.photoUploadDriveSetupMissing}</p>}
+                      {driveUploadStatus === 'done' && <p className="text-[11px] text-muted">{admin.photoUploadDriveSuccess}</p>}
+                      {driveUploadStatus === 'error' && driveUploadError && <p role="alert" className="text-[11px] text-error">{driveUploadError}</p>}
                     </div>
                     <div className="space-y-1">
                       <span className="block font-semibold">Checklist verifikasi foto (semua wajib dicentang agar foto ditandai terverifikasi)</span>
