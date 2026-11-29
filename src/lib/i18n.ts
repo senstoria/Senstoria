@@ -399,6 +399,14 @@ export interface Translations {
     formBrandExample: string;
     formFamily: string;
     formConcentration: string;
+    formErrorNameRequired: string;
+    formErrorBrandRequired: string;
+    formErrorConcentrationRequired: string;
+    formErrorMarketTierRequired: string;
+    formErrorSourceUrlRequired: string;
+    formErrorSummary: string;
+    formTierLabel: string;
+    formSourceUrlLabel: string;
     formOrigin: string;
     formOriginLocal: string;
     formOriginIntl: string;
@@ -2333,6 +2341,14 @@ export const translations: Record<Locale, Translations> = {
       formBrandExample: 'Contoh: Oullu',
       formFamily: 'Keluarga Aroma:',
       formConcentration: 'Konsentrasi:',
+      formErrorNameRequired: 'Nama parfum wajib diisi.',
+      formErrorBrandRequired: 'Brand wajib diisi.',
+      formErrorConcentrationRequired: 'Konsentrasi wajib dipilih (EDC/EDT/EDP/Parfum/Extrait).',
+      formErrorMarketTierRequired: 'Market tier wajib dipilih — tier tampil di halaman publik, jadi tidak boleh ditebak.',
+      formErrorSourceUrlRequired: 'URL sumber resmi wajib diisi.',
+      formErrorSummary: 'Lengkapi field wajib berikut sebelum menyimpan:',
+      formTierLabel: 'Market tier',
+      formSourceUrlLabel: 'URL sumber resmi',
       formOrigin: 'Asal Brand:',
       formOriginLocal: 'Lokal Indonesia',
       formOriginIntl: 'Internasional',
@@ -4667,6 +4683,14 @@ export const translations: Record<Locale, Translations> = {
       formBrandExample: 'Example: Oullu',
       formFamily: 'Fragrance Family:',
       formConcentration: 'Concentration:',
+      formErrorNameRequired: 'Perfume name is required.',
+      formErrorBrandRequired: 'Brand is required.',
+      formErrorConcentrationRequired: 'Concentration is required (EDC/EDT/EDP/Parfum/Extrait).',
+      formErrorMarketTierRequired: 'Market tier is required — the tier is shown publicly, so it cannot be guessed.',
+      formErrorSourceUrlRequired: 'Official source URL is required.',
+      formErrorSummary: 'Complete the following required fields before saving:',
+      formTierLabel: 'Market tier',
+      formSourceUrlLabel: 'Official source URL',
       formOrigin: 'Brand Origin:',
       formOriginLocal: 'Indonesian Local',
       formOriginIntl: 'International',
