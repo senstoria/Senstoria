@@ -398,7 +398,6 @@ export interface Translations {
     formBrand: string;
     formBrandExample: string;
     formFamily: string;
-    formConcentration: string;
     formOrigin: string;
     formOriginLocal: string;
     formOriginIntl: string;
@@ -457,6 +456,7 @@ export interface Translations {
     // Admin Surge shell (work/admin-surge): navigasi sidebar + Products.
     navDashboard: string;
     navCatalog: string;
+    navBrands: string;
     navProducts: string;
     navReviews: string;
     navWaitlist: string;
@@ -652,6 +652,31 @@ export interface Translations {
     formSectionVariants: string;
     formSectionStatus: string;
     formSectionOrganization: string;
+    // Brands + rombak form parfum (perintah founder 29 Nov 2026).
+    brandsTitle: string;
+    brandsSubtitle: string;
+    brandsLoading: string;
+    brandsLoadError: string;
+    brandsEmpty: string;
+    brandsAdd: string;
+    brandsThName: string;
+    brandsThOrigin: string;
+    brandsThActions: string;
+    brandsFormName: string;
+    brandsFormSave: string;
+    brandsFormCancel: string;
+    brandsFormEdit: string;
+    brandsNameRequired: string;
+    formSectionAffiliate: string;
+    formAffiliateShopee: string;
+    formAffiliateTokopedia: string;
+    formAffiliateHint: string;
+    formBrandEmptyNote: string;
+    formBrandLegacyNote: string;
+    formFamilySecondaryHint: string;
+    formVariantsAdd: string;
+    formVariantsRemove: string;
+    formVariantsMaxNote: string;
     formVariantDefault: string;
     formBackToCatalog: string;
     filterEmpty: string;
@@ -2332,7 +2357,6 @@ export const translations: Record<Locale, Translations> = {
       formBrand: 'Brand:',
       formBrandExample: 'Contoh: Oullu',
       formFamily: 'Keluarga Aroma:',
-      formConcentration: 'Konsentrasi:',
       formOrigin: 'Asal Brand:',
       formOriginLocal: 'Lokal Indonesia',
       formOriginIntl: 'Internasional',
@@ -2387,6 +2411,7 @@ export const translations: Record<Locale, Translations> = {
       trackingSaved: 'No. resi disimpan.',
       navDashboard: 'Dashboard',
       navCatalog: 'Katalog',
+      navBrands: 'Brands',
       navProducts: 'Produk',
       navReviews: 'Moderasi Ulasan',
       navWaitlist: 'Waitlist',
@@ -2576,11 +2601,35 @@ export const translations: Record<Locale, Translations> = {
       customersLoadError: 'Pelanggan gagal dimuat. Coba lagi.',
       promotionsLoading: 'Memuat promo…',
       promotionsLoadError: 'Promo gagal dimuat. Coba lagi.',
-      formSectionGeneral: 'General',
+      formSectionGeneral: 'Product Details',
       formSectionMedia: 'Media',
       formSectionVariants: 'Variants',
       formSectionStatus: 'Status',
       formSectionOrganization: 'Organization',
+      brandsTitle: 'Brands',
+      brandsSubtitle: 'Daftar brand untuk dropdown Brand di form parfum. Asal brand melekat di sini, bukan di tiap parfum.',
+      brandsLoading: 'Memuat brands…',
+      brandsLoadError: 'Brands gagal dimuat. Coba lagi.',
+      brandsEmpty: 'Belum ada brand. Tambahkan brand pertama di bawah.',
+      brandsAdd: 'Tambah Brand',
+      brandsThName: 'Nama',
+      brandsThOrigin: 'Asal',
+      brandsThActions: 'Aksi',
+      brandsFormName: 'Nama brand',
+      brandsFormSave: 'Simpan Brand',
+      brandsFormCancel: 'Batal',
+      brandsFormEdit: 'Ubah',
+      brandsNameRequired: 'Nama brand wajib diisi.',
+      formSectionAffiliate: 'Affiliate',
+      formAffiliateShopee: 'Link Shopee',
+      formAffiliateTokopedia: 'Link Tokopedia',
+      formAffiliateHint: 'Link afiliasi untuk produk ini. Kosong bila belum ada.',
+      formBrandEmptyNote: 'Belum ada brand — tambahkan dulu lewat menu Brands.',
+      formBrandLegacyNote: 'Brand ini belum ada di daftar Brands.',
+      formFamilySecondaryHint: 'Pilih family utama dulu untuk melihat subkeluarganya.',
+      formVariantsAdd: 'Tambah varian',
+      formVariantsRemove: 'Hapus varian',
+      formVariantsMaxNote: 'Maksimal 3 varian.',
       formVariantDefault: 'Default',
       formBackToCatalog: 'Kembali ke katalog',
       filterEmpty: 'Tidak ada baris dengan filter ini.',
@@ -4666,7 +4715,6 @@ export const translations: Record<Locale, Translations> = {
       formBrand: 'Brand:',
       formBrandExample: 'Example: Oullu',
       formFamily: 'Fragrance Family:',
-      formConcentration: 'Concentration:',
       formOrigin: 'Brand Origin:',
       formOriginLocal: 'Indonesian Local',
       formOriginIntl: 'International',
@@ -4721,6 +4769,7 @@ export const translations: Record<Locale, Translations> = {
       trackingSaved: 'Tracking number saved.',
       navDashboard: 'Dashboard',
       navCatalog: 'Catalog',
+      navBrands: 'Brands',
       navProducts: 'Products',
       navReviews: 'Review Moderation',
       navWaitlist: 'Waitlist',
@@ -4910,11 +4959,35 @@ export const translations: Record<Locale, Translations> = {
       customersLoadError: 'Customers could not be loaded. Try again.',
       promotionsLoading: 'Loading promotions…',
       promotionsLoadError: 'Promotions could not be loaded. Try again.',
-      formSectionGeneral: 'General',
+      formSectionGeneral: 'Product Details',
       formSectionMedia: 'Media',
       formSectionVariants: 'Variants',
       formSectionStatus: 'Status',
       formSectionOrganization: 'Organization',
+      brandsTitle: 'Brands',
+      brandsSubtitle: 'Brand list for the Brand dropdown in the perfume form. Brand origin lives here, not on each perfume.',
+      brandsLoading: 'Loading brands…',
+      brandsLoadError: 'Brands could not be loaded. Try again.',
+      brandsEmpty: 'No brands yet. Add the first brand below.',
+      brandsAdd: 'Add Brand',
+      brandsThName: 'Name',
+      brandsThOrigin: 'Origin',
+      brandsThActions: 'Actions',
+      brandsFormName: 'Brand name',
+      brandsFormSave: 'Save Brand',
+      brandsFormCancel: 'Cancel',
+      brandsFormEdit: 'Edit',
+      brandsNameRequired: 'Brand name is required.',
+      formSectionAffiliate: 'Affiliate',
+      formAffiliateShopee: 'Shopee link',
+      formAffiliateTokopedia: 'Tokopedia link',
+      formAffiliateHint: 'Affiliate links for this product. Leave empty if none yet.',
+      formBrandEmptyNote: 'No brands yet — add one via the Brands menu first.',
+      formBrandLegacyNote: 'This brand is not in the Brands list yet.',
+      formFamilySecondaryHint: 'Choose a main family first to see its subfamilies.',
+      formVariantsAdd: 'Add variant',
+      formVariantsRemove: 'Remove variant',
+      formVariantsMaxNote: 'Maximum 3 variants.',
       formVariantDefault: 'Default',
       formBackToCatalog: 'Back to catalog',
       filterEmpty: 'No rows match this filter.',

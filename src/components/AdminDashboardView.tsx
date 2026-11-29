@@ -37,12 +37,14 @@ import {
   Percent,
   ChartLine,
 } from 'lucide-react';
-import { type PerfumeDoc, type CatalogSource, validatePerfumeForSave, PublishValidationError } from '../lib/catalog.ts';
+import { type PerfumeDoc, type CatalogSource, validatePerfumeForSave, PublishValidationError, normalizeVariants, variantLegacyFields } from '../lib/catalog.ts';
+import { SFP_MAIN_FAMILIES, getSubfamilies } from '../lib/sfpFamilies.ts';
+import { type BrandDoc, loadBrands, createBrand, updateBrand, validateBrandForSave } from '../lib/brands.ts';
 import { PUBLISHED_PERFUMES, type CanonicalOccasionTag } from '../data/seedPerfumes.ts';
 import { DUMMY_DECANTS } from '../data/dummyDecants.ts';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
 import { ReviewState, WaitlistState } from '../lib/derivedCalculations.ts';
-import { fetchAllWaitlistEntriesForAdmin, fetchAllSalesOrdersForAdmin, updateSalesOrderStatus, updateSalesOrderTracking, fetchAllSharedStoriesForAdmin, revokeSharedStory, fetchAllUsersForAdmin, fetchAllPromoCodesForAdmin, type AdminUserRow } from '../lib/firebase.ts';
+import { db, fetchAllWaitlistEntriesForAdmin, fetchAllSalesOrdersForAdmin, updateSalesOrderStatus, updateSalesOrderTracking, fetchAllSharedStoriesForAdmin, revokeSharedStory, fetchAllUsersForAdmin, fetchAllPromoCodesForAdmin, type AdminUserRow } from '../lib/firebase.ts';
 import { nextAdminStatuses, type SalesOrder, type SalesOrderStatus, type PromoCode } from '../lib/salesN12.ts';
 import type { SharedStoryDoc } from '../lib/storySharingN13.ts';
 import { Locale, formatCurrency, formatScoreOutOfFive, translations, fmt } from '../lib/i18n.ts';
@@ -74,7 +76,7 @@ interface AdminDashboardViewProps {
   onSelectPerfume?: (perfumeId: string) => void;
 }
 
-type AdminTab = 'analytics' | 'catalog' | 'products' | 'inventory' | 'customers' | 'categories' | 'promotions' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags' | 'settings';
+type AdminTab = 'analytics' | 'catalog' | 'brands' | 'products' | 'inventory' | 'customers' | 'categories' | 'promotions' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags' | 'settings';
 
 export function AdminDashboardView({
   perfumes,
@@ -195,7 +197,7 @@ export function AdminDashboardView({
     if (rows.length === 0) return;
     downloadCsv(`senstoria_katalog_${todayStamp()}.csv`,
       ['ID', 'Brand', 'Nama', 'Family', 'Konsentrasi', 'Asal', 'Harga resmi (Rp)', 'Status', 'Foto terverifikasi'],
-      rows.map(p => [p.id, p.brand, p.name, p.primary_family || '', p.concentration, p.origin, p.reference_price_idr, p.data_status, p.photo_verified ? 'ya' : 'tidak']));
+      rows.map(p => [p.id, p.brand, p.name, p.primary_family || '', p.concentration ?? '', p.origin ?? '', p.reference_price_idr, p.data_status, p.photo_verified ? 'ya' : 'tidak']));
   };
 
   const handleExportDashboardCsv = () => {
@@ -395,6 +397,69 @@ export function AdminDashboardView({
       .catch(() => { setPromosError(true); setPromosLoaded(true); });
   }, []);
 
+  // Brands (rombak form parfum, perintah founder 29 Nov 2026): daftar brand
+  // untuk dropdown Brand di form parfum. Koleksi dimulai KOSONG — asal
+  // brand untuk brand katalog yang sudah ada tidak diketahui, jadi tidak
+  // di-seed (seeding akan mengarang data). Tanpa rules yang ter-publish,
+  // pemuatan/penulisan gagal dan halaman menampilkan keadaan error yang jujur.
+  const [brands, setBrands] = useState<BrandDoc[]>([]);
+  const [brandsLoaded, setBrandsLoaded] = useState(false);
+  const [brandsError, setBrandsError] = useState(false);
+  useEffect(() => {
+    loadBrands(db)
+      .then(list => { setBrands(list); setBrandsLoaded(true); })
+      .catch(() => { setBrandsError(true); setBrandsLoaded(true); });
+  }, []);
+  const [editingBrand, setEditingBrand] = useState<BrandDoc | null>(null);
+  const [isAddBrandOpen, setIsAddBrandOpen] = useState(false);
+  const [brandFormName, setBrandFormName] = useState('');
+  const [brandFormOrigin, setBrandFormOrigin] = useState<'ID' | 'INT'>('ID');
+  const [brandFormError, setBrandFormError] = useState<string | null>(null);
+  const [savingBrand, setSavingBrand] = useState(false);
+
+  const handleOpenAddBrand = () => {
+    setEditingBrand(null);
+    setBrandFormName('');
+    setBrandFormOrigin('ID');
+    setBrandFormError(null);
+    setIsAddBrandOpen(true);
+  };
+
+  const handleOpenEditBrand = (b: BrandDoc) => {
+    setEditingBrand(b);
+    setBrandFormName(b.name);
+    setBrandFormOrigin(b.origin);
+    setBrandFormError(null);
+    setIsAddBrandOpen(true);
+  };
+
+  const handleSaveBrand = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingBrand) return;
+    const reasons = validateBrandForSave({ name: brandFormName.trim(), origin: brandFormOrigin });
+    if (reasons.length > 0) {
+      setBrandFormError(reasons[0].message);
+      return;
+    }
+    if (!db) {
+      setBrandFormError(admin.brandsLoadError);
+      return;
+    }
+    setBrandFormError(null);
+    setSavingBrand(true);
+    try {
+      if (editingBrand) await updateBrand(db, { ...editingBrand, name: brandFormName.trim(), origin: brandFormOrigin });
+      else await createBrand(db, { name: brandFormName.trim(), origin: brandFormOrigin });
+      setBrands(await loadBrands(db));
+      setIsAddBrandOpen(false);
+      setEditingBrand(null);
+    } catch {
+      setBrandFormError(admin.brandsLoadError);
+    } finally {
+      setSavingBrand(false);
+    }
+  };
+
   const handleRevokeSharedStory = async (story: SharedStoryDoc) => {
     if (story.revoked || revokingToken) return;
     setRevokingToken(story.token);
@@ -456,27 +521,23 @@ export function AdminDashboardView({
   const [formFamily, setFormFamily] = useState('');
   const [formSecondaryFamily, setFormSecondaryFamily] = useState('');
   const [formGender, setFormGender] = useState('');
-  const [formSeason, setFormSeason] = useState('');
   const [formOccasionTags, setFormOccasionTags] = useState<CanonicalOccasionTag[]>([]);
-  const [formConcentration, setFormConcentration] = useState('');
-  const [formOrigin, setFormOrigin] = useState<'ID' | 'INT'>('ID');
-  const [formMarketTier, setFormMarketTier] = useState('');
-  const [formPrice, setFormPrice] = useState('');
-  const [formSize, setFormSize] = useState('');
+  // Varian 1–3 baris (rombak form, perintah founder 29 Nov 2026). Harga dan
+  // ukuran disimpan sebagai array di PerfumeDoc.variants; field harga/ukuran
+  // lama disinkronkan dari varian pertama agar Catalog/Detail/Compare jalan.
+  const [formVariants, setFormVariants] = useState<{ price: string; size: string }[]>([{ price: '', size: '' }]);
   const [formReleaseYear, setFormReleaseYear] = useState('');
   const [formPerfumer, setFormPerfumer] = useState('');
   const [formTopNotes, setFormTopNotes] = useState('');
   const [formHeartNotes, setFormHeartNotes] = useState('');
   const [formBaseNotes, setFormBaseNotes] = useState('');
-  const [formHeatSuitability, setFormHeatSuitability] = useState('');
-  const [formProjection, setFormProjection] = useState('');
   const [formDescriptionId, setFormDescriptionId] = useState('');
   const [formDescriptionEn, setFormDescriptionEn] = useState('');
-  const [formBrandClaims, setFormBrandClaims] = useState('');
+  const [formShopeeUrl, setFormShopeeUrl] = useState('');
+  const [formTokopediaUrl, setFormTokopediaUrl] = useState('');
   const [formSourceUrl, setFormSourceUrl] = useState('');
   const [formSourceDate, setFormSourceDate] = useState('');
   const [formPhotoUrl, setFormPhotoUrl] = useState('');
-  const [formPhotoChecklist, setFormPhotoChecklist] = useState({ ratio: false, background: false, rounded: false, cover: false });
   // Upload via Drive (perintah founder 29 Nov 2026): status upload sesi ini
   // + URL hasil upload, untuk mencatat image_source saat simpan. Token
   // Drive tidak disimpan di state — hanya hidup di memori saat upload.
@@ -490,7 +551,6 @@ export function AdminDashboardView({
   const [drivePickError, setDrivePickError] = useState<string | null>(null);
   const [drivePickedUrl, setDrivePickedUrl] = useState('');
   const driveFileInputRef = useRef<HTMLInputElement | null>(null);
-  const [formSampleCandidate, setFormSampleCandidate] = useState(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [formSaveError, setFormSaveError] = useState<string | null>(null);
   const [savingPerfume, setSavingPerfume] = useState(false);
@@ -501,34 +561,26 @@ export function AdminDashboardView({
     setFormFamily('');
     setFormSecondaryFamily('');
     setFormGender('');
-    setFormSeason('');
     setFormOccasionTags([]);
-    setFormConcentration('');
-    setFormOrigin('ID');
-    setFormMarketTier('');
-    setFormPrice('');
-    setFormSize('');
+    setFormVariants([{ price: '', size: '' }]);
     setFormReleaseYear('');
     setFormPerfumer('');
     setFormTopNotes('');
     setFormHeartNotes('');
     setFormBaseNotes('');
-    setFormHeatSuitability('');
-    setFormProjection('');
     setFormDescriptionId('');
     setFormDescriptionEn('');
-    setFormBrandClaims('');
+    setFormShopeeUrl('');
+    setFormTokopediaUrl('');
     setFormSourceUrl('');
     setFormSourceDate('');
     setFormPhotoUrl('');
-    setFormPhotoChecklist({ ratio: false, background: false, rounded: false, cover: false });
     setDriveUploadStatus('idle');
     setDriveUploadError(null);
     setDriveUploadedUrl('');
     setDrivePickStatus('idle');
     setDrivePickError(null);
     setDrivePickedUrl('');
-    setFormSampleCandidate(false);
     setFormErrors({});
     setFormSaveError(null);
   };
@@ -539,39 +591,45 @@ export function AdminDashboardView({
     setIsAddPerfumeOpen(true);
   };
 
+  // Normalisasi nilai family lama ke label kanonik SFP bila cocok tanpa
+  // memperhatikan huruf besar/kecil (mis. 'woody' → 'Woody'). Nilai lama
+  // yang tidak cocok dipertahankan apa adanya dan tampil sebagai opsi
+  // tambahan di dropdown supaya edit tidak menghilangkan data.
+  const normalizeFamilyValue = (value: string | undefined, options: string[]): string => {
+    if (!value) return '';
+    const match = options.find(o => o.toLowerCase() === value.toLowerCase());
+    return match ?? value;
+  };
+
   const handleOpenEdit = (p: PerfumeDoc) => {
     setEditingPerfume(p);
     setFormName(p.name);
     setFormBrand(p.brand);
-    setFormFamily(p.primary_family ?? '');
-    setFormSecondaryFamily(p.secondary_family ?? '');
+    const primary = normalizeFamilyValue(
+      p.primary_family,
+      SFP_MAIN_FAMILIES.map(f => f.label),
+    );
+    setFormFamily(primary);
+    setFormSecondaryFamily(normalizeFamilyValue(p.secondary_family, getSubfamilies(primary)));
     setFormGender(p.gender_label === 'unknown' ? '' : p.gender_label);
-    setFormSeason(p.season ?? '');
     setFormOccasionTags(p.occasion_tags ?? []);
-    setFormConcentration(p.concentration);
-    setFormOrigin(p.origin);
-    setFormMarketTier(p.market_tier ?? '');
-    setFormPrice(p.reference_price_idr ? String(p.reference_price_idr) : '');
-    setFormSize(p.reference_price_size_ml ? String(p.reference_price_size_ml) : '');
+    setFormVariants(
+      p.variants && p.variants.length > 0
+        ? p.variants.map(v => ({ price: v.price_idr ? String(v.price_idr) : '', size: v.size_ml ? String(v.size_ml) : '' }))
+        : [{ price: p.reference_price_idr ? String(p.reference_price_idr) : '', size: p.reference_price_size_ml ? String(p.reference_price_size_ml) : '' }],
+    );
     setFormReleaseYear(p.release_year ? String(p.release_year) : '');
     setFormPerfumer(p.perfumer ?? '');
     setFormTopNotes(p.top_notes);
     setFormHeartNotes(p.heart_notes);
     setFormBaseNotes(p.base_notes);
-    setFormHeatSuitability(p.heat_suitability ? String(p.heat_suitability) : '');
-    setFormProjection(p.projection_expected ? String(p.projection_expected) : '');
     setFormDescriptionId(p.description_id);
     setFormDescriptionEn(p.description_en);
-    setFormBrandClaims(p.brand_claims ?? '');
+    setFormShopeeUrl(p.affiliate_shopee_url ?? '');
+    setFormTokopediaUrl(p.affiliate_tokopedia_url ?? '');
     setFormSourceUrl(p.source_official_url ?? '');
     setFormSourceDate(p.source_checked_date ?? '');
     setFormPhotoUrl(p.photo_url ?? p.image_url ?? '');
-    setFormPhotoChecklist({
-      ratio: Boolean(p.photo_verified),
-      background: Boolean(p.photo_verified),
-      rounded: Boolean(p.photo_verified),
-      cover: Boolean(p.photo_verified),
-    });
     // Upload sesi sebelumnya tidak terbawa ke edit berikutnya: URL yang
     // dimuat bukan hasil upload sesi ini, jadi image_source lama dipertahankan.
     setDriveUploadStatus('idle');
@@ -580,7 +638,6 @@ export function AdminDashboardView({
     setDrivePickStatus('idle');
     setDrivePickError(null);
     setDrivePickedUrl('');
-    setFormSampleCandidate(p.sample_candidate);
     setFormErrors({});
     setFormSaveError(null);
     setIsAddPerfumeOpen(true);
@@ -589,10 +646,21 @@ export function AdminDashboardView({
   const handleSavePerfumeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingPerfume) return;
+    // Checklist verifikasi foto DIBUANG (perintah founder 29 Nov 2026):
+    // photo_verified dipertahankan HANYA bila URL foto tidak berubah saat
+    // edit; foto baru atau URL yang diganti selalu belum terverifikasi.
+    const existingPhotoUrl = editingPerfume?.photo_url ?? editingPerfume?.image_url ?? '';
     const photoVerified =
-      formPhotoUrl.trim() !== '' &&
-      formPhotoChecklist.ratio && formPhotoChecklist.background &&
-      formPhotoChecklist.rounded && formPhotoChecklist.cover;
+      formPhotoUrl.trim() !== '' && formPhotoUrl.trim() === existingPhotoUrl
+        ? Boolean(editingPerfume?.photo_verified)
+        : false;
+    // Asal brand melekat pada brand (bukan lagi di tiap parfum): bila brand
+    // yang dipilih ada di daftar Brands, origin disinkronkan dari sana;
+    // bila tidak ada (brand lama), nilai lama dipertahankan.
+    const matchedBrand = brands.find(b => b.name === formBrand.trim());
+    const variants = normalizeVariants(
+      formVariants.map(v => ({ price_idr: Number(v.price) || 0, size_ml: Number(v.size) || 0 })),
+    );
     const doc: PerfumeDoc = {
       ...(editingPerfume ?? {}),
       id: editingPerfume ? editingPerfume.id : 'prf_' + Math.random().toString(36).substring(2, 8),
@@ -601,28 +669,26 @@ export function AdminDashboardView({
         : `${formBrand}-${formName}`.toLowerCase().replace(/[^a-z0-9]/g, '-'),
       name: formName.trim(),
       brand: formBrand.trim(),
-      concentration: formConcentration as PerfumeDoc['concentration'],
+      origin: matchedBrand?.origin ?? editingPerfume?.origin,
       ...(formReleaseYear.trim() ? { release_year: Number(formReleaseYear) } : { release_year: undefined }),
       gender_label: (formGender || 'unknown') as PerfumeDoc['gender_label'],
       primary_family: formFamily.trim() || undefined,
       secondary_family: formSecondaryFamily.trim() || undefined,
-      origin: formOrigin,
-      ...(formMarketTier ? { market_tier: formMarketTier as NonNullable<PerfumeDoc['market_tier']> } : { market_tier: undefined }),
-      reference_price_idr: formPrice.trim() === '' ? 0 : Number(formPrice),
-      reference_price_size_ml: formSize.trim() === '' ? 0 : Number(formSize),
+      ...(variants.length > 0 ? { variants } : { variants: undefined }),
+      ...variantLegacyFields(variants),
       price_is_sample: false,
       top_notes: formTopNotes.trim(),
       heart_notes: formHeartNotes.trim(),
       base_notes: formBaseNotes.trim(),
-      ...(formHeatSuitability ? { heat_suitability: Number(formHeatSuitability) } : { heat_suitability: undefined }),
       longevity_expected_band: editingPerfume ? editingPerfume.longevity_expected_band : 'unknown',
-      projection_expected: formProjection.trim() === '' ? 0 : Number(formProjection),
+      projection_expected: editingPerfume?.projection_expected ?? 0,
       description_id: formDescriptionId.trim(),
       description_en: formDescriptionEn.trim(),
-      brand_claims: formBrandClaims.trim() || undefined,
-      sample_candidate: formSampleCandidate,
+      sample_candidate: editingPerfume ? editingPerfume.sample_candidate : false,
       shopee_url: '',
       tokopedia_url: '',
+      affiliate_shopee_url: formShopeeUrl.trim() || undefined,
+      affiliate_tokopedia_url: formTokopediaUrl.trim() || undefined,
       data_status: editingPerfume ? editingPerfume.data_status : 'draft',
       source_official_url: formSourceUrl.trim() || undefined,
       source_checked_date: formSourceDate || undefined,
@@ -643,7 +709,6 @@ export function AdminDashboardView({
       ...(formPhotoUrl.trim() !== '' && drivePickedUrl !== '' && formPhotoUrl.trim() === drivePickedUrl
         ? { image_source: 'Google Drive (pilih dari Drive)' }
         : {}),
-      ...(formSeason ? { season: formSeason } : { season: undefined }),
       ...(formOccasionTags.length > 0 ? { occasion_tags: formOccasionTags } : { occasion_tags: undefined }),
       ...(formPerfumer.trim() ? { perfumer: formPerfumer.trim() } : { perfumer: undefined }),
     } as PerfumeDoc;
@@ -786,6 +851,7 @@ export function AdminDashboardView({
   const navItems: { id: AdminTab; label: string; icon: typeof BarChart3; count?: number }[] = [
     { id: 'analytics', label: admin.navDashboard, icon: BarChart3 },
     { id: 'catalog', label: admin.navCatalog, icon: Package, count: perfumes.length },
+    { id: 'brands', label: admin.navBrands, icon: Store, count: brands.length },
     { id: 'products', label: admin.navProducts, icon: ShoppingBag },
     { id: 'inventory', label: admin.navInventory, icon: Boxes },
     { id: 'customers', label: admin.navCustomers, icon: Users, count: users.length },
@@ -2473,6 +2539,81 @@ export function AdminDashboardView({
           </div>
         )}
 
+        {activeTab === 'brands' && (
+          <div className="space-y-6">
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
+                <div>
+                  <h2 className="font-sans text-xl font-bold">{admin.brandsTitle}</h2>
+                  <p className="text-xs text-muted">{admin.brandsSubtitle}</p>
+                </div>
+                <button type="button" onClick={handleOpenAddBrand} className="flex min-h-[44px] items-center gap-2 rounded-lg bg-bar px-4 py-2 text-xs font-semibold text-paper transition hover:bg-ink">
+                  <Plus className="h-4 w-4" />
+                  {admin.brandsAdd}
+                </button>
+              </div>
+              {isAddBrandOpen && (
+                <form noValidate onSubmit={handleSaveBrand} className="space-y-3 rounded-xl border border-gray-200 p-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="admin-brand-name" className="block font-semibold">{admin.brandsFormName} *</label>
+                      <input type="text" required value={brandFormName} id="admin-brand-name" name="brand-name" autoComplete="off" spellCheck={false} onChange={e => setBrandFormName(e.target.value)} placeholder="Contoh: HMNS" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="admin-brand-origin" className="block font-semibold">{admin.formOrigin} *</label>
+                      <select value={brandFormOrigin} id="admin-brand-origin" name="brand-origin" onChange={e => setBrandFormOrigin(e.target.value as 'ID' | 'INT')} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                        <option value="ID">{admin.formOriginLocal}</option>
+                        <option value="INT">{admin.formOriginIntl}</option>
+                      </select>
+                    </div>
+                  </div>
+                  {brandFormError && <p role="alert" className="text-[11px] text-error">{brandFormError}</p>}
+                  <div className="flex gap-2">
+                    <button type="submit" disabled={savingBrand} className="min-h-[44px] rounded-lg bg-bar px-4 py-2 text-xs font-semibold text-paper transition hover:bg-ink disabled:opacity-50">
+                      {savingBrand ? 'Menyimpan…' : admin.brandsFormSave}
+                    </button>
+                    <button type="button" onClick={() => { setIsAddBrandOpen(false); setEditingBrand(null); }} className="min-h-[44px] rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs transition hover:bg-gray-100">
+                      {admin.brandsFormCancel}
+                    </button>
+                  </div>
+                </form>
+              )}
+              {!brandsLoaded ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{admin.brandsLoading}</div>
+              ) : brandsError ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-error">{admin.brandsLoadError}</div>
+              ) : brands.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{admin.brandsEmpty}</div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                      <tr>
+                        <th className="p-3">{admin.brandsThName}</th>
+                        <th className="p-3">{admin.brandsThOrigin}</th>
+                        <th className="p-3"><span className="sr-only">{admin.brandsThActions}</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {brands.map(b => (
+                        <tr key={b.id} className="border-b border-gray-200">
+                          <td className="p-3 font-bold">{b.name}</td>
+                          <td className="p-3">{b.origin === 'ID' ? admin.formOriginLocal : admin.formOriginIntl}</td>
+                          <td className="p-3">
+                            <button type="button" onClick={() => handleOpenEditBrand(b)} className="rounded-lg border border-gray-200 px-3 py-1.5 font-semibold hover:bg-gray-100">
+                              {admin.brandsFormEdit}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {activeTab === 'promotions' && (
           <div className="space-y-6">
             <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
@@ -2520,8 +2661,13 @@ export function AdminDashboardView({
       </div>
 
       {isAddPerfumeOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/60 p-4 backdrop-blur-xs">
-          <div className="relative my-8 w-full max-w-4xl space-y-4 rounded-2xl border border-gray-200 bg-white p-6 text-xs">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink/60 backdrop-blur-xs">
+          {/* Dialog full-screen (rombak form, perintah founder 29 Nov 2026):
+              kartu modal lama (max-w-4xl, flex-center) terpotong di kanan pada
+              lebar desktop. Dialog kini selebar + setinggi viewport dengan
+              scroll internal, jadi tidak ada field yang terpotong di 390px
+              maupun 1280px. */}
+          <div className="relative min-h-full w-full space-y-4 bg-white p-4 text-xs sm:p-6">
             <button
               onClick={() => setIsAddPerfumeOpen(false)}
               className="absolute right-4 top-4 rounded-lg p-1 text-secondary transition hover:bg-gray-100 hover:text-ink"
@@ -2539,7 +2685,11 @@ export function AdminDashboardView({
                 {admin.formBackToCatalog}
               </button>
             </div>
-            <form onSubmit={handleSavePerfumeSubmit} className="grid gap-4 lg:grid-cols-[1fr_300px]">
+            {/* noValidate: validasi kustom (validatePerfumeForSave) yang
+                menampilkan pesan inline — tanpa ini, validasi native
+                browser memblokir submit sebelum handler jalan sehingga
+                pesan inline tidak pernah tampil. */}
+            <form noValidate onSubmit={handleSavePerfumeSubmit} className="grid gap-4 lg:grid-cols-[1fr_300px]">
               <div className="space-y-4">
                 <section className="space-y-3 rounded-xl border border-gray-200 p-4">
                   <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionGeneral}</h5>
@@ -2551,18 +2701,51 @@ export function AdminDashboardView({
                     </div>
                     <div className="space-y-1">
                       <label htmlFor="admin-perfume-brand" className="block font-semibold">{translations[locale].admin.formBrand} *</label>
-                      <input type="text" required value={formBrand} id="admin-perfume-brand" name="perfume-brand" autoComplete="off" spellCheck={false} onChange={e => setFormBrand(e.target.value)} placeholder={translations[locale].admin.formBrandExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
+                      <select
+                        required
+                        value={formBrand}
+                        id="admin-perfume-brand"
+                        name="perfume-brand"
+                        disabled={brands.length === 0 && !(editingPerfume && formBrand)}
+                        onChange={e => setFormBrand(e.target.value)}
+                        className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <option value="">— pilih —</option>
+                        {brands.map(b => <option key={b.id} value={b.name}>{b.name}</option>)}
+                        {editingPerfume && formBrand && !brands.some(b => b.name === formBrand) && (
+                          <option value={formBrand}>{formBrand}</option>
+                        )}
+                      </select>
+                      {brands.length === 0 && !(editingPerfume && formBrand) && (
+                        <p className="text-[11px] text-muted">{admin.formBrandEmptyNote}</p>
+                      )}
+                      {editingPerfume && formBrand && !brands.some(b => b.name === formBrand) && (
+                        <p className="text-[11px] text-muted">{admin.formBrandLegacyNote}</p>
+                      )}
                       {formErrors.brand && <p className="text-[11px] text-error">{formErrors.brand}</p>}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label htmlFor="admin-perfume-family" className="block font-semibold">{translations[locale].admin.formFamily}</label>
-                      <input type="text" value={formFamily} id="admin-perfume-family" name="perfume-family" autoComplete="off" spellCheck={false} onChange={e => setFormFamily(e.target.value)} placeholder="mis. Woody" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                      <select value={formFamily} id="admin-perfume-family" name="perfume-family" onChange={e => { setFormFamily(e.target.value); setFormSecondaryFamily(''); }} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                        <option value="">— pilih —</option>
+                        {SFP_MAIN_FAMILIES.map(f => <option key={f.id} value={f.label}>{f.label}</option>)}
+                        {formFamily && !SFP_MAIN_FAMILIES.some(f => f.label.toLowerCase() === formFamily.toLowerCase()) && (
+                          <option value={formFamily}>{formFamily}</option>
+                        )}
+                      </select>
                     </div>
                     <div className="space-y-1">
                       <label htmlFor="admin-perfume-family-secondary" className="block font-semibold">Family sekunder</label>
-                      <input type="text" value={formSecondaryFamily} id="admin-perfume-family-secondary" name="perfume-family-secondary" autoComplete="off" spellCheck={false} onChange={e => setFormSecondaryFamily(e.target.value)} placeholder="mis. Fruity — kosong bila belum ada" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                      <select value={formSecondaryFamily} id="admin-perfume-family-secondary" name="perfume-family-secondary" disabled={formFamily === ''} onChange={e => setFormSecondaryFamily(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2 disabled:cursor-not-allowed disabled:opacity-40">
+                        <option value="">— pilih —</option>
+                        {getSubfamilies(formFamily).map(s => <option key={s} value={s}>{s}</option>)}
+                        {formSecondaryFamily && !getSubfamilies(formFamily).some(s => s.toLowerCase() === formSecondaryFamily.toLowerCase()) && (
+                          <option value={formSecondaryFamily}>{formSecondaryFamily}</option>
+                        )}
+                      </select>
+                      {formFamily === '' && <p className="text-[11px] text-muted">{admin.formFamilySecondaryHint}</p>}
                     </div>
                   </div>
                   <div className="space-y-2 border-t border-gray-200 pt-1">
@@ -2585,16 +2768,12 @@ export function AdminDashboardView({
                   </div>
                   <div className="space-y-2 border-t border-gray-200 pt-1">
                     <div className="space-y-1">
-                      <label htmlFor="admin-perfume-desc-id" className="block font-semibold">Deskripsi (ID) — asli, bukan template</label>
+                      <label htmlFor="admin-perfume-desc-id" className="block font-semibold">Deskripsi (ID)</label>
                       <textarea value={formDescriptionId} id="admin-perfume-desc-id" name="perfume-desc-id" rows={2} onChange={e => setFormDescriptionId(e.target.value)} placeholder="Tulis deskripsi sendiri, atau kosongkan bila belum ada." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                     </div>
                     <div className="space-y-1">
-                      <label htmlFor="admin-perfume-desc-en" className="block font-semibold">Deskripsi (EN) — asli, bukan template</label>
+                      <label htmlFor="admin-perfume-desc-en" className="block font-semibold">Deskripsi (EN)</label>
                       <textarea value={formDescriptionEn} id="admin-perfume-desc-en" name="perfume-desc-en" rows={2} onChange={e => setFormDescriptionEn(e.target.value)} placeholder="Write the description yourself, or leave empty." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                    </div>
-                    <div className="space-y-1">
-                      <label htmlFor="admin-perfume-claims" className="block font-semibold">Klaim brand (hanya bila terverifikasi)</label>
-                      <input type="text" value={formBrandClaims} id="admin-perfume-claims" name="perfume-claims" autoComplete="off" onChange={e => setFormBrandClaims(e.target.value)} placeholder="kosong bila tidak ada klaim terverifikasi" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                     </div>
                   </div>
                 </section>
@@ -2611,7 +2790,7 @@ export function AdminDashboardView({
                       </div>
                     ) : <p className="text-[11px] text-muted">Foto belum ada — katalog menampilkan ilustrasi Botol, bukan foto.</p>}
                     <div className="space-y-1">
-                      <label htmlFor="admin-perfume-photo-url" className="block font-semibold">URL foto (bukan hasil pencarian/marketplace)</label>
+                      <label htmlFor="admin-perfume-photo-url" className="block font-semibold">URL foto</label>
                       <input type="url" value={formPhotoUrl} id="admin-perfume-photo-url" name="perfume-photo-url" autoComplete="off" spellCheck={false} onChange={e => setFormPhotoUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/foto-produk.jpg" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                       <p className="text-[11px] text-muted">{admin.photoUploadDriveNote}</p>
                     </div>
@@ -2652,25 +2831,7 @@ export function AdminDashboardView({
                       {drivePickStatus === 'done' && <p className="text-[11px] text-muted">{admin.photoPickDriveSuccess}</p>}
                       {drivePickStatus === 'error' && drivePickError && <p role="alert" className="text-[11px] text-error">{drivePickError}</p>}
                     </div>
-                    <div className="space-y-1">
-                      <span className="block font-semibold">Checklist verifikasi foto (semua wajib dicentang agar foto ditandai terverifikasi)</span>
-                      {([
-                        { key: 'ratio', label: 'Rasio 1:1' },
-                        { key: 'background', label: 'Latar putih penuh' },
-                        { key: 'rounded', label: 'Sudut rounded 22px' },
-                        { key: 'cover', label: 'Foto mengisi panel (object-cover)' },
-                      ] as const).map(item => (
-                        <label key={item.key} className="flex cursor-pointer items-center gap-2">
-                          <input type="checkbox" checked={formPhotoChecklist[item.key]} onChange={e => setFormPhotoChecklist(prev => ({ ...prev, [item.key]: e.target.checked }))} />
-                          {item.label}
-                        </label>
-                      ))}
-                    </div>
                   </div>
-                  <label className="flex cursor-pointer items-center gap-2 border-t border-gray-200 pt-1">
-                    <input type="checkbox" checked={formSampleCandidate} onChange={e => setFormSampleCandidate(e.target.checked)} />
-                    Kandidat sample (Try It First)
-                  </label>
                 </section>
                 <section className="space-y-3 rounded-xl border border-gray-200 p-4">
                   <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionVariants}</h5>
@@ -2682,30 +2843,84 @@ export function AdminDashboardView({
                           <th className="p-3">{translations[locale].admin.formPrice}</th>
                           <th className="p-3">{translations[locale].admin.formSize}</th>
                           <th className="p-3">Status</th>
+                          <th className="p-3"><span className="sr-only">{admin.formVariantsRemove}</span></th>
                         </tr>
                       </thead>
                       <tbody>
-                        <tr>
-                          <td className="p-3 font-bold">{admin.formVariantDefault}</td>
-                          <td className="p-3">{formPrice.trim() === '' ? '—' : formatCurrency(Number(formPrice), locale)}</td>
-                          <td className="p-3">{formSize.trim() === '' ? '—' : `${formSize} ml`}</td>
-                          <td className="p-3">
-                            <span className="rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs font-bold uppercase text-ink">
-                              {editingPerfume ? editingPerfume.data_status : 'draft'}
-                            </span>
-                          </td>
-                        </tr>
+                        {formVariants.map((v, i) => (
+                          <tr key={i} className="border-b border-gray-200">
+                            <td className="p-3 font-bold">Varian {i + 1}</td>
+                            <td className="p-3">
+                              <input
+                                type="number"
+                                value={v.price}
+                                id={`admin-variant-price-${i}`}
+                                name={`variant-price-${i}`}
+                                aria-label={`${translations[locale].admin.formPrice} (Varian ${i + 1})`}
+                                onChange={e => setFormVariants(prev => prev.map((row, j) => j === i ? { ...row, price: e.target.value } : row))}
+                                placeholder="Rp0"
+                                className="w-full rounded-lg border border-gray-200 bg-white p-2"
+                              />
+                            </td>
+                            <td className="p-3">
+                              <input
+                                type="number"
+                                value={v.size}
+                                id={`admin-variant-size-${i}`}
+                                name={`variant-size-${i}`}
+                                aria-label={`${translations[locale].admin.formSize} (Varian ${i + 1})`}
+                                onChange={e => setFormVariants(prev => prev.map((row, j) => j === i ? { ...row, size: e.target.value } : row))}
+                                placeholder="ml"
+                                className="w-full rounded-lg border border-gray-200 bg-white p-2"
+                              />
+                            </td>
+                            <td className="p-3">
+                              <span className="rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs font-bold uppercase text-ink">
+                                {editingPerfume ? editingPerfume.data_status : 'draft'}
+                              </span>
+                            </td>
+                            <td className="p-3">
+                              <button
+                                type="button"
+                                aria-label={`${admin.formVariantsRemove} ${i + 1}`}
+                                disabled={formVariants.length <= 1}
+                                onClick={() => setFormVariants(prev => prev.filter((_, j) => j !== i))}
+                                className="rounded-lg p-1 text-secondary transition hover:bg-gray-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={formVariants.length >= 3}
+                      onClick={() => setFormVariants(prev => [...prev, { price: '', size: '' }])}
+                      className="flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-semibold transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Plus className="h-4 w-4" />
+                      {admin.formVariantsAdd}
+                    </button>
+                    {formVariants.length >= 3 && <p className="text-[11px] text-muted">{admin.formVariantsMaxNote}</p>}
+                  </div>
+                </section>
+                <section className="space-y-3 rounded-xl border border-gray-200 p-4">
+                  <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionAffiliate}</h5>
+                  <p className="text-[11px] text-muted">{admin.formAffiliateHint}</p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label htmlFor="admin-perfume-price" className="block font-semibold">{translations[locale].admin.formPrice}</label>
-                      <input type="number" value={formPrice} id="admin-perfume-price" name="perfume-price" onChange={e => setFormPrice(e.target.value)} placeholder="kosong = Rp0 (harga belum terverifikasi)" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                      <label htmlFor="admin-perfume-affiliate-shopee" className="block font-semibold">{admin.formAffiliateShopee}</label>
+                      <input type="url" value={formShopeeUrl} id="admin-perfume-affiliate-shopee" name="perfume-affiliate-shopee" autoComplete="off" spellCheck={false} onChange={e => setFormShopeeUrl(e.target.value)} placeholder="https://shopee.co.id/..." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                      {formErrors.affiliate_shopee_url && <p className="text-[11px] text-error">{formErrors.affiliate_shopee_url}</p>}
                     </div>
                     <div className="space-y-1">
-                      <label htmlFor="admin-perfume-size" className="block font-semibold">{translations[locale].admin.formSize}</label>
-                      <input type="number" value={formSize} id="admin-perfume-size" name="perfume-size" onChange={e => setFormSize(e.target.value)} placeholder="ml — kosong bila belum ada" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                      <label htmlFor="admin-perfume-affiliate-tokopedia" className="block font-semibold">{admin.formAffiliateTokopedia}</label>
+                      <input type="url" value={formTokopediaUrl} id="admin-perfume-affiliate-tokopedia" name="perfume-affiliate-tokopedia" autoComplete="off" spellCheck={false} onChange={e => setFormTokopediaUrl(e.target.value)} placeholder="https://tokopedia.com/..." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                      {formErrors.affiliate_tokopedia_url && <p className="text-[11px] text-error">{formErrors.affiliate_tokopedia_url}</p>}
                     </div>
                   </div>
                 </section>
@@ -2739,29 +2954,6 @@ export function AdminDashboardView({
                 <section className="space-y-3 rounded-xl border border-gray-200 p-4">
                   <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionOrganization}</h5>
                   <div className="space-y-1">
-                    <label htmlFor="admin-perfume-concentration" className="block font-semibold">{translations[locale].admin.formConcentration} *</label>
-                    <select value={formConcentration} id="admin-perfume-concentration" name="perfume-concentration" onChange={e => setFormConcentration(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                      <option value="">— pilih —</option>
-                      {['EDC', 'EDT', 'EDP', 'Parfum', 'Extrait'].map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    {formErrors.concentration && <p className="text-[11px] text-error">{formErrors.concentration}</p>}
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor="admin-perfume-origin" className="block font-semibold">{translations[locale].admin.formOrigin}</label>
-                    <select value={formOrigin} id="admin-perfume-origin" name="perfume-origin" onChange={e => setFormOrigin(e.target.value as any)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                      <option value="ID">{translations[locale].admin.formOriginLocal}</option>
-                      <option value="INT">{translations[locale].admin.formOriginIntl}</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor="admin-perfume-tier" className="block font-semibold">Market tier *</label>
-                    <select value={formMarketTier} id="admin-perfume-tier" name="perfume-tier" onChange={e => setFormMarketTier(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                      <option value="">— pilih —</option>
-                      {['mass', 'designer', 'niche', 'indie'].map(t => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                    {formErrors.market_tier && <p className="text-[11px] text-error">{formErrors.market_tier}</p>}
-                  </div>
-                  <div className="space-y-1">
                     <label htmlFor="admin-perfume-year" className="block font-semibold">Tahun rilis</label>
                     <input type="number" value={formReleaseYear} id="admin-perfume-year" name="perfume-year" onChange={e => setFormReleaseYear(e.target.value)} placeholder="kosong bila belum tahu" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                   </div>
@@ -2779,33 +2971,9 @@ export function AdminDashboardView({
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label htmlFor="admin-perfume-season" className="block font-semibold">Musim</label>
-                    <select value={formSeason} id="admin-perfume-season" name="perfume-season" onChange={e => setFormSeason(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                      <option value="">— belum ada data —</option>
-                      <option value="all-season">Sepanjang tahun</option>
-                      <option value="spring">Semi</option>
-                      <option value="summer">Panas</option>
-                      <option value="autumn">Gugur</option>
-                      <option value="winter">Dingin</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor="admin-perfume-heat" className="block font-semibold">Kecocokan iklim panas (1–5)</label>
-                    <select value={formHeatSuitability} id="admin-perfume-heat" name="perfume-heat" onChange={e => setFormHeatSuitability(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                      <option value="">— belum ada data —</option>
-                      {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label htmlFor="admin-perfume-projection" className="block font-semibold">Projection / Sillage (1–4)</label>
-                    <select value={formProjection} id="admin-perfume-projection" name="perfume-projection" onChange={e => setFormProjection(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                      <option value="">— belum ada data —</option>
-                      {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
                     <label htmlFor="admin-perfume-source-url" className="block font-semibold">URL sumber resmi * (wajib sebelum Publish)</label>
                     <input type="url" value={formSourceUrl} id="admin-perfume-source-url" name="perfume-source-url" autoComplete="off" spellCheck={false} onChange={e => setFormSourceUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/produk" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    {formErrors.source_official_url && <p className="text-[11px] text-error">{formErrors.source_official_url}</p>}
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="admin-perfume-source-date" className="block font-semibold">Tanggal cek sumber</label>

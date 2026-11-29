@@ -78,22 +78,37 @@ export const SEED_FALLBACK_ENABLED = true;
  *   DataStatus seed).
  * - market_tier opsional: tidak ada nilai 'unknown' di kosakata tier, dan
  *   tier DITAMPILKAN publik (Detail/Compare), jadi nilai yang tidak
- *   diketahui TIDAK BOLEH ditebak — form wajib memilih tier saat simpan
- *   (lihat validatePerfumeForSave). toSeedPerfume hanya memakai fallback
- *   'indie' sebagai penyesuai tipe untuk baris lama; baris baru selalu
- *   punya tier eksplisit.
+ *   diketahui TIDAK BOLEH ditebak. toSeedPerfume hanya memakai fallback
+ *   'indie' sebagai penyesuai tipe untuk baris lama.
+ * - concentration + origin opsional (keputusan founder 29 Nov 2026):
+ *   kosong = unknown, tidak pernah ditebak. Origin hidup di record brand
+ *   (src/lib/brands.ts) dan hanya disinkronkan ke parfum bila brand-nya
+ *   ada di koleksi brands.
  * - projection_expected: 0 berarti "belum ada data" (bukan klaim 0/4).
  *   Detail/Compare menampilkan 0/4 — sinyal kosong yang terlihat, bukan
  *   angka fabrikasi.
  * - season: musim pemakaian ('' bila belum ditentukan). SeedPerfume tidak
  *   punya field ini; Finder tidak memakainya di v1.
- * - photo_url/photo_verified: foto via URL + checklist verifikasi
- *   (1:1, latar putih, rounded 22px, object-cover). Upload ke Storage
- *   DITUNDA sampai keputusan Blaze — v1 hanya URL + verifikasi manual.
+ * - photo_url/photo_verified: foto via URL. Checklist verifikasi foto
+ *   DIHAPUS oleh keputusan founder 29 Nov 2026 — photo_verified kini
+ *   dipertahankan hanya bila URL foto tidak berubah saat edit, false untuk
+ *   foto baru/berubah. Upload ke Storage DITUNDA sampai keputusan Blaze —
+ *   v1 hanya URL + verifikasi manual.
+ * - variants: 1–3 baris harga/ukuran (sinkron ke reference_price_idr /
+ *   reference_price_size_ml dari varian pertama agar Catalog/Detail/
+ *   Compare tetap jalan tanpa perubahan).
+ * - affiliate_shopee_url / affiliate_tokopedia_url: link afiliasi produk
+ *   (BUKAN perfume_offers — B-5 tetap ditunda; wiring /go di luar scope).
  */
 export interface PerfumeDoc extends Omit<SeedPerfume, 'data_status' | 'market_tier'> {
   data_status: CatalogStatus;
   market_tier?: SeedPerfume['market_tier'];
+  /** Varian harga/ukuran (1–3 baris); varian pertama menyinkronkan field harga/ukuran lama. */
+  variants?: { price_idr: number; size_ml: number }[];
+  /** Link afiliasi Shopee untuk produk ini (kosong bila belum ada). */
+  affiliate_shopee_url?: string;
+  /** Link afiliasi Tokopedia untuk produk ini (kosong bila belum ada). */
+  affiliate_tokopedia_url?: string;
   /** Musim pemakaian, mis. 'spring' | 'summer' | 'autumn' | 'winter' | 'all-season'. Kosong bila belum ditentukan. */
   season?: string;
   /** URL foto produk (bukan hasil pencarian/marketplace). */
@@ -122,8 +137,8 @@ export class PublishValidationError extends Error {
   }
 }
 
-const CONCENTRATIONS: ReadonlyArray<SeedPerfume['concentration']> = ['EDC', 'EDT', 'EDP', 'Parfum', 'Extrait'];
-const MARKET_TIERS: ReadonlyArray<NonNullable<SeedPerfume['market_tier']>> = ['mass', 'designer', 'niche', 'indie'];
+const CONCENTRATIONS: ReadonlyArray<NonNullable<SeedPerfume['concentration']>> = ['EDC', 'EDT', 'EDP', 'Parfum', 'Extrait'];
+const ORIGINS: ReadonlyArray<NonNullable<SeedPerfume['origin']>> = ['ID', 'INT'];
 
 /** Hapus kunci bernilai undefined (Firestore menolak undefined) — dokumen katalog datar, shallow cukup. */
 function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
@@ -175,13 +190,16 @@ export function seedToPerfumeDoc(seed: SeedPerfume): PerfumeDoc {
  * catatan di PerfumeDoc; baris baru dari form selalu punya tier eksplisit.
  */
 export function toSeedPerfume(doc: PerfumeDoc): SeedPerfume {
-  const { photo_url: _photo_url, photo_verified: _photo_verified, season: _season, deletedAt: _deletedAt, created_at: _created_at, updated_at: _updated_at, ...rest } = doc;
+  const { photo_url: _photo_url, photo_verified: _photo_verified, season: _season, deletedAt: _deletedAt, created_at: _created_at, updated_at: _updated_at, variants: _variants, affiliate_shopee_url: _affiliate_shopee_url, affiliate_tokopedia_url: _affiliate_tokopedia_url, ...rest } = doc;
   void _photo_url;
   void _photo_verified;
   void _season;
   void _deletedAt;
   void _created_at;
   void _updated_at;
+  void _variants;
+  void _affiliate_shopee_url;
+  void _affiliate_tokopedia_url;
   return {
     ...rest,
     data_status:
@@ -222,11 +240,42 @@ export function seedCatalogDocs(): PerfumeDoc[] {
 // ── Validasi ─────────────────────────────────────────────────────────────
 
 /**
- * Validasi simpan (buat/edit). Wajib: nama, brand, konsentrasi. market_tier
- * ikut wajib BUKAN karena spek menyebutnya, melainkan karena tier
- * DITAMPILKAN publik (Detail/Compare) tanpa nilai 'unknown' — membiarkannya
- * kosong berarti menampilkan tebakan. Gender/longevity/projection tidak
- * wajib: 'unknown'/0 adalah nilai kosong yang jujur untuk ketiganya.
+ * Normalisasi baris varian dari form: maksimal 3 baris; buang baris yang
+ * harga DAN ukurannya sama-sama 0; paksa NaN/negatif menjadi 0; [] bila
+ * tidak ada yang tersisa.
+ */
+export function normalizeVariants(
+  rows: { price_idr: number; size_ml: number }[],
+): { price_idr: number; size_ml: number }[] {
+  return rows
+    .slice(0, 3)
+    .map(r => ({
+      price_idr: Number.isFinite(r.price_idr) && r.price_idr > 0 ? r.price_idr : 0,
+      size_ml: Number.isFinite(r.size_ml) && r.size_ml > 0 ? r.size_ml : 0,
+    }))
+    .filter(r => r.price_idr !== 0 || r.size_ml !== 0);
+}
+
+/**
+ * Field harga/ukuran lama dari varian pertama, agar Catalog/Detail/Compare
+ * tetap jalan tanpa perubahan; {0, 0} bila tidak ada varian.
+ */
+export function variantLegacyFields(
+  variants: { price_idr: number; size_ml: number }[],
+): { reference_price_idr: number; reference_price_size_ml: number } {
+  const first = variants[0];
+  return first
+    ? { reference_price_idr: first.price_idr, reference_price_size_ml: first.size_ml }
+    : { reference_price_idr: 0, reference_price_size_ml: 0 };
+}
+
+/**
+ * Validasi simpan (buat/edit). Wajib HANYA: nama, brand, URL sumber resmi.
+ * Konsentrasi dan market_tier TIDAK lagi wajib (keputusan founder 29 Nov
+ * 2026 — konsentrasi bisa jadi bias; tier yang tidak diketahui tidak boleh
+ * ditebak). Link afiliasi hanya divalidasi bila diisi: harus http(s).
+ * Gender/longevity/projection tidak wajib: 'unknown'/0 adalah nilai kosong
+ * yang jujur untuk ketiganya.
  */
 export function validatePerfumeForSave(doc: Partial<PerfumeDoc>): ValidationReason[] {
   const reasons: ValidationReason[] = [];
@@ -236,11 +285,16 @@ export function validatePerfumeForSave(doc: Partial<PerfumeDoc>): ValidationReas
   if (!doc.brand || !doc.brand.trim()) {
     reasons.push({ field: 'brand', message: 'Brand wajib diisi.' });
   }
-  if (!doc.concentration || !CONCENTRATIONS.includes(doc.concentration)) {
-    reasons.push({ field: 'concentration', message: 'Konsentrasi wajib dipilih (EDC/EDT/EDP/Parfum/Extrait).' });
+  if (!doc.source_official_url || !doc.source_official_url.trim()) {
+    reasons.push({ field: 'source_official_url', message: 'URL sumber resmi wajib diisi.' });
+  } else if (!isHttpUrl(doc.source_official_url.trim())) {
+    reasons.push({ field: 'source_official_url', message: 'URL sumber resmi harus berupa tautan http(s) yang valid.' });
   }
-  if (!doc.market_tier || !MARKET_TIERS.includes(doc.market_tier)) {
-    reasons.push({ field: 'market_tier', message: 'Market tier wajib dipilih — tier tampil di halaman publik, jadi tidak boleh ditebak.' });
+  if (doc.affiliate_shopee_url && doc.affiliate_shopee_url.trim() && !isHttpUrl(doc.affiliate_shopee_url.trim())) {
+    reasons.push({ field: 'affiliate_shopee_url', message: 'Link Shopee harus berupa tautan http(s) yang valid.' });
+  }
+  if (doc.affiliate_tokopedia_url && doc.affiliate_tokopedia_url.trim() && !isHttpUrl(doc.affiliate_tokopedia_url.trim())) {
+    reasons.push({ field: 'affiliate_tokopedia_url', message: 'Link Tokopedia harus berupa tautan http(s) yang valid.' });
   }
   return reasons;
 }
@@ -274,11 +328,6 @@ export function validatePublish(doc: PerfumeDoc): ValidationReason[] {
   if (!doc.primary_family || !doc.primary_family.trim()) {
     reasons.push({ field: 'primary_family', message: 'Family utama wajib diisi sebelum terbit.' });
   }
-  if (!doc.source_official_url || !doc.source_official_url.trim()) {
-    reasons.push({ field: 'source_official_url', message: 'URL sumber resmi wajib diisi sebelum terbit.' });
-  } else if (!isHttpUrl(doc.source_official_url.trim())) {
-    reasons.push({ field: 'source_official_url', message: 'URL sumber resmi harus berupa tautan http(s) yang valid.' });
-  }
   return reasons;
 }
 
@@ -299,8 +348,12 @@ export function parsePerfumeDoc(id: string, data: unknown): PerfumeDoc | null {
     console.warn(`[katalog] dokumen /perfumes/${id} tanpa brand — dilewati.`);
     return null;
   }
-  if (typeof d.concentration !== 'string' || !CONCENTRATIONS.includes(d.concentration as SeedPerfume['concentration'])) {
-    console.warn(`[katalog] dokumen /perfumes/${id} tanpa konsentrasi valid — dilewati.`);
+  if (d.concentration !== undefined && (typeof d.concentration !== 'string' || !CONCENTRATIONS.includes(d.concentration as NonNullable<SeedPerfume['concentration']>))) {
+    console.warn(`[katalog] dokumen /perfumes/${id} konsentrasi tidak valid — dilewati.`);
+    return null;
+  }
+  if (d.origin !== undefined && (typeof d.origin !== 'string' || !ORIGINS.includes(d.origin as NonNullable<SeedPerfume['origin']>))) {
+    console.warn(`[katalog] dokumen /perfumes/${id} origin tidak valid — dilewati.`);
     return null;
   }
   const status = typeof d.data_status === 'string' ? d.data_status : 'draft';
@@ -311,7 +364,9 @@ export function parsePerfumeDoc(id: string, data: unknown): PerfumeDoc | null {
     id,
     name: d.name,
     brand: d.brand,
-    concentration: d.concentration as SeedPerfume['concentration'],
+    // Konsentrasi/origin yang tidak ada berarti unknown — bukan rusak.
+    concentration: typeof d.concentration === 'string' ? (d.concentration as NonNullable<SeedPerfume['concentration']>) : undefined,
+    origin: typeof d.origin === 'string' ? (d.origin as NonNullable<SeedPerfume['origin']>) : undefined,
     data_status,
   };
 }

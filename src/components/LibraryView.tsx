@@ -675,7 +675,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       <div>
                         <div className="flex justify-between items-baseline text-xs text-secondary">
                           <span className="font-semibold uppercase tracking-wider">{perfume.brand}</span>
-                          <span className="font-mono text-xs">{perfume.concentration}</span>
+                          {perfume.concentration && <span className="font-mono text-xs">{perfume.concentration}</span>}
                         </div>
 
                         <h3 
@@ -803,7 +803,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
                     <div>
                       <span className="text-xs uppercase font-medium text-secondary block tracking-wider">
-                        {perfume.brand} · {perfume.concentration}
+                        {[perfume.brand, perfume.concentration].filter(Boolean).join(' · ')}
                       </span>
                       <h3 
                         onClick={() => onSelectPerfume(perfume.id)}
@@ -953,7 +953,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
                       {/* Rule 2: NO fill bar or remaining % on Favorites shelf */}
                       <div className="flex justify-between items-baseline text-xs text-secondary pt-2 border-t border-hairline">
-                        <span className="font-mono">{perfume.primary_family} · {perfume.concentration}</span>
+                        <span className="font-mono">{[perfume.primary_family, perfume.concentration].filter(Boolean).join(' · ')}</span>
                         <span className="font-mono text-xs">
                           {sharedBottleStats.perBottleTimesWorn[bottle.id] ?? 0}x {translations[locale].libraryView.dipakai}
                         </span>
@@ -1175,7 +1175,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       >
                         {rec.name}
                       </h4>
-                      <p className="text-[12px] text-secondary font-mono">{rec.brand} · {rec.concentration}</p>
+                      <p className="text-[12px] text-secondary font-mono">{[rec.brand, rec.concentration].filter(Boolean).join(' · ')}</p>
                       <p className="text-[12px] leading-[18px] text-bar mt-1.5 line-clamp-2">
                         {rec.top_notes}
                       </p>
@@ -1264,7 +1264,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       <span className="text-[12px] uppercase text-secondary">{p.brand}</span>
                       <p className="text-[14px] font-sans font-medium text-ink">{p.name}</p>
                     </div>
-                    <span className="font-mono tabular-nums text-[12px] text-secondary">{p.concentration} · {p.reference_price_size_ml}ml</span>
+                    <span className="font-mono tabular-nums text-[12px] text-secondary">{[p.concentration, `${p.reference_price_size_ml}ml`].filter(Boolean).join(' · ')}</span>
                   </div>
                 ))}
               </div>

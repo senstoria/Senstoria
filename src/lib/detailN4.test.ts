@@ -229,7 +229,11 @@ describe('Fase N4 — Detail (D1–D6, N-02/N-05/N-06, S6/Y5/J-12)', () => {
   });
 
   // Item 9: konsentrasi + ukuran ml sudah tampil di bawah judul (D1).
+  // Rombak form 29 Nov 2026: concentration kini opsional — header hanya
+  // menampilkan concentration bila ada (tanpa "undefined ·"), ukuran ml
+  // tetap selalu tampil.
   it('D1/D5: info konsentrasi + ukuran ml tampil di header Detail', () => {
-    assert.ok(detailSrc.includes('{perfume.concentration} · {perfume.reference_price_size_ml} ml'));
+    assert.ok(detailSrc.includes("{perfume.concentration ? `${perfume.concentration} · ` : ''}{perfume.reference_price_size_ml} ml"));
+    assert.ok(!detailSrc.includes('{perfume.concentration} · {perfume.reference_price_size_ml} ml'));
   });
 });

@@ -62,7 +62,7 @@ export const BuyOptionsSheet: React.FC<BuyOptionsSheetProps> = ({
         <div className="bg-surface border border-hairline p-4 space-y-1">
           <div className="flex items-center justify-between text-[12px] uppercase font-mono tracking-wider text-secondary">
             <span>{perfume.origin === 'ID' ? translations[locale].buySheet.originTierLocal : translations[locale].buySheet.originTierGlobal}</span>
-            <span>{perfume.concentration}</span>
+            {perfume.concentration && <span>{perfume.concentration}</span>}
           </div>
           <h4 className="font-sans text-[18px] font-medium text-ink">{perfume.name}</h4>
           <div className="flex items-baseline justify-between pt-1">
