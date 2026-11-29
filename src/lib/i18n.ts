@@ -547,6 +547,16 @@ export interface Translations {
     photoUploadDriveErrorPermission: string;
     photoUploadDriveErrorGis: string;
     photoUploadDriveErrorToken: string;
+    photoPickDrive: string;
+    photoPickDriveSetupMissing: string;
+    photoPickDrivePicking: string;
+    photoPickDriveSuccess: string;
+    photoPickDriveErrorNoApiKey: string;
+    photoPickDriveErrorPickerLoad: string;
+    photoPickDriveErrorToken: string;
+    photoPickDriveErrorPermission: string;
+    photoPickDriveErrorFailed: string;
+    photoPickDriveCancelled: string;
     productsTabAll: string;
     productsTab5: string;
     productsTab10: string;
@@ -2466,6 +2476,16 @@ export const translations: Record<Locale, Translations> = {
       photoUploadDriveErrorPermission: 'Foto terunggah, tapi gagal dibagikan publik — tautannya mungkin tidak bisa dibuka pengunjung.',
       photoUploadDriveErrorGis: 'Gagal memuat layanan login Google — periksa koneksi lalu coba lagi.',
       photoUploadDriveErrorToken: 'Gagal mendapatkan izin Drive — coba lagi.',
+      photoPickDrive: 'Pilih dari Drive',
+      photoPickDriveSetupMissing: 'Pilih dari Drive belum disiapkan — isi VITE_GOOGLE_DRIVE_CLIENT_ID dan VITE_GOOGLE_DRIVE_API_KEY di environment.',
+      photoPickDrivePicking: 'Memilih dari Drive…',
+      photoPickDriveSuccess: 'Foto dipilih dari Drive.',
+      photoPickDriveErrorNoApiKey: 'API key Drive belum disiapkan — isi VITE_GOOGLE_DRIVE_API_KEY di environment.',
+      photoPickDriveErrorPickerLoad: 'Gagal memuat pemilih Drive Google — periksa koneksi lalu coba lagi.',
+      photoPickDriveErrorToken: 'Gagal mendapatkan izin Drive — coba lagi.',
+      photoPickDriveErrorPermission: 'Foto tidak bisa dibagikan publik — tautannya mungkin tidak bisa dibuka pengunjung.',
+      photoPickDriveErrorFailed: 'Gagal memilih dari Drive — coba lagi.',
+      photoPickDriveCancelled: 'Pemilihan dari Drive dibatalkan.',
       productsTabAll: 'Semua ({0})',
       productsTab5: '5 ml ({0})',
       productsTab10: '10 ml ({0})',
@@ -4790,6 +4810,16 @@ export const translations: Record<Locale, Translations> = {
       photoUploadDriveErrorPermission: 'The photo uploaded, but sharing it publicly failed — visitors may not be able to open the link.',
       photoUploadDriveErrorGis: 'Failed to load Google sign-in — check your connection and try again.',
       photoUploadDriveErrorToken: 'Failed to get Drive permission — try again.',
+      photoPickDrive: 'Pick from Drive',
+      photoPickDriveSetupMissing: 'Pick from Drive is not set up — set VITE_GOOGLE_DRIVE_CLIENT_ID and VITE_GOOGLE_DRIVE_API_KEY in the environment.',
+      photoPickDrivePicking: 'Choosing from Drive…',
+      photoPickDriveSuccess: 'Photo picked from Drive.',
+      photoPickDriveErrorNoApiKey: 'Drive API key is not set up — set VITE_GOOGLE_DRIVE_API_KEY in the environment.',
+      photoPickDriveErrorPickerLoad: 'Failed to load the Google Drive picker — check your connection and try again.',
+      photoPickDriveErrorToken: 'Failed to get Drive permission — try again.',
+      photoPickDriveErrorPermission: 'The photo could not be shared publicly — visitors may not be able to open the link.',
+      photoPickDriveErrorFailed: 'Failed to pick from Drive — try again.',
+      photoPickDriveCancelled: 'Drive selection cancelled.',
       productsTabAll: 'All ({0})',
       productsTab5: '5 ml ({0})',
       productsTab10: '10 ml ({0})',

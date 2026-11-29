@@ -17,6 +17,7 @@ import {
   ToggleRight,
   Download,
   Upload,
+  FolderOpen,
   ClipboardList,
   Share2,
   Menu,
@@ -45,7 +46,7 @@ import { fetchAllWaitlistEntriesForAdmin, fetchAllSalesOrdersForAdmin, updateSal
 import { nextAdminStatuses, type SalesOrder, type SalesOrderStatus, type PromoCode } from '../lib/salesN12.ts';
 import type { SharedStoryDoc } from '../lib/storySharingN13.ts';
 import { Locale, formatCurrency, formatScoreOutOfFive, translations, fmt } from '../lib/i18n.ts';
-import { getDriveClientId, requestDriveAccessToken, uploadImageToDrive, isDriveUploadError } from '../lib/googleDrive.ts';
+import { getDriveClientId, getDriveApiKey, requestDriveAccessToken, uploadImageToDrive, pickImageFromDrive, isDriveUploadError } from '../lib/googleDrive.ts';
 
 interface AdminDashboardViewProps {
   perfumes: PerfumeDoc[];
@@ -482,6 +483,12 @@ export function AdminDashboardView({
   const [driveUploadStatus, setDriveUploadStatus] = useState<'idle' | 'uploading' | 'done' | 'error'>('idle');
   const [driveUploadError, setDriveUploadError] = useState<string | null>(null);
   const [driveUploadedUrl, setDriveUploadedUrl] = useState('');
+  // Pilih dari Drive (perintah founder 29 Nov 2026): status pilihan sesi
+  // ini + URL hasil pilihan, untuk mencatat image_source saat simpan.
+  // Terpisah dari status upload — admin bisa memakai salah satu alur.
+  const [drivePickStatus, setDrivePickStatus] = useState<'idle' | 'picking' | 'done' | 'error'>('idle');
+  const [drivePickError, setDrivePickError] = useState<string | null>(null);
+  const [drivePickedUrl, setDrivePickedUrl] = useState('');
   const driveFileInputRef = useRef<HTMLInputElement | null>(null);
   const [formSampleCandidate, setFormSampleCandidate] = useState(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -518,6 +525,9 @@ export function AdminDashboardView({
     setDriveUploadStatus('idle');
     setDriveUploadError(null);
     setDriveUploadedUrl('');
+    setDrivePickStatus('idle');
+    setDrivePickError(null);
+    setDrivePickedUrl('');
     setFormSampleCandidate(false);
     setFormErrors({});
     setFormSaveError(null);
@@ -567,6 +577,9 @@ export function AdminDashboardView({
     setDriveUploadStatus('idle');
     setDriveUploadError(null);
     setDriveUploadedUrl('');
+    setDrivePickStatus('idle');
+    setDrivePickError(null);
+    setDrivePickedUrl('');
     setFormSampleCandidate(p.sample_candidate);
     setFormErrors({});
     setFormSaveError(null);
@@ -624,6 +637,12 @@ export function AdminDashboardView({
       ...(formPhotoUrl.trim() !== '' && driveUploadedUrl !== '' && formPhotoUrl.trim() === driveUploadedUrl
         ? { image_source: 'Google Drive (upload admin)' }
         : {}),
+      // Sama untuk hasil "Pilih dari Drive" sesi ini — dicek sesudah
+      // upload supaya pilihan yang lebih baru menang bila keduanya cocok
+      // (tidak mungkin terjadi; URL hasil pilih dan upload selalu beda).
+      ...(formPhotoUrl.trim() !== '' && drivePickedUrl !== '' && formPhotoUrl.trim() === drivePickedUrl
+        ? { image_source: 'Google Drive (pilih dari Drive)' }
+        : {}),
       ...(formSeason ? { season: formSeason } : { season: undefined }),
       ...(formOccasionTags.length > 0 ? { occasion_tags: formOccasionTags } : { occasion_tags: undefined }),
       ...(formPerfumer.trim() ? { perfumer: formPerfumer.trim() } : { perfumer: undefined }),
@@ -662,9 +681,54 @@ export function AdminDashboardView({
   ];
 
   const admin = translations[locale].admin;
-  // Client ID Drive dibaca sekali per render; null = setup belum dilakukan
-  // (tombol tampil nonaktif, form tetap berfungsi penuh via URL).
+  // Client ID + API key Drive dibaca sekali per render; null = setup belum
+  // dilakukan (tombol tampil nonaktif, form tetap berfungsi penuh via URL).
   const driveClientId = getDriveClientId();
+  const driveApiKey = getDriveApiKey();
+
+  /** Petakan kode error "Pilih dari Drive" (googleDrive.ts) ke teks i18n. */
+  const drivePickErrorMessage = (err: unknown): string => {
+    if (!isDriveUploadError(err)) return admin.photoPickDriveErrorFailed;
+    switch (err.code) {
+      case 'no_api_key': return admin.photoPickDriveErrorNoApiKey;
+      case 'no_client_id': return admin.photoUploadDriveSetupMissing;
+      case 'picker_load_failed': return admin.photoPickDriveErrorPickerLoad;
+      case 'picker_cancelled': return admin.photoPickDriveCancelled;
+      case 'token_failed': return admin.photoPickDriveErrorToken;
+      case 'permission_failed': return admin.photoPickDriveErrorPermission;
+      case 'gis_load_failed': return admin.photoUploadDriveErrorGis;
+      case 'popup_blocked': return admin.photoUploadDriveErrorPopupBlocked;
+      case 'popup_closed': return admin.photoUploadDriveErrorPopupClosed;
+      case 'access_denied': return admin.photoUploadDriveErrorAccessDenied;
+      default: return admin.photoPickDriveErrorFailed;
+    }
+  };
+
+  /**
+   * Tombol "Pilih dari Drive": buka Google Picker (jendela browser Drive
+   * asli) → admin memilih satu foto yang sudah ada di Drive → file
+   * dibagikan publik → URL foto terisi + preview tampil. Dibatalkan →
+   * kembali idle tanpa pesan error. Checklist verifikasi foto TIDAK
+   * dicentang otomatis — admin tetap memeriksa manual.
+   */
+  const handleDrivePickClick = async () => {
+    if (!driveClientId || !driveApiKey || drivePickStatus === 'picking') return;
+    setDrivePickError(null);
+    setDrivePickStatus('picking');
+    try {
+      const { thumbnailUrl } = await pickImageFromDrive(driveClientId, driveApiKey);
+      setFormPhotoUrl(thumbnailUrl);
+      setDrivePickedUrl(thumbnailUrl);
+      setDrivePickStatus('done');
+    } catch (err) {
+      if (isDriveUploadError(err) && err.code === 'picker_cancelled') {
+        setDrivePickStatus('idle');
+        return;
+      }
+      setDrivePickStatus('error');
+      setDrivePickError(drivePickErrorMessage(err));
+    }
+  };
 
   /** Petakan kode error upload Drive (googleDrive.ts) ke teks i18n. */
   const driveErrorMessage = (err: unknown): string => {
@@ -2552,23 +2616,41 @@ export function AdminDashboardView({
                       <p className="text-[11px] text-muted">{admin.photoUploadDriveNote}</p>
                     </div>
                     {/* Upload via Drive (perintah founder 29 Nov 2026): file
-                        dipilih → token GIS (scope drive.file) → upload
+                        dipilih → token GIS (scope gabungan) → upload
                         multipart → dibagikan publik → URL terisi. Tanpa
-                        Client ID, tombol nonaktif dan form tetap jalan via URL. */}
+                        Client ID, tombol nonaktif dan form tetap jalan via URL.
+                        Pilih dari Drive (perintah founder 29 Nov 2026):
+                        buka Google Picker → pilih foto yang sudah ada di
+                        Drive → dibagikan publik → URL terisi. Tanpa Client ID
+                        atau API key, tombol nonaktif. */}
                     <div className="space-y-1">
                       <input ref={driveFileInputRef} type="file" accept="image/*" className="hidden" tabIndex={-1} aria-hidden="true" onChange={handleDriveFileChange} />
-                      <button
-                        type="button"
-                        disabled={!driveClientId || driveUploadStatus === 'uploading'}
-                        onClick={handleDriveUploadClick}
-                        className="flex min-h-[44px] items-center gap-2 rounded-full border border-ink bg-white px-4 py-2 text-xs font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Upload className="h-4 w-4" />
-                        {driveUploadStatus === 'uploading' ? admin.photoUploadDriveUploading : admin.photoUploadDrive}
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={!driveClientId || driveUploadStatus === 'uploading'}
+                          onClick={handleDriveUploadClick}
+                          className="flex min-h-[44px] items-center gap-2 rounded-full border border-ink bg-white px-4 py-2 text-xs font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Upload className="h-4 w-4" />
+                          {driveUploadStatus === 'uploading' ? admin.photoUploadDriveUploading : admin.photoUploadDrive}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!driveClientId || !driveApiKey || drivePickStatus === 'picking'}
+                          onClick={handleDrivePickClick}
+                          className="flex min-h-[44px] items-center gap-2 rounded-full border border-ink bg-white px-4 py-2 text-xs font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <FolderOpen className="h-4 w-4" />
+                          {drivePickStatus === 'picking' ? admin.photoPickDrivePicking : admin.photoPickDrive}
+                        </button>
+                      </div>
                       {!driveClientId && <p className="text-[11px] text-muted">{admin.photoUploadDriveSetupMissing}</p>}
                       {driveUploadStatus === 'done' && <p className="text-[11px] text-muted">{admin.photoUploadDriveSuccess}</p>}
                       {driveUploadStatus === 'error' && driveUploadError && <p role="alert" className="text-[11px] text-error">{driveUploadError}</p>}
+                      {(!driveClientId || !driveApiKey) && <p className="text-[11px] text-muted">{admin.photoPickDriveSetupMissing}</p>}
+                      {drivePickStatus === 'done' && <p className="text-[11px] text-muted">{admin.photoPickDriveSuccess}</p>}
+                      {drivePickStatus === 'error' && drivePickError && <p role="alert" className="text-[11px] text-error">{drivePickError}</p>}
                     </div>
                     <div className="space-y-1">
                       <span className="block font-semibold">Checklist verifikasi foto (semua wajib dicentang agar foto ditandai terverifikasi)</span>
