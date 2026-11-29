@@ -36,6 +36,26 @@ service cloud.firestore {
       return request.resource.data.user_id == request.auth.uid;
     }
 
+    function ownsUsername(username) {
+      return username is string
+        && username.matches('^[a-z][a-z0-9_]{2,19}$')
+        && getAfter(/databases/$(database)/documents/usernames/$(username)).data.user_id == request.auth.uid;
+    }
+
+    match /usernames/{username} {
+      allow get: if true;
+      allow create: if isSignedIn()
+                    && !exists(/databases/$(database)/documents/usernames/$(username))
+                    && username.matches('^[a-z][a-z0-9_]{2,19}$')
+                    && request.resource.data.keys().hasOnly(['user_id', 'created_at'])
+                    && request.resource.data.created_at is timestamp
+                    && request.resource.data.user_id == request.auth.uid;
+      allow delete: if isSignedIn()
+                    && resource.data.user_id == request.auth.uid
+                    && (!existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+                        || getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('username', null) != username);
+    }
+
     // Users — owner-only profile, never public. No birth date is ever
     // stored: client writes of any birth-date field are forbidden.
     // (The 18+ age gate and its `birthdate_verified_18plus` requirement
@@ -47,11 +67,13 @@ service cloud.firestore {
                     && request.resource.data.email == request.auth.token.email
                     && request.resource.data.consent_version is string
                     && !request.resource.data.keys().hasAny(['birth_date', 'birthDate', 'date_of_birth', 'dob', 'birthdate'])
-                    && !request.resource.data.keys().hasAny(['role', 'isAdmin']);
-      allow update: if isOwner(userId)
+                    && !request.resource.data.keys().hasAny(['role', 'isAdmin', 'username']);
+      allow update: if ((isOwner(userId)
                     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['consent_version', 'consent_at', 'email'])
-                    && !request.resource.data.keys().hasAny(['birth_date', 'birthDate', 'date_of_birth', 'dob', 'birthdate', 'role', 'isAdmin'])
-                    || isAdmin();
+                    && !request.resource.data.keys().hasAny(['birth_date', 'birthDate', 'date_of_birth', 'dob', 'birthdate', 'role', 'isAdmin']))
+                    || isAdmin())
+                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['username'])
+                        || (isOwner(userId) && ownsUsername(request.resource.data.username)));
       allow delete: if isOwner(userId) || isAdmin();
     }
 
