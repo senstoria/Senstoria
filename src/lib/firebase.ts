@@ -629,6 +629,73 @@ export async function fetchAllSharedStoriesForAdmin(): Promise<SharedStoryDoc[]>
   }
 }
 
+export interface AdminUserRow {
+  id: string;
+  email: string;
+  displayName: string;
+  joinedAt: string;
+}
+
+const toIsoString = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (value && typeof value === 'object') {
+    const v = value as { toDate?: unknown; seconds?: unknown };
+    if (typeof v.toDate === 'function') {
+      try { return (v.toDate as () => Date)().toISOString(); } catch { return ''; }
+    }
+    if (typeof v.seconds === 'number') return new Date(v.seconds * 1000).toISOString();
+  }
+  return '';
+};
+
+/**
+ * Daftar pengguna terdaftar untuk admin (Customers).
+ * Rules mengizinkan admin me-list /users; bila rules belum dipublish
+ * atau backend belum siap, kembalikan [] — pemanggil menampilkan state
+ * kosong yang jujur, bukan angka palsu.
+ */
+export async function fetchAllUsersForAdmin(): Promise<AdminUserRow[]> {
+  const firestore = requireDb();
+  const path = 'users';
+  try {
+    const snapshot = await getDocs(collection(firestore, 'users'));
+    return snapshot.docs.map(d => {
+      const raw = d.data() as Record<string, unknown>;
+      const displayName = typeof raw.displayName === 'string' ? raw.displayName
+        : typeof raw.display_name === 'string' ? raw.display_name
+        : typeof raw.name === 'string' ? raw.name : '';
+      const joinedAt = toIsoString(raw.consent_at) || toIsoString(raw.created_at) || toIsoString(raw.createdAt);
+      return {
+        id: d.id,
+        email: typeof raw.email === 'string' ? raw.email : '',
+        displayName,
+        joinedAt,
+      };
+    }).filter(u => u.email !== '');
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
+/**
+ * Daftar kode promo untuk admin (Promotions).
+ * Tidak ada aturan baca promo_codes untuk client saat ini, jadi query
+ * gagal dan hasilnya [] — halaman menampilkan state kosong yang jujur.
+ * Bila aturan admin ditambahkan nanti, fungsi ini langsung bekerja.
+ */
+export async function fetchAllPromoCodesForAdmin(): Promise<PromoCode[]> {
+  const firestore = requireDb();
+  const path = 'promo_codes';
+  try {
+    const snapshot = await getDocs(collection(firestore, 'promo_codes'));
+    return snapshot.docs.map(d => parsePromoCode(d.data())).filter((p): p is PromoCode => p !== null);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
 /**
  * Laporkan cerita dari halaman publik — TANPA akun. Satu-satunya
  * tulis publik ke koleksi ini: report_count +1 dan reported_at.

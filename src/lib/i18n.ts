@@ -476,6 +476,162 @@ export interface Translations {
     productsThSize: string;
     productsThStatus: string;
     productsThPreview: string;
+    // Admin Surge full (work/admin-surge-full): sidebar/header/palette,
+    // dashboard 4 KPI + chart, pagination, Settings.
+    navSettings: string;
+    navSystem: string;
+    storeSwitcherCurrent: string;
+    sidebarSearch: string;
+    sidebarSearchNoResult: string;
+    collapseSidebar: string;
+    expandSidebar: string;
+    headerStore: string;
+    headerAttention: string;
+    headerAllGood: string;
+    headerSearchButton: string;
+    headerNotifications: string;
+    notificationsEmpty: string;
+    paletteTitle: string;
+    palettePlaceholder: string;
+    palettePages: string;
+    palettePerfumes: string;
+    paletteHint: string;
+    paletteEmpty: string;
+    catalogSubAll: string;
+    catalogSubPublished: string;
+    catalogSubDraft: string;
+    productsSubAll: string;
+    productsSub5: string;
+    productsSub10: string;
+    dashWelcome: string;
+    dashWelcomeSub: string;
+    dashRangeLabel: string;
+    dashRange7: string;
+    dashRange30: string;
+    dashRange90: string;
+    dashRangeAll: string;
+    dashExport: string;
+    dashNewProduct: string;
+    dashVsPrevious: string;
+    dashTrendNew: string;
+    dashTrendNoData: string;
+    statOrders: string;
+    statOrdersSub: string;
+    chartVelocityTitle: string;
+    chartVelocitySubtitle: string;
+    chartTopCategories: string;
+    chartTopCategoriesSub: string;
+    chartViewAll: string;
+    stocksTitle: string;
+    stocksSubtitle: string;
+    stocksAll: string;
+    stocksPublished: string;
+    stocksDraft: string;
+    stocksReview: string;
+    paginationRowsPerPage: string;
+    paginationOf: string;
+    paginationPrev: string;
+    paginationNext: string;
+    catalogPhotoVerified: string;
+    catalogPhotoMissing: string;
+    productsTabAll: string;
+    productsTab5: string;
+    productsTab10: string;
+    ordersTabAll: string;
+    ordersTabBaru: string;
+    ordersTabDibayar: string;
+    ordersTabDikirim: string;
+    ordersTabSelesai: string;
+    ordersTabBatal: string;
+    settingsTitle: string;
+    settingsSubtitle: string;
+    settingsGeneralTab: string;
+    settingsStoreName: string;
+    settingsContactEmail: string;
+    settingsTimezone: string;
+    settingsCurrency: string;
+    settingsLanguage: string;
+    settingsReadOnlyNote: string;
+    // Admin Surge sections (Inventory/Customers/Categories/Promotions/Analytics, Settings sub-pages).
+    navInventory: string;
+    navInventoryLedger: string;
+    navInventoryReorder: string;
+    navInventoryPurchase: string;
+    navCustomers: string;
+    navCustomersAll: string;
+    navCustomersGroups: string;
+    navCategories: string;
+    navPromotions: string;
+    navAnalytics: string;
+    inventoryTitle: string;
+    inventorySubtitle: string;
+    inventoryLedgerTitle: string;
+    inventoryLedgerBody: string;
+    inventoryReorderTitle: string;
+    inventoryReorderBody: string;
+    inventoryPurchaseTitle: string;
+    inventoryPurchaseBody: string;
+    customersTitle: string;
+    customersSubtitle: string;
+    customersTabAll: string;
+    customersTabGroups: string;
+    customersThEmail: string;
+    customersThName: string;
+    customersThJoined: string;
+    customersEmpty: string;
+    customersGroupsTitle: string;
+    customersGroupsBody: string;
+    categoriesTitle: string;
+    categoriesSubtitle: string;
+    categoriesThCategory: string;
+    categoriesThCount: string;
+    categoriesThShare: string;
+    categoriesEmpty: string;
+    categoriesViewCatalog: string;
+    promotionsTitle: string;
+    promotionsSubtitle: string;
+    promotionsThCode: string;
+    promotionsThDiscount: string;
+    promotionsThMin: string;
+    promotionsThStatus: string;
+    promotionsEmpty: string;
+    promotionsActive: string;
+    promotionsInactive: string;
+    promotionsNoMin: string;
+    settingsTeamTab: string;
+    settingsPaymentsTab: string;
+    settingsNotificationsTab: string;
+    settingsBillingTab: string;
+    settingsLocationsTab: string;
+    settingsSuppliersTab: string;
+    settingsTeamTitle: string;
+    settingsTeamBody: string;
+    settingsTeamAdmin: string;
+    settingsTeamRole: string;
+    settingsTeamNote: string;
+    settingsPaymentsTitle: string;
+    settingsPaymentsBody: string;
+    settingsPaymentsNote: string;
+    settingsNotificationsTitle: string;
+    settingsNotificationsBody: string;
+    settingsBillingTitle: string;
+    settingsBillingBody: string;
+    settingsLocationsTitle: string;
+    settingsLocationsBody: string;
+    settingsSuppliersTitle: string;
+    settingsSuppliersBody: string;
+    customersLoading: string;
+    customersLoadError: string;
+    promotionsLoading: string;
+    promotionsLoadError: string;
+    formSectionGeneral: string;
+    formSectionMedia: string;
+    formSectionVariants: string;
+    formSectionStatus: string;
+    formSectionOrganization: string;
+    formVariantDefault: string;
+    formBackToCatalog: string;
+    filterEmpty: string;
   };
   stateViews: {
     loadingLabel: string;
@@ -2216,6 +2372,161 @@ export const translations: Record<Locale, Translations> = {
       productsThSize: 'Ukuran',
       productsThStatus: 'Status',
       productsThPreview: 'Status pratinjau (dummy)',
+      // Admin Surge full (work/admin-surge-full).
+      navSettings: 'Pengaturan',
+      navSystem: 'System',
+      storeSwitcherCurrent: 'Toko saat ini',
+      sidebarSearch: 'Cari menu…',
+      sidebarSearchNoResult: 'Tidak ada menu yang cocok.',
+      collapseSidebar: 'Ciutkan sidebar',
+      expandSidebar: 'Bentangkan sidebar',
+      headerStore: 'Toko',
+      headerAttention: 'Perhatian',
+      headerAllGood: 'Semua baik',
+      headerSearchButton: 'Cari…',
+      headerNotifications: 'Notifikasi',
+      notificationsEmpty: 'Belum ada notifikasi.',
+      paletteTitle: 'Cari di panel admin',
+      palettePlaceholder: 'Cari halaman atau parfum…',
+      palettePages: 'Halaman',
+      palettePerfumes: 'Parfum',
+      paletteHint: '↑↓ untuk navigasi, Enter untuk memilih, Esc untuk menutup',
+      paletteEmpty: 'Tidak ada hasil untuk “{0}”.',
+      catalogSubAll: 'Semua parfum',
+      catalogSubPublished: 'Published',
+      catalogSubDraft: 'Draft',
+      productsSubAll: 'Semua decant',
+      productsSub5: 'Decant 5 ml',
+      productsSub10: 'Decant 10 ml',
+      dashWelcome: 'Selamat datang di Senstoria',
+      dashWelcomeSub: 'Ringkasan toko dan katalog — semua angka dari data yang benar-benar tercatat.',
+      dashRangeLabel: 'Rentang tanggal',
+      dashRange7: '7 hari terakhir',
+      dashRange30: '30 hari terakhir',
+      dashRange90: '90 hari terakhir',
+      dashRangeAll: 'Semua waktu',
+      dashExport: 'Ekspor',
+      dashNewProduct: 'Produk baru',
+      dashVsPrevious: 'Vs periode sebelumnya: {0}',
+      dashTrendNew: 'baru',
+      dashTrendNoData: 'belum ada data periode sebelumnya',
+      statOrders: 'Pesanan',
+      statOrdersSub: '{0} selesai',
+      chartVelocityTitle: 'Inventory velocity',
+      chartVelocitySubtitle: 'Parfum published per family',
+      chartTopCategories: 'Top categories',
+      chartTopCategoriesSub: 'Berdasarkan jumlah parfum published',
+      chartViewAll: 'Lihat semua',
+      stocksTitle: 'Inventory stocks',
+      stocksSubtitle: 'Di semua status katalog',
+      stocksAll: 'Semua ({0})',
+      stocksPublished: 'Published ({0})',
+      stocksDraft: 'Draft ({0})',
+      stocksReview: 'Review ({0})',
+      paginationRowsPerPage: 'Baris per halaman',
+      paginationOf: '{0}–{1} dari {2}',
+      paginationPrev: 'Sebelumnya',
+      paginationNext: 'Berikutnya',
+      catalogPhotoVerified: 'Foto terverifikasi',
+      catalogPhotoMissing: 'Foto belum ada',
+      productsTabAll: 'Semua ({0})',
+      productsTab5: '5 ml ({0})',
+      productsTab10: '10 ml ({0})',
+      ordersTabAll: 'Semua ({0})',
+      ordersTabBaru: 'Baru ({0})',
+      ordersTabDibayar: 'Dibayar ({0})',
+      ordersTabDikirim: 'Dikirim ({0})',
+      ordersTabSelesai: 'Selesai ({0})',
+      ordersTabBatal: 'Batal ({0})',
+      settingsTitle: 'Pengaturan',
+      settingsSubtitle: 'Kelola pengaturan toko dan preferensi.',
+      settingsGeneralTab: 'General',
+      settingsStoreName: 'Nama toko',
+      settingsContactEmail: 'Email kontak',
+      settingsTimezone: 'Zona waktu',
+      settingsCurrency: 'Mata uang',
+      settingsLanguage: 'Bahasa',
+      settingsReadOnlyNote: 'Nilai di bawah ini dibaca dari konfigurasi aplikasi dan akun admin yang sedang masuk. Pengaturan belum bisa disimpan dari panel — perubahan memerlukan deploy baru.',
+      // Admin Surge sections.
+      navInventory: 'Inventory',
+      navInventoryLedger: 'Stock ledger',
+      navInventoryReorder: 'Reorder queue',
+      navInventoryPurchase: 'Purchase orders',
+      navCustomers: 'Customers',
+      navCustomersAll: 'All customers',
+      navCustomersGroups: 'Groups',
+      navCategories: 'Categories',
+      navPromotions: 'Promotions',
+      navAnalytics: 'Analytics',
+      inventoryTitle: 'Inventory',
+      inventorySubtitle: 'Stok, pemesanan ulang, dan pembelian — Senstoria tidak menyimpan stok botol; decant Stage 1 hanya Waitlist / Coming Soon.',
+      inventoryLedgerTitle: 'Stock ledger',
+      inventoryLedgerBody: 'Belum ada catatan stok. Senstoria tidak menyimpan stok botol — katalog adalah daftar produk link afiliasi, dan decant masih berstatus Waitlist / Coming Soon.',
+      inventoryReorderTitle: 'Reorder queue',
+      inventoryReorderBody: 'Belum ada antrean pemesanan ulang. Tidak ada stok yang dipantau, jadi tidak ada ambang pemesanan ulang.',
+      inventoryPurchaseTitle: 'Purchase orders',
+      inventoryPurchaseBody: 'Belum ada purchase order. Pembelian stok tidak dilakukan di Stage 1.',
+      customersTitle: 'Customers',
+      customersSubtitle: 'Pengguna terdaftar Senstoria.',
+      customersTabAll: 'Semua ({0})',
+      customersTabGroups: 'Grup ({0})',
+      customersThEmail: 'Email',
+      customersThName: 'Nama',
+      customersThJoined: 'Terdaftar',
+      customersEmpty: 'Belum ada pengguna terdaftar yang tercatat — atau daftar belum bisa dimuat (Firestore rules belum dipublish).',
+      customersGroupsTitle: 'Groups',
+      customersGroupsBody: 'Belum ada grup pelanggan. Grup belum dibuat.',
+      categoriesTitle: 'Categories',
+      categoriesSubtitle: 'Family parfum dari katalog — dihitung dari data nyata.',
+      categoriesThCategory: 'Kategori',
+      categoriesThCount: 'Parfum published',
+      categoriesThShare: 'Porsi',
+      categoriesEmpty: 'Belum ada family pada parfum published.',
+      categoriesViewCatalog: 'Lihat di Katalog',
+      promotionsTitle: 'Promotions',
+      promotionsSubtitle: 'Kode promo yang berlaku di checkout.',
+      promotionsThCode: 'Kode',
+      promotionsThDiscount: 'Diskon',
+      promotionsThMin: 'Min. belanja',
+      promotionsThStatus: 'Status',
+      promotionsEmpty: 'Tidak ada kode promo aktif. Kode promo divalidasi saat checkout; daftar kode hanya bisa dibaca setelah aturan akses admin diaktifkan.',
+      promotionsActive: 'Aktif',
+      promotionsInactive: 'Nonaktif',
+      promotionsNoMin: 'Tanpa minimum',
+      settingsTeamTab: 'Team',
+      settingsPaymentsTab: 'Payments',
+      settingsNotificationsTab: 'Notifications',
+      settingsBillingTab: 'Billing',
+      settingsLocationsTab: 'Locations',
+      settingsSuppliersTab: 'Suppliers',
+      settingsTeamTitle: 'Team',
+      settingsTeamBody: 'Akun admin yang bisa masuk ke panel ini.',
+      settingsTeamAdmin: 'Admin',
+      settingsTeamRole: 'Super Admin',
+      settingsTeamNote: 'Manajemen tim (undang/hapus admin) belum disiapkan — penambahan admin dilakukan lewat Firebase Console oleh founder.',
+      settingsPaymentsTitle: 'Payments',
+      settingsPaymentsBody: 'Pembayaran pesanan memakai Midtrans — saat ini dimatikan.',
+      settingsPaymentsNote: 'Founder menunda Midtrans (tanpa kunci, tanpa setup). Pesanan berbayar belum bisa dibuat; bag/cart hanya untuk decant Waitlist.',
+      settingsNotificationsTitle: 'Notifications',
+      settingsNotificationsBody: 'Belum ada preferensi notifikasi yang dikonfigurasi. Bel notifikasi di header menampilkan state kosong sampai ada notifikasi.',
+      settingsBillingTitle: 'Billing',
+      settingsBillingBody: 'Belum ada data penagihan. Senstoria tidak menagih langganan apa pun di Stage 1.',
+      settingsLocationsTitle: 'Locations',
+      settingsLocationsBody: 'Senstoria hanya beroperasi online. Zona waktu Asia/Jakarta, mata uang IDR.',
+      settingsSuppliersTitle: 'Suppliers',
+      settingsSuppliersBody: 'Belum ada supplier yang tercatat.',
+      customersLoading: 'Memuat pelanggan…',
+      customersLoadError: 'Pelanggan gagal dimuat. Coba lagi.',
+      promotionsLoading: 'Memuat promo…',
+      promotionsLoadError: 'Promo gagal dimuat. Coba lagi.',
+      formSectionGeneral: 'General',
+      formSectionMedia: 'Media',
+      formSectionVariants: 'Variants',
+      formSectionStatus: 'Status',
+      formSectionOrganization: 'Organization',
+      formVariantDefault: 'Default',
+      formBackToCatalog: 'Kembali ke katalog',
+      filterEmpty: 'Tidak ada baris dengan filter ini.',
       statClicks: 'Total Klik Afiliasi (Counted)',
       statReviews: 'Ulasan Komunitas',
       statPendingReviews: '{0} Menunggu Moderasi',
@@ -4361,6 +4672,161 @@ export const translations: Record<Locale, Translations> = {
       productsThSize: 'Size',
       productsThStatus: 'Status',
       productsThPreview: 'Preview status (dummy)',
+      // Admin Surge full (work/admin-surge-full).
+      navSettings: 'Settings',
+      navSystem: 'System',
+      storeSwitcherCurrent: 'Current store',
+      sidebarSearch: 'Search menu…',
+      sidebarSearchNoResult: 'No menu matches.',
+      collapseSidebar: 'Collapse sidebar',
+      expandSidebar: 'Expand sidebar',
+      headerStore: 'Store',
+      headerAttention: 'Attention',
+      headerAllGood: 'All good',
+      headerSearchButton: 'Search…',
+      headerNotifications: 'Notifications',
+      notificationsEmpty: 'No notifications yet.',
+      paletteTitle: 'Search the admin panel',
+      palettePlaceholder: 'Search pages or perfumes…',
+      palettePages: 'Pages',
+      palettePerfumes: 'Perfumes',
+      paletteHint: '↑↓ to navigate, Enter to select, Esc to close',
+      paletteEmpty: 'No results for “{0}”.',
+      catalogSubAll: 'All perfumes',
+      catalogSubPublished: 'Published',
+      catalogSubDraft: 'Draft',
+      productsSubAll: 'All decants',
+      productsSub5: '5 ml decants',
+      productsSub10: '10 ml decants',
+      dashWelcome: 'Welcome to Senstoria',
+      dashWelcomeSub: 'Store and catalog summary — every number comes from data actually recorded.',
+      dashRangeLabel: 'Date range',
+      dashRange7: 'Last 7 days',
+      dashRange30: 'Last 30 days',
+      dashRange90: 'Last 90 days',
+      dashRangeAll: 'All time',
+      dashExport: 'Export',
+      dashNewProduct: 'New product',
+      dashVsPrevious: 'Vs previous period: {0}',
+      dashTrendNew: 'new',
+      dashTrendNoData: 'no previous-period data yet',
+      statOrders: 'Orders',
+      statOrdersSub: '{0} completed',
+      chartVelocityTitle: 'Inventory velocity',
+      chartVelocitySubtitle: 'Published perfumes per family',
+      chartTopCategories: 'Top categories',
+      chartTopCategoriesSub: 'By published perfume count',
+      chartViewAll: 'View all',
+      stocksTitle: 'Inventory stocks',
+      stocksSubtitle: 'Across all catalog statuses',
+      stocksAll: 'All ({0})',
+      stocksPublished: 'Published ({0})',
+      stocksDraft: 'Draft ({0})',
+      stocksReview: 'Review ({0})',
+      paginationRowsPerPage: 'Rows per page',
+      paginationOf: '{0}–{1} of {2}',
+      paginationPrev: 'Previous',
+      paginationNext: 'Next',
+      catalogPhotoVerified: 'Photo verified',
+      catalogPhotoMissing: 'No photo yet',
+      productsTabAll: 'All ({0})',
+      productsTab5: '5 ml ({0})',
+      productsTab10: '10 ml ({0})',
+      ordersTabAll: 'All ({0})',
+      ordersTabBaru: 'New ({0})',
+      ordersTabDibayar: 'Paid ({0})',
+      ordersTabDikirim: 'Shipped ({0})',
+      ordersTabSelesai: 'Completed ({0})',
+      ordersTabBatal: 'Cancelled ({0})',
+      settingsTitle: 'Settings',
+      settingsSubtitle: 'Manage your store settings and preferences.',
+      settingsGeneralTab: 'General',
+      settingsStoreName: 'Store name',
+      settingsContactEmail: 'Contact email',
+      settingsTimezone: 'Timezone',
+      settingsCurrency: 'Currency',
+      settingsLanguage: 'Language',
+      settingsReadOnlyNote: 'Values below are read from the app configuration and the signed-in admin account. Settings cannot be saved from the panel yet — changes require a new deploy.',
+      // Admin Surge sections.
+      navInventory: 'Inventory',
+      navInventoryLedger: 'Stock ledger',
+      navInventoryReorder: 'Reorder queue',
+      navInventoryPurchase: 'Purchase orders',
+      navCustomers: 'Customers',
+      navCustomersAll: 'All customers',
+      navCustomersGroups: 'Groups',
+      navCategories: 'Categories',
+      navPromotions: 'Promotions',
+      navAnalytics: 'Analytics',
+      inventoryTitle: 'Inventory',
+      inventorySubtitle: 'Stock, reorders, and purchasing — Senstoria holds no bottle stock; Stage 1 decants are Waitlist / Coming Soon only.',
+      inventoryLedgerTitle: 'Stock ledger',
+      inventoryLedgerBody: 'No stock records yet. Senstoria holds no bottle stock — the catalog is an affiliate-link product list, and decants are still Waitlist / Coming Soon.',
+      inventoryReorderTitle: 'Reorder queue',
+      inventoryReorderBody: 'No reorder queue yet. No stock is tracked, so there is no reorder threshold.',
+      inventoryPurchaseTitle: 'Purchase orders',
+      inventoryPurchaseBody: 'No purchase orders yet. Stock purchasing does not happen in Stage 1.',
+      customersTitle: 'Customers',
+      customersSubtitle: 'Registered Senstoria users.',
+      customersTabAll: 'All ({0})',
+      customersTabGroups: 'Groups ({0})',
+      customersThEmail: 'Email',
+      customersThName: 'Name',
+      customersThJoined: 'Joined',
+      customersEmpty: 'No registered users recorded yet — or the list could not be loaded (Firestore rules not published yet).',
+      customersGroupsTitle: 'Groups',
+      customersGroupsBody: 'No customer groups yet. No groups have been created.',
+      categoriesTitle: 'Categories',
+      categoriesSubtitle: 'Perfume families from the catalog — counted from real data.',
+      categoriesThCategory: 'Category',
+      categoriesThCount: 'Published perfumes',
+      categoriesThShare: 'Share',
+      categoriesEmpty: 'No family on published perfumes yet.',
+      categoriesViewCatalog: 'View in Catalog',
+      promotionsTitle: 'Promotions',
+      promotionsSubtitle: 'Promo codes valid at checkout.',
+      promotionsThCode: 'Code',
+      promotionsThDiscount: 'Discount',
+      promotionsThMin: 'Min. spend',
+      promotionsThStatus: 'Status',
+      promotionsEmpty: 'No active promo codes. Promo codes are validated at checkout; the code list can only be read once admin access rules are enabled.',
+      promotionsActive: 'Active',
+      promotionsInactive: 'Inactive',
+      promotionsNoMin: 'No minimum',
+      settingsTeamTab: 'Team',
+      settingsPaymentsTab: 'Payments',
+      settingsNotificationsTab: 'Notifications',
+      settingsBillingTab: 'Billing',
+      settingsLocationsTab: 'Locations',
+      settingsSuppliersTab: 'Suppliers',
+      settingsTeamTitle: 'Team',
+      settingsTeamBody: 'Admin accounts that can sign in to this panel.',
+      settingsTeamAdmin: 'Admin',
+      settingsTeamRole: 'Super Admin',
+      settingsTeamNote: 'Team management (invite/remove admins) is not set up yet — admins are added via Firebase Console by the founder.',
+      settingsPaymentsTitle: 'Payments',
+      settingsPaymentsBody: 'Order payments use Midtrans — currently disabled.',
+      settingsPaymentsNote: 'The founder postponed Midtrans (no keys, no setup). Paid orders cannot be created yet; the bag/cart is for Waitlist decants only.',
+      settingsNotificationsTitle: 'Notifications',
+      settingsNotificationsBody: 'No notification preferences configured yet. The header bell shows an empty state until there are notifications.',
+      settingsBillingTitle: 'Billing',
+      settingsBillingBody: 'No billing data yet. Senstoria bills no subscriptions in Stage 1.',
+      settingsLocationsTitle: 'Locations',
+      settingsLocationsBody: 'Senstoria operates online only. Timezone Asia/Jakarta, currency IDR.',
+      settingsSuppliersTitle: 'Suppliers',
+      settingsSuppliersBody: 'No suppliers recorded yet.',
+      customersLoading: 'Loading customers…',
+      customersLoadError: 'Customers could not be loaded. Try again.',
+      promotionsLoading: 'Loading promotions…',
+      promotionsLoadError: 'Promotions could not be loaded. Try again.',
+      formSectionGeneral: 'General',
+      formSectionMedia: 'Media',
+      formSectionVariants: 'Variants',
+      formSectionStatus: 'Status',
+      formSectionOrganization: 'Organization',
+      formVariantDefault: 'Default',
+      formBackToCatalog: 'Back to catalog',
+      filterEmpty: 'No rows match this filter.',
       statClicks: 'Total Affiliate Clicks (Counted)',
       statReviews: 'Community Reviews',
       statPendingReviews: '{0} Pending Moderation',

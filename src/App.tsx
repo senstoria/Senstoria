@@ -2974,6 +2974,10 @@ export default function App() {
     // Fase N13 (P11): halaman publik /s/<token> tanpa chrome aplikasi
     // sama sekali — tanpa header akun, tanpa tab bar, tanpa footer.
     view !== 'sharedStory' &&
+    // 29 Nov 2026 (Surge full): /admin adalah backoffice terpisah —
+    // tab bar publik tidak tampil di sana (render kondisional, bukan
+    // CSS hide, supaya ketidakhadirannya di DOM bisa diverifikasi).
+    view !== 'admin' &&
     !(view === 'finder' && finderShowingResults) &&
     !isReviewModalOpen &&
     buyPerfume === null &&
@@ -2993,7 +2997,7 @@ export default function App() {
   );
 
   return (
-    <div className={`min-h-screen bg-paper text-bar flex flex-col antialiased selection:bg-bar selection:text-paper ${comparePerfumes.length > 0 ? 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))]' : 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-0'}`}>
+    <div className={`min-h-screen bg-paper text-bar flex flex-col antialiased selection:bg-bar selection:text-paper ${view === 'admin' ? '' : comparePerfumes.length > 0 ? 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))]' : 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-0'}`}>
       {/* 2 Nov 2026 (founder 15:29 WIB, corrected 15:33 WIB, illustration
           image-113.png): the target is the EMPTY area below the footer
           panel that carries the Senstoria logo (logo, links and the
@@ -3067,7 +3071,7 @@ export default function App() {
             bahasa diganti di layar Bahasa (/language), bukan lagi dari
             header. */}
         {/* Fase N13 (P11): halaman publik /s/<token> tanpa chrome aplikasi. */}
-        {view !== 'sharedStory' && (<header className={`vt-header-m flex lg:hidden items-center justify-between bg-paper pt-[calc(12px+env(safe-area-inset-top,0px))] ${view === 'home' ? 'px-5 pb-1' : 'px-4 pb-3 border-b border-hairline sticky top-0 z-30'}`}>
+        {view !== 'sharedStory' && view !== 'admin' && (<header className={`vt-header-m flex lg:hidden items-center justify-between bg-paper pt-[calc(12px+env(safe-area-inset-top,0px))] ${view === 'home' ? 'px-5 pb-1' : 'px-4 pb-3 border-b border-hairline sticky top-0 z-30'}`}>
           {view === 'home' ? renderHomeHeader() : (<>
           <a
             href="/"
@@ -3137,7 +3141,7 @@ export default function App() {
             desktop mengikuti tab bar — Coba Dulu diganti Profil; Coba
             Dulu tetap terjangkau lewat banner Beranda/Katalog/Detail.
             Fase N6 (G13): tombol bahasa di header dipindah ke Settings. */}
-        {view !== 'sharedStory' && (<header className="vt-header-d hidden lg:flex items-center justify-between gap-6 px-8 py-5 border-b border-hairline bg-paper sticky top-0 z-30">
+        {view !== 'sharedStory' && view !== 'admin' && (<header className="vt-header-d hidden lg:flex items-center justify-between gap-6 px-8 py-5 border-b border-hairline bg-paper sticky top-0 z-30">
           <div className="flex items-center gap-8">
             <a
               href="/"
@@ -3258,8 +3262,14 @@ export default function App() {
           </div>
         </header>)}
 
-        {/* Status banners: sync failure is shown, never hidden (Sprint 1) */}
-        {syncError && (
+        {/* Status banners: sync failure is shown, never hidden (Sprint 1) —
+            kecuali di /admin: panel admin adalah shell backoffice terpisah
+            (Surge full, 29 Nov 2026) dan spanduk sync global tidak dirender
+            di sana. Ini HANYA menyembunyikan spanduk dari admin; sync data
+            pribadi tetap gagal sampai firestore.rules baru dipublish
+            (langkah founder-only yang masih tertunda) dan spanduk tetap
+            tampil di semua view lain. */}
+        {syncError && view !== 'admin' && (
           <div className="bg-white border-b border-error px-6 py-2.5 text-xs text-error" role="alert">
             {syncError}
           </div>
@@ -3298,7 +3308,7 @@ export default function App() {
         )}
 
         {/* ── MAIN VIEWPORT CONTENT (WCAG 2.1 AA Landmark) ── */}
-        <main id="main-content" tabIndex={-1} className={`flex-1 mx-auto w-full px-4 md:px-6 lg:px-8 ${view === 'home' ? 'pt-3' : 'pt-8'} space-y-8 pb-36 lg:pb-12 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus`}>
+        <main id="main-content" tabIndex={-1} className={`flex-1 mx-auto w-full ${view === 'admin' ? 'p-0' : `px-4 md:px-6 lg:px-8 ${view === 'home' ? 'pt-3' : 'pt-8'} space-y-8 pb-36 lg:pb-12`} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus`}>
           {/* Tahap 2 (§4): bar pratinjau `?state=…` + banner offline.
               Di luar container animasi layar supaya tidak ikut beranimasi
               ulang saat pindah tab. Banner tampil saat offline nyata
@@ -4291,8 +4301,10 @@ export default function App() {
         </main>
 
         {/* ── FOOTER ── */}
-        {/* Fase N13 (P11): halaman publik /s/<token> tanpa footer aplikasi. */}
-        {view !== 'sharedStory' && (<footer className="border-t border-hairline bg-surface px-6 py-8 text-xs text-secondary space-y-4">
+        {/* Fase N13 (P11): halaman publik /s/<token> tanpa footer aplikasi.
+            29 Nov 2026 (Surge full): /admin juga tanpa footer publik —
+            shell admin Surge adalah layout halaman penuh tersendiri. */}
+        {view !== 'sharedStory' && view !== 'admin' && (<footer className="border-t border-hairline bg-surface px-6 py-8 text-xs text-secondary space-y-4">
           <div className="flex flex-wrap justify-between items-center gap-4">
             <button 
               onClick={() => setView('home')} 
