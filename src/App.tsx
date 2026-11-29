@@ -382,7 +382,22 @@ export default function App() {
       // Private mode / blocked storage: locale still works for the session.
     }
   }, [locale]);
-  const [view, setViewRaw] = useState<ScreenView>('home');
+  const [view, setViewRaw] = useState<ScreenView>(() => {
+    try {
+      const pathname = window.location.pathname;
+      if (parseSharedStoryPath(pathname)) return 'sharedStory';
+      if (/^\/legal\/(privacy|terms|affiliate|faq)$/.test(pathname)) return 'legal';
+      if (/^\/auth\/(signin|signup)$/.test(pathname)) return 'auth';
+
+      const catalog = pathname.match(/^\/(catalog|katalog)(?:\/([^/]+))?\/?$/);
+      if (catalog) return catalog[2] ? 'detail' : 'catalog';
+
+      const feature = pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin)(?:\/.*)?$/);
+      return feature ? FEATURE_VIEW_BY_ROUTE[feature[1]] : 'home';
+    } catch {
+      return 'home';
+    }
+  });
   const [navDirection, setNavDirection] = useState<'forward' | 'back' | 'tab'>('tab');
 
   // Fase N11: kedalaman layar untuk arah transisi (1 = layar tab/fitur,
@@ -685,7 +700,7 @@ export default function App() {
   // are the bridge. viewRef mirrors the current view;
   // detailReturnViewRef remembers which view Detail was opened from, so
   // Back returns there instead of always dropping to Home.
-  const viewRef = React.useRef<ScreenView>('home');
+  const viewRef = React.useRef<ScreenView>(view);
   const detailReturnViewRef = React.useRef<ScreenView>('home');
   // Tahap 1 (26 Nov 2026): apakah entri Detail di history dibuat oleh
   // aplikasi sendiri (push dari dalam app) atau oleh deep link langsung.
