@@ -19,6 +19,17 @@ import {
   ClipboardList,
   Share2,
   Menu,
+  ArrowDownRight,
+  ArrowUpRight,
+  Bell,
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Settings,
+  Store,
 } from 'lucide-react';
 import { type PerfumeDoc, type CatalogSource, validatePerfumeForSave, PublishValidationError } from '../lib/catalog.ts';
 import { PUBLISHED_PERFUMES, type CanonicalOccasionTag } from '../data/seedPerfumes.ts';
@@ -56,7 +67,7 @@ interface AdminDashboardViewProps {
   onSelectPerfume?: (perfumeId: string) => void;
 }
 
-type AdminTab = 'analytics' | 'catalog' | 'products' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags';
+type AdminTab = 'analytics' | 'catalog' | 'products' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags' | 'settings';
 
 export function AdminDashboardView({
   perfumes,
@@ -83,8 +94,36 @@ export function AdminDashboardView({
   onCloseAdmin,
   onSelectPerfume
 }: AdminDashboardViewProps) {
-  const [activeTab, setActiveTab] = useState<'analytics' | 'catalog' | 'products' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags'>('analytics');
+  const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Surge full: state sidebar/header/dashboard.
+  // Sidebar ciutkan disimpan sebagai preferensi admin lokal (bukan data bisnis).
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try { return localStorage.getItem('senstoria_admin_sidebar_collapsed') === '1'; } catch { return false; }
+  });
+  const [sidebarQuery, setSidebarQuery] = useState('');
+  const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
+  const [storeMenuOpen, setStoreMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
+  const [paletteIndex, setPaletteIndex] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [dateRange, setDateRange] = useState<'7' | '30' | '90' | 'all'>('30');
+  const [rangeMenuOpen, setRangeMenuOpen] = useState(false);
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogRowsPerPage, setCatalogRowsPerPage] = useState(10);
+  const [productsSizeFilter, setProductsSizeFilter] = useState<'all' | 5 | 10>('all');
+  const [productsPage, setProductsPage] = useState(1);
+  const [ordersStatusFilter, setOrdersStatusFilter] = useState<'all' | SalesOrderStatus>('all');
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [ordersRowsPerPage, setOrdersRowsPerPage] = useState(10);
+  const [stocksFilter, setStocksFilter] = useState<'all' | 'draft' | 'review' | 'published'>('all');
+  const [stocksPage, setStocksPage] = useState(1);
+
+  useEffect(() => {
+    try { localStorage.setItem('senstoria_admin_sidebar_collapsed', sidebarCollapsed ? '1' : '0'); } catch { /* abaikan */ }
+  }, [sidebarCollapsed]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -95,27 +134,138 @@ export function AdminDashboardView({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [menuOpen]);
 
-  const handleExportWaitlistCsv = () => {
-    if (waitlistEntries.length === 0) return;
-    const header = ['ID', 'Perfume ID', 'Size (ml)', 'Email', 'WhatsApp', 'Notification', 'Status', 'Timestamp'];
-    const rows = waitlistEntries.map(w => [
-      w.id,
-      w.perfume_id,
-      w.size_ml,
-      w.email,
-      w.whatsapp_number || '',
-      w.notification_pref || '',
-      w.status,
-      w.created_at
-    ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [header.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
+  // ⌘K / Ctrl+K membuka palette pencarian global; Esc menutup overlay admin.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen(open => !open);
+        return;
+      }
+      if (event.key === 'Escape') {
+        setPaletteOpen(false);
+        setNotifOpen(false);
+        setStoreMenuOpen(false);
+        setRangeMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Unduh CSV (dipakai waitlist, katalog, dan ringkasan dashboard).
+  const downloadCsv = (filename: string, header: string[], rows: (string | number)[][]) => {
+    const escapeCell = (value: string | number) => {
+      const text = String(value);
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const csv = [header, ...rows].map(r => r.map(escapeCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `senstoria_waitlist_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const todayStamp = () => new Date().toISOString().slice(0, 10);
+
+  const handleExportWaitlistCsv = () => {
+    if (waitlistEntries.length === 0) return;
+    downloadCsv(`senstoria_waitlist_${todayStamp()}.csv`,
+      ['ID', 'Perfume ID', 'Size (ml)', 'Email', 'WhatsApp', 'Notification', 'Status', 'Timestamp'],
+      waitlistEntries.map(w => [w.id, w.perfume_id, w.size_ml, w.email, w.whatsapp_number || '', w.notification_pref || '', w.status, w.created_at]));
+  };
+
+  const handleExportCatalogCsv = (rows: PerfumeDoc[] = filteredPerfumes) => {
+    if (rows.length === 0) return;
+    downloadCsv(`senstoria_katalog_${todayStamp()}.csv`,
+      ['ID', 'Brand', 'Nama', 'Family', 'Konsentrasi', 'Asal', 'Harga resmi (Rp)', 'Status', 'Foto terverifikasi'],
+      rows.map(p => [p.id, p.brand, p.name, p.primary_family || '', p.concentration, p.origin, p.reference_price_idr, p.data_status, p.photo_verified ? 'ya' : 'tidak']));
+  };
+
+  const handleExportDashboardCsv = () => {
+    downloadCsv(`senstoria_dashboard_${todayStamp()}.csv`,
+      ['Metrik', 'Nilai', 'Periode'],
+      [
+        ['Klik afiliasi (counted)', adminClicks.totalCounted, dateRangeLabel()],
+        ['Waitlist (total)', totalWaitlistCount, dateRangeLabel()],
+        ['Ulasan (total)', reviews.length, dateRangeLabel()],
+        ['Pesanan (total)', salesOrders.length, dateRangeLabel()],
+        ['Katalog (total)', perfumes.length, 'semua waktu'],
+        ['Katalog published', perfumes.filter(p => p.data_status === 'published').length, 'semua waktu'],
+        ['Katalog draft', perfumes.filter(p => p.data_status === 'draft').length, 'semua waktu'],
+      ]);
+  };
+
+  // Rentang tanggal dashboard: KPI dihitung dari timestamp nyata dalam
+  // jendela ini; periode sebelumnya = jendela sama panjang tepat sebelumnya.
+  // Chart family dan tabel TIDAK difilter waktu — baris seed pra-migrasi
+  // tidak punya created_at, jadi filter waktu akan mengosongkannya secara
+  // menyesatkan; chart menampilkan keadaan katalog saat ini (jujur).
+  const rangeDays = dateRange === 'all' ? null : Number(dateRange);
+  const nowMs = Date.now();
+  const rangeStartMs = rangeDays === null ? null : nowMs - rangeDays * 86400000;
+  const prevStartMs = rangeDays === null ? null : nowMs - rangeDays * 2 * 86400000;
+  const inWindow = (iso: string | undefined | null, fromMs: number | null, toMs: number | null) => {
+    if (!iso) return false;
+    const t = new Date(iso).getTime();
+    if (Number.isNaN(t)) return false;
+    if (fromMs !== null && t < fromMs) return false;
+    if (toMs !== null && t >= toMs) return false;
+    return true;
+  };
+  const countInWindow = (items: { created_at?: string }[], fromMs: number | null, toMs: number | null) =>
+    items.filter(item => inWindow(item.created_at, fromMs, toMs)).length;
+  const dateRangeLabel = () => {
+    if (dateRange === 'all') return translations[locale].admin.dashRangeAll;
+    const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short' });
+    return `${fmtDate(rangeStartMs ?? nowMs)} – ${fmtDate(nowMs)}`;
+  };
+  const trendFor = (current: number, previous: number): { kind: 'up' | 'down' | 'flat' | 'new' | 'none'; pct: number | null } => {
+    if (previous === 0) return current > 0 ? { kind: 'new', pct: null } : { kind: 'none', pct: null };
+    const pct = ((current - previous) / previous) * 100;
+    return { kind: pct > 0.0001 ? 'up' : pct < -0.0001 ? 'down' : 'flat', pct };
+  };
+
+  // Pagination dipakai ulang katalog, stocks, products, dan orders.
+  const renderPagination = (page: number, totalPages: number, total: number, rowsPerPage: number, onPageChange: (page: number) => void, onRowsPerPageChange?: (n: number) => void) => {
+    if (total === 0) return null;
+    const start = (page - 1) * rowsPerPage + 1;
+    const end = Math.min(page * rowsPerPage, total);
+    const pages: number[] = [];
+    for (let p = 1; p <= totalPages; p++) pages.push(p);
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+        <div className="flex items-center gap-2">
+          {onRowsPerPageChange && (
+            <label className="flex items-center gap-2 text-secondary">
+              {translations[locale].admin.paginationRowsPerPage}
+              <select value={rowsPerPage} onChange={e => onRowsPerPageChange(Number(e.target.value))} className="min-h-[36px] rounded-lg border border-gray-200 bg-white px-2 text-xs text-ink" aria-label={translations[locale].admin.paginationRowsPerPage}>
+                {[5, 10, 25].map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          )}
+          <span className="text-secondary">{fmt(translations[locale].admin.paginationOf, start, end, total)}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label={translations[locale].admin.paginationPrev} className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-gray-200 bg-white text-ink transition hover:bg-gray-100 disabled:opacity-40">
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          {pages.map(p => (
+            <button key={p} type="button" onClick={() => onPageChange(p)} aria-current={p === page ? 'page' : undefined} className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border px-2 text-xs font-semibold transition ${p === page ? 'border-bar bg-bar text-paper' : 'border-gray-200 bg-white text-ink hover:bg-gray-100'}`}>
+              {p}
+            </button>
+          ))}
+          <button type="button" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} aria-label={translations[locale].admin.paginationNext} className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-gray-200 bg-white text-ink transition hover:bg-gray-100 disabled:opacity-40">
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
   };
 
   const [catalogQuery, setCatalogQuery] = useState('');
@@ -175,6 +325,12 @@ export function AdminDashboardView({
     if (reviewFilter === 'flagged') return r.status === 'flagged' || r.status === 'rejected';
     return true;
   });
+
+  // Reset pagination saat filter/pencarian berubah supaya tidak tertahan di halaman kosong.
+  useEffect(() => { setCatalogPage(1); }, [catalogStatusFilter, catalogQuery]);
+  useEffect(() => { setProductsPage(1); }, [productsSizeFilter]);
+  useEffect(() => { setOrdersPage(1); }, [ordersStatusFilter]);
+  useEffect(() => { setStocksPage(1); }, [stocksFilter]);
 
   const funnelSteps: Array<{ label: string; count: number; pct: number }> = [];
 
@@ -464,6 +620,7 @@ export function AdminDashboardView({
     { id: 'orders', label: admin.navOrders, icon: ClipboardList, count: salesOrders.length },
     { id: 'shared', label: admin.navShared, icon: Share2, count: sharedStories.filter(s => !s.revoked).length },
     { id: 'flags', label: admin.navFlags, icon: Sliders },
+    { id: 'settings', label: admin.navSettings, icon: Settings },
   ];
   const currentSection = navItems.find(item => item.id === activeTab)?.label;
   const resolvedDecants = DUMMY_DECANTS.flatMap(decant => {
@@ -471,64 +628,328 @@ export function AdminDashboardView({
     return perfume ? [{ decant, perfume }] : [];
   });
 
-  const sidebar = (
-    <aside className="flex h-full w-[248px] flex-col border-r border-gray-200 bg-white font-sans">
-      <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-5">
-        <img src="/assets/senstoria-logo.png" alt="Senstoria" className="h-6 w-auto object-contain" />
-        <div className="min-w-0">
-          <div className="font-bold text-ink">Senstoria</div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-secondary">ADMIN</div>
+  // Submenu Surge (bisa dibuka-tutup): Catalog dan Products memfilter tab-nya
+  // secara nyata; Settings tinggal di bawah divider "System".
+  const navChildren: Record<string, { id: string; label: string; active: boolean; onSelect: () => void }[]> = {
+    catalog: [
+      { id: 'all', label: admin.catalogSubAll, active: activeTab === 'catalog' && catalogStatusFilter === 'all', onSelect: () => { setCatalogStatusFilter('all'); setActiveTab('catalog'); setMenuOpen(false); } },
+      { id: 'published', label: admin.catalogSubPublished, active: activeTab === 'catalog' && catalogStatusFilter === 'published', onSelect: () => { setCatalogStatusFilter('published'); setActiveTab('catalog'); setMenuOpen(false); } },
+      { id: 'draft', label: admin.catalogSubDraft, active: activeTab === 'catalog' && catalogStatusFilter === 'draft', onSelect: () => { setCatalogStatusFilter('draft'); setActiveTab('catalog'); setMenuOpen(false); } },
+    ],
+    products: [
+      { id: 'all', label: admin.productsSubAll, active: activeTab === 'products' && productsSizeFilter === 'all', onSelect: () => { setProductsSizeFilter('all'); setActiveTab('products'); setMenuOpen(false); } },
+      { id: '5', label: admin.productsSub5, active: activeTab === 'products' && productsSizeFilter === 5, onSelect: () => { setProductsSizeFilter(5); setActiveTab('products'); setMenuOpen(false); } },
+      { id: '10', label: admin.productsSub10, active: activeTab === 'products' && productsSizeFilter === 10, onSelect: () => { setProductsSizeFilter(10); setActiveTab('products'); setMenuOpen(false); } },
+    ],
+  };
+  const sidebarQ = sidebarQuery.trim().toLowerCase();
+  const matchesSidebarQuery = (text: string) => sidebarQ === '' || text.toLowerCase().includes(sidebarQ);
+  const mainNavItems = navItems.filter(item => item.id !== 'settings');
+  const settingsNavItem = navItems.find(item => item.id === 'settings');
+  const visibleNavItems = mainNavItems.filter(item =>
+    matchesSidebarQuery(item.label) || (navChildren[item.id] ?? []).some(child => matchesSidebarQuery(child.label)));
+
+  // Jumlah yang butuh perhatian (pill "Attention" di header).
+  const attentionCount = reviews.filter(r => r.status === 'pending_moderation').length;
+
+  // KPI dashboard: nilai = hitungan dalam rentang tanggal; periode
+  // sebelumnya = jendela sama panjang sebelumnya. Semua dari timestamp nyata.
+  const clicksCurrent = rangeDays === null ? adminClicks.totalCounted : adminClicks.clicks.filter(c => inWindow(c.timestamp, rangeStartMs, nowMs)).length;
+  const clicksPrevious = rangeDays === null ? 0 : adminClicks.clicks.filter(c => inWindow(c.timestamp, prevStartMs, rangeStartMs)).length;
+  const waitlistCurrent = rangeDays === null ? totalWaitlistCount : countInWindow(waitlistEntries, rangeStartMs, nowMs);
+  const waitlistPrevious = rangeDays === null ? 0 : countInWindow(waitlistEntries, prevStartMs, rangeStartMs);
+  const reviewsCurrent = rangeDays === null ? reviews.length : countInWindow(reviews, rangeStartMs, nowMs);
+  const reviewsPrevious = rangeDays === null ? 0 : countInWindow(reviews, prevStartMs, rangeStartMs);
+  const ordersCurrent = rangeDays === null ? salesOrders.length : countInWindow(salesOrders, rangeStartMs, nowMs);
+  const ordersPrevious = rangeDays === null ? 0 : countInWindow(salesOrders, prevStartMs, rangeStartMs);
+  const ordersCompleted = salesOrders.filter(o => o.status === 'selesai').length;
+
+  const renderKpiCard = (label: string, current: number, previous: number, contextLine: string) => {
+    const trend = rangeDays === null ? { kind: 'none' as const, pct: null } : trendFor(current, previous);
+    const pillStyle: React.CSSProperties | undefined =
+      trend.kind === 'up' || trend.kind === 'new' ? { backgroundColor: '#dcfce7', color: '#15803d' }
+      : trend.kind === 'down' ? { backgroundColor: '#fee2e2', color: '#b91c1c' }
+      : trend.kind === 'flat' || trend.kind === 'none' ? { backgroundColor: '#f3f4f6', color: '#4b5563' }
+      : undefined;
+    return (
+      <div className="space-y-1 rounded-xl border border-gray-200 bg-white p-5">
+        <span className="block text-xs font-semibold uppercase tracking-wide text-secondary">{label}</span>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <p className="font-sans text-3xl font-bold text-ink">{current}</p>
+          {rangeDays !== null && pillStyle && (
+            <span className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold" style={pillStyle}>
+              {trend.kind === 'up' && <><ArrowUpRight className="h-3 w-3" />{trend.pct?.toFixed(1)}%</>}
+              {trend.kind === 'down' && <><ArrowDownRight className="h-3 w-3" />{Math.abs(trend.pct ?? 0).toFixed(1)}%</>}
+              {trend.kind === 'flat' && <>0%</>}
+              {trend.kind === 'new' && <>{admin.dashTrendNew}</>}
+              {trend.kind === 'none' && <>—</>}
+            </span>
+          )}
         </div>
+        <span className="block border-t border-gray-200 pt-2 text-xs text-muted">
+          {rangeDays === null ? contextLine : fmt(admin.dashVsPrevious, String(previous))}
+        </span>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
-        {navItems.map(item => {
+    );
+  };
+
+  // Chart: parfum published per family (keadaan katalog saat ini).
+  const publishedPerfumes = perfumes.filter(p => p.data_status === 'published');
+  const familyCounts = new Map<string, number>();
+  for (const p of publishedPerfumes) {
+    const family = (p.primary_family || '').trim();
+    if (!family) continue;
+    familyCounts.set(family, (familyCounts.get(family) ?? 0) + 1);
+  }
+  const topFamilies = [...familyCounts.entries()].map(([family, count]) => ({ family, count })).sort((a, b) => b.count - a.count).slice(0, 7);
+  const familyTotal = topFamilies.reduce((sum, f) => sum + f.count, 0);
+  const maxFamilyCount = topFamilies.length > 0 ? topFamilies[0].count : 0;
+  const FAMILY_COLORS = ['#ec4899', '#8b5cf6', '#3b82f6', '#f59e0b', '#14b8a6', '#22c55e', '#ef4444'];
+
+  // Irisan halaman untuk pagination (katalog, stocks, products, orders).
+  const stocksFiltered = perfumes.filter(p => stocksFilter === 'all' || p.data_status === stocksFilter);
+  const stocksTotalPages = Math.max(1, Math.ceil(stocksFiltered.length / 5));
+  const stocksPageSafe = Math.min(stocksPage, stocksTotalPages);
+  const stocksRows = stocksFiltered.slice((stocksPageSafe - 1) * 5, stocksPageSafe * 5);
+
+  const catalogTotalPages = Math.max(1, Math.ceil(filteredPerfumes.length / catalogRowsPerPage));
+  const catalogPageSafe = Math.min(catalogPage, catalogTotalPages);
+  const catalogRows = filteredPerfumes.slice((catalogPageSafe - 1) * catalogRowsPerPage, catalogPageSafe * catalogRowsPerPage);
+
+  const productsFiltered = productsSizeFilter === 'all' ? resolvedDecants : resolvedDecants.filter(({ decant }) => decant.sizeMl === productsSizeFilter);
+  const productsTotalPages = Math.max(1, Math.ceil(productsFiltered.length / 5));
+  const productsPageSafe = Math.min(productsPage, productsTotalPages);
+  const productsRows = productsFiltered.slice((productsPageSafe - 1) * 5, productsPageSafe * 5);
+
+  const ordersFiltered = ordersStatusFilter === 'all' ? salesOrders : salesOrders.filter(o => o.status === ordersStatusFilter);
+  const ordersTotalPages = Math.max(1, Math.ceil(ordersFiltered.length / ordersRowsPerPage));
+  const ordersPageSafe = Math.min(ordersPage, ordersTotalPages);
+  const ordersRows = ordersFiltered.slice((ordersPageSafe - 1) * ordersRowsPerPage, ordersPageSafe * ordersRowsPerPage);
+
+  // Palette pencarian global (⌘K): halaman admin + katalog (nyata).
+  type PaletteItem = { kind: 'page' | 'perfume'; key: string; label: string; sub?: string; run: () => void };
+  const palettePages: PaletteItem[] = navItems.map(item => ({
+    kind: 'page',
+    key: `page-${item.id}`,
+    label: item.label,
+    run: () => { setActiveTab(item.id); setPaletteOpen(false); setMenuOpen(false); },
+  }));
+  const paletteQ = paletteQuery.trim().toLowerCase();
+  const palettePageResults = paletteQ === '' ? palettePages : palettePages.filter(p => p.label.toLowerCase().includes(paletteQ));
+  const palettePerfumeResults: PaletteItem[] = (paletteQ === '' ? perfumes.slice(0, 5) : perfumes.filter(p => `${p.brand} ${p.name} ${(p.primary_family || '')}`.toLowerCase().includes(paletteQ))).slice(0, 8).map(p => ({
+    kind: 'perfume',
+    key: `perfume-${p.id}`,
+    label: `${p.brand} — ${p.name}`,
+    sub: p.data_status,
+    run: () => { setActiveTab('catalog'); setCatalogQuery(p.name); setCatalogStatusFilter('all'); setPaletteOpen(false); setMenuOpen(false); },
+  }));
+  const paletteResults = [...palettePageResults, ...palettePerfumeResults];
+  const handlePaletteKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setPaletteIndex(i => Math.min(i + 1, paletteResults.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setPaletteIndex(i => Math.max(i - 1, 0)); }
+    else if (e.key === 'Enter') { e.preventDefault(); paletteResults[paletteIndex]?.run(); }
+  };
+  const paletteRow = (item: PaletteItem, index: number) => (
+    <button
+      key={item.key}
+      type="button"
+      onClick={() => item.run()}
+      onMouseEnter={() => setPaletteIndex(index)}
+      className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${index === paletteIndex ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary'}`}
+    >
+      {item.kind === 'page' ? <BarChart3 className="h-4 w-4 shrink-0" /> : <Package className="h-4 w-4 shrink-0" />}
+      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      {item.sub && <span className="shrink-0 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[11px] font-semibold uppercase text-ink">{item.sub}</span>}
+    </button>
+  );
+
+  const renderSidebar = (narrow: boolean) => (
+    <aside className={`flex h-full flex-col border-r border-gray-200 bg-white font-sans ${narrow ? 'w-[72px]' : 'w-[248px]'}`}>
+      <div className="relative border-b border-gray-200 px-3 py-4">
+        <button
+          type="button"
+          onClick={() => {
+            if (narrow) { setSidebarCollapsed(false); return; }
+            setStoreMenuOpen(open => !open);
+          }}
+          aria-expanded={storeMenuOpen}
+          aria-label={admin.storeSwitcherCurrent}
+          className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-2 text-left transition hover:bg-gray-100 ${narrow ? 'justify-center px-0' : ''}`}
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white" style={{ backgroundColor: '#7c3aed' }}>S</span>
+          {!narrow && (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-ink">Senstoria</span>
+                <span className="block text-[11px] text-muted">{admin.storeSwitcherCurrent}</span>
+              </span>
+              <ChevronDown className={`h-4 w-4 shrink-0 text-secondary transition-transform ${storeMenuOpen ? 'rotate-180' : ''}`} />
+            </>
+          )}
+        </button>
+        {storeMenuOpen && !narrow && (
+          <div className="absolute left-3 right-3 top-full z-40 mt-1 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+            <div className="flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-sm">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: '#7c3aed' }} />
+              <span className="flex-1 font-bold text-ink">Senstoria</span>
+              <Check className="h-4 w-4 text-ink" />
+            </div>
+            <p className="px-3 pb-1 pt-2 text-[11px] text-muted">{admin.storeSwitcherCurrent}</p>
+          </div>
+        )}
+      </div>
+      {!narrow && (
+        <div className="px-3 pt-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-secondary" />
+            <input
+              type="text"
+              value={sidebarQuery}
+              onChange={e => setSidebarQuery(e.target.value)}
+              placeholder={admin.sidebarSearch}
+              aria-label={admin.sidebarSearch}
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-8 pr-3 text-xs focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+            />
+          </div>
+        </div>
+      )}
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
+        {visibleNavItems.map(item => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
+          const children = (navChildren[item.id] ?? []).filter(child => matchesSidebarQuery(child.label));
+          const submenuOpen = sidebarQ !== '' || Boolean(openSubmenus[item.id]);
           return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => { setActiveTab(item.id); setMenuOpen(false); }}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${
-                isActive ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="min-w-0 flex-1">{item.label}</span>
-              {item.count !== undefined && (
-                <span className="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-xs font-semibold text-ink">
-                  {item.count}
-                </span>
+            <div key={item.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setMenuOpen(false);
+                  if (children.length > 0) setOpenSubmenus(prev => ({ ...prev, [item.id]: !prev[item.id] }));
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                aria-expanded={children.length > 0 ? submenuOpen : undefined}
+                title={narrow ? item.label : undefined}
+                className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${
+                  isActive ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'
+                } ${narrow ? 'justify-center px-0' : ''}`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {!narrow && (
+                  <>
+                    <span className="min-w-0 flex-1">{item.label}</span>
+                    {item.count !== undefined && (
+                      <span className="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-xs font-semibold text-ink">
+                        {item.count}
+                      </span>
+                    )}
+                    {children.length > 0 && (
+                      <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-secondary transition-transform ${submenuOpen ? 'rotate-180' : ''}`} />
+                    )}
+                  </>
+                )}
+              </button>
+              {!narrow && submenuOpen && children.length > 0 && (
+                <div className="ml-5 space-y-0.5 border-l border-gray-200 py-1 pl-3">
+                  {children.map(child => (
+                    <button
+                      key={child.id}
+                      type="button"
+                      onClick={child.onSelect}
+                      aria-current={child.active ? 'page' : undefined}
+                      className={`flex min-h-[36px] w-full items-center rounded-lg px-3 text-left text-xs transition ${
+                        child.active ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'
+                      }`}
+                    >
+                      {child.label}
+                    </button>
+                  ))}
+                </div>
               )}
-            </button>
+            </div>
           );
         })}
+        {visibleNavItems.length === 0 && (
+          <p className="px-3 py-4 text-center text-xs text-muted">{admin.sidebarSearchNoResult}</p>
+        )}
+        {settingsNavItem && sidebarQ === '' && (
+          <>
+            <div className="flex items-center gap-3 px-3 pb-1 pt-4">
+              {!narrow && <span className="text-[10px] font-bold uppercase tracking-wider text-muted">{admin.navSystem}</span>}
+              <span className="h-px flex-1 bg-gray-200" />
+            </div>
+            <button
+              type="button"
+              onClick={() => { setActiveTab('settings'); setMenuOpen(false); }}
+              aria-current={activeTab === 'settings' ? 'page' : undefined}
+              title={narrow ? settingsNavItem.label : undefined}
+              className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${
+                activeTab === 'settings' ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'
+              } ${narrow ? 'justify-center px-0' : ''}`}
+            >
+              <Settings className="h-4 w-4 shrink-0" />
+              {!narrow && <span className="min-w-0 flex-1">{settingsNavItem.label}</span>}
+            </button>
+          </>
+        )}
       </nav>
-      <div className="space-y-4 border-t border-gray-200 p-4">
-        <div className="flex min-w-0 items-center gap-3">
+      {!narrow && (
+        <div className="px-3 pb-3">
+          <div className="rounded-xl bg-bar p-4 text-paper">
+            <p className="text-sm font-bold">{admin.promoCardTitle}</p>
+            <p className="pt-1 text-xs leading-relaxed opacity-80">{admin.promoCardBody}</p>
+            <button type="button" onClick={onCloseAdmin} className="mt-3 min-h-[36px] rounded-lg bg-white px-3 text-xs font-bold text-ink transition hover:bg-gray-100">
+              {admin.promoCardButton}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="space-y-3 border-t border-gray-200 p-3">
+        <div className={`flex min-w-0 items-center gap-3 ${narrow ? 'justify-center' : ''}`}>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 font-bold text-ink">
             {(adminEmail?.charAt(0) || 'A').toUpperCase()}
           </span>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-bold text-ink">{adminEmail || 'Admin'}</div>
-            <div className="text-xs text-muted">{admin.sidebarRole}</div>
-          </div>
+          {!narrow && (
+            <div className="min-w-0">
+              <div className="truncate text-sm font-bold text-ink">{adminEmail || 'Admin'}</div>
+              <div className="text-xs text-muted">{admin.sidebarRole}</div>
+            </div>
+          )}
         </div>
+        {!narrow && (
+          <button
+            type="button"
+            onClick={onCloseAdmin}
+            className="min-h-[44px] w-full rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-ink transition hover:bg-gray-100"
+          >
+            {admin.exitShop}
+          </button>
+        )}
         <button
           type="button"
-          onClick={onCloseAdmin}
-          className="min-h-[44px] w-full rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-ink transition hover:bg-gray-100"
+          onClick={() => setSidebarCollapsed(collapsed => !collapsed)}
+          aria-label={narrow ? admin.expandSidebar : admin.collapseSidebar}
+          className={`hidden min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-secondary transition hover:bg-gray-100 lg:flex ${narrow ? 'justify-center px-0' : ''}`}
         >
-          {admin.exitShop}
+          {narrow ? (
+            <ChevronsRight className="h-4 w-4 shrink-0" />
+          ) : (
+            <>
+              <ChevronsLeft className="h-4 w-4 shrink-0" />
+              <span>{admin.collapseSidebar}</span>
+            </>
+          )}
         </button>
       </div>
     </aside>
   );
 
   return (
-    <div className="min-h-screen bg-gray-100 font-sans text-ink lg:pl-[248px]">
-      <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>
+    <div className={`min-h-screen bg-gray-100 font-sans text-ink ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[248px]'}`}>
+      <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{renderSidebar(sidebarCollapsed)}</div>
       {menuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
@@ -537,7 +958,7 @@ export function AdminDashboardView({
             onClick={() => setMenuOpen(false)}
             className="absolute inset-0 bg-ink/60"
           />
-          <div className="absolute inset-y-0 left-0">{sidebar}</div>
+          <div className="absolute inset-y-0 left-0">{renderSidebar(false)}</div>
         </div>
       )}
 
@@ -553,42 +974,292 @@ export function AdminDashboardView({
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <div className="min-w-0">
-            <div className="text-xs text-muted">Senstoria / Admin</div>
+            <div className="truncate text-xs text-muted">Senstoria / {currentSection}</div>
             <h1 className="truncate font-sans text-lg font-bold text-ink">{currentSection}</h1>
           </div>
         </div>
-        <span className="shrink-0 rounded-full border border-gray-200 bg-gray-100 px-3 py-1.5 text-xs font-semibold text-ink">
-          {admin.sidebarRole}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onCloseAdmin}
+            className="hidden min-h-[44px] items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-ink transition hover:bg-gray-100 sm:flex"
+          >
+            <Store className="h-4 w-4" />
+            <span>{admin.headerStore}</span>
+          </button>
+          {attentionCount > 0 ? (
+            <span className="rounded-full px-3 py-1.5 text-xs font-bold text-paper" style={{ backgroundColor: '#d97706' }}>
+              {admin.headerAttention} · {attentionCount}
+            </span>
+          ) : (
+            <span className="rounded-full bg-success px-3 py-1.5 text-xs font-bold text-paper">{admin.headerAllGood}</span>
+          )}
+          <button
+            type="button"
+            onClick={() => { setPaletteOpen(true); setPaletteQuery(''); setPaletteIndex(0); }}
+            className="flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-xs font-medium text-secondary transition hover:bg-gray-100"
+            aria-label={admin.headerSearchButton}
+          >
+            <Search className="h-4 w-4" />
+            <span className="hidden md:inline">{admin.headerSearchButton}</span>
+            <kbd className="hidden rounded border border-gray-200 bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold text-secondary md:inline">⌘K</kbd>
+          </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setNotifOpen(open => !open)}
+              aria-label={admin.headerNotifications}
+              aria-expanded={notifOpen}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-gray-200 bg-white text-ink transition hover:bg-gray-100"
+            >
+              <Bell className="h-4 w-4" />
+            </button>
+            {notifOpen && (
+              <div className="absolute right-0 top-full z-40 mt-2 w-72 rounded-xl border border-gray-200 bg-white p-4 shadow-lg">
+                <p className="text-sm font-bold text-ink">{admin.headerNotifications}</p>
+                <p className="pt-2 text-xs text-muted">{admin.notificationsEmpty}</p>
+              </div>
+            )}
+          </div>
+        </div>
       </header>
 
-      <main className="p-4 sm:p-6 lg:p-8">
+      {paletteOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/60 p-4 pt-[12vh] backdrop-blur-xs" onClick={() => setPaletteOpen(false)}>
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg" role="dialog" aria-modal="true" aria-label={admin.paletteTitle} onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-2 border-b border-gray-200 px-4">
+              <Search className="h-4 w-4 shrink-0 text-secondary" />
+              <input
+                autoFocus
+                type="text"
+                value={paletteQuery}
+                onChange={e => { setPaletteQuery(e.target.value); setPaletteIndex(0); }}
+                onKeyDown={handlePaletteKeyDown}
+                placeholder={admin.palettePlaceholder}
+                aria-label={admin.palettePlaceholder}
+                autoComplete="off"
+                spellCheck={false}
+                className="min-h-[48px] w-full bg-white text-sm text-ink focus:outline-hidden"
+              />
+              <button type="button" onClick={() => setPaletteOpen(false)} aria-label={admin.navMenuClose} className="rounded-lg p-1 text-secondary transition hover:bg-gray-100 hover:text-ink">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-[50vh] overflow-y-auto p-2">
+              {paletteResults.length === 0 ? (
+                <p className="p-4 text-center text-xs text-muted">{fmt(admin.paletteEmpty, paletteQuery)}</p>
+              ) : (
+                <>
+                  {palettePageResults.length > 0 && (
+                    <div>
+                      <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-muted">{admin.palettePages}</p>
+                      {palettePageResults.map((item, i) => paletteRow(item, i))}
+                    </div>
+                  )}
+                  {palettePerfumeResults.length > 0 && (
+                    <div>
+                      <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-muted">{admin.palettePerfumes}</p>
+                      {palettePerfumeResults.map((item, i) => paletteRow(item, palettePageResults.length + i))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="border-t border-gray-200 bg-gray-100 px-4 py-2 text-[11px] text-muted">{admin.paletteHint}</div>
+          </div>
+        </div>
+      )}
+
+      <div className="p-4 sm:p-6 lg:p-8">
         {activeTab === 'analytics' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="space-y-1 rounded-xl border border-gray-200 bg-white p-5">
-                <span className="block text-xs font-semibold uppercase tracking-wide text-secondary">{translations[locale].admin.statClicks}</span>
-                <p className="font-sans text-3xl font-bold text-ink">{adminClicks.totalCounted}</p>
-                <span className="block text-xs text-muted">
-                  {adminClicksError
-                    ? translations[locale].app.gagalMenyimpanPerubahanCobaLagi
-                    : adminClicksLoaded
-                      ? translations[locale].admin.clicksFromServer
-                      : translations[locale].common.loading}
-                </span>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="font-sans text-2xl font-bold text-ink sm:text-3xl">{admin.dashWelcome}</h2>
+                <p className="pt-1 text-sm text-muted">{admin.dashWelcomeSub}</p>
               </div>
-              <div className="space-y-1 rounded-xl border border-gray-200 bg-white p-5">
-                <span className="block text-xs font-semibold uppercase tracking-wide text-secondary">{translations[locale].admin.statWaitlistDemand}</span>
-                <p className="font-sans text-3xl font-bold text-ink">{totalWaitlistCount}</p>
-                <span className="block text-xs text-muted">{fmt(translations[locale].admin.waitlistConfirmed, confirmedWaitlistCount)}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setRangeMenuOpen(open => !open)}
+                    aria-expanded={rangeMenuOpen}
+                    aria-label={admin.dashRangeLabel}
+                    className="flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-ink transition hover:bg-gray-100"
+                  >
+                    <CalendarDays className="h-4 w-4 text-secondary" />
+                    <span>{dateRangeLabel()}</span>
+                    <ChevronDown className={`h-3.5 w-3.5 text-secondary transition-transform ${rangeMenuOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {rangeMenuOpen && (
+                    <div className="absolute right-0 top-full z-40 mt-1 w-48 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+                      {([
+                        { id: '7', label: admin.dashRange7 },
+                        { id: '30', label: admin.dashRange30 },
+                        { id: '90', label: admin.dashRange90 },
+                        { id: 'all', label: admin.dashRangeAll },
+                      ] as const).map(option => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => { setDateRange(option.id); setRangeMenuOpen(false); }}
+                          className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 text-left text-xs transition ${dateRange === option.id ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'}`}
+                        >
+                          <span>{option.label}</span>
+                          {dateRange === option.id && <Check className="h-4 w-4 text-ink" />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExportDashboardCsv}
+                  className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-ink transition hover:bg-gray-100"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>{admin.dashExport}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenAdd}
+                  className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-bar px-4 text-xs font-semibold text-paper transition hover:bg-ink"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{admin.dashNewProduct}</span>
+                </button>
               </div>
-              <div className="space-y-1 rounded-xl border border-gray-200 bg-white p-5">
-                <span className="block text-xs font-semibold uppercase tracking-wide text-secondary">{translations[locale].admin.statReviews}</span>
-                <p className="font-sans text-3xl font-bold text-ink">{reviews.length}</p>
-                <span className="block text-xs text-muted">
-                  {fmt(translations[locale].admin.statPendingReviews, reviews.filter(r => r.status === 'pending_moderation').length)}
-                </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {renderKpiCard(admin.statClicks, clicksCurrent, clicksPrevious, adminClicksError ? translations[locale].app.gagalMenyimpanPerubahanCobaLagi : adminClicksLoaded ? admin.clicksFromServer : translations[locale].common.loading)}
+              {renderKpiCard(admin.statWaitlistDemand, waitlistCurrent, waitlistPrevious, fmt(admin.waitlistConfirmed, confirmedWaitlistCount))}
+              {renderKpiCard(admin.statReviews, reviewsCurrent, reviewsPrevious, fmt(admin.statPendingReviews, attentionCount))}
+              {renderKpiCard(admin.statOrders, ordersCurrent, ordersPrevious, fmt(admin.statOrdersSub, ordersCompleted))}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6 lg:col-span-2">
+                <div className="flex items-baseline justify-between gap-3 border-b border-gray-200 pb-3">
+                  <div>
+                    <h2 className="font-display text-xl font-bold">{admin.chartVelocityTitle}</h2>
+                    <p className="text-xs text-muted">{admin.chartVelocitySubtitle}</p>
+                  </div>
+                </div>
+                {topFamilies.length === 0 ? (
+                  <p className="text-xs text-muted">{admin.dataBelumCukup}</p>
+                ) : (
+                  <div className="flex items-end gap-2 pt-2" role="img" aria-label={`${admin.chartVelocityTitle}: ${topFamilies.map(f => `${f.family} ${f.count}`).join(', ')}`}>
+                    {topFamilies.map((f, i) => (
+                      <div key={f.family} className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                        <span className="text-xs font-bold text-ink">{f.count}</span>
+                        <div
+                          className="w-full max-w-[48px] rounded-t-lg"
+                          style={{ height: `${Math.max(8, Math.round((f.count / maxFamilyCount) * 140))}px`, backgroundColor: FAMILY_COLORS[i % FAMILY_COLORS.length] }}
+                        />
+                        <span className="w-full truncate text-center text-[11px] text-secondary" title={f.family}>{f.family}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
+              <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+                <div className="flex items-baseline justify-between gap-3 border-b border-gray-200 pb-3">
+                  <div>
+                    <h2 className="font-display text-xl font-bold">{admin.chartTopCategories}</h2>
+                    <p className="text-xs text-muted">{admin.chartTopCategoriesSub}</p>
+                  </div>
+                  <button type="button" onClick={() => setActiveTab('catalog')} className="shrink-0 text-xs font-semibold text-ink underline">{admin.chartViewAll}</button>
+                </div>
+                {topFamilies.length === 0 ? (
+                  <p className="text-xs text-muted">{admin.dataBelumCukup}</p>
+                ) : (
+                  <ul className="space-y-3">
+                    {topFamilies.map((f, i) => (
+                      <li key={f.family} className="flex items-center gap-3 text-xs">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: FAMILY_COLORS[i % FAMILY_COLORS.length] }} />
+                        <span className="min-w-0 flex-1 truncate font-semibold text-ink">{f.family}</span>
+                        <span className="text-secondary">{f.count}</span>
+                        <span className="w-12 text-right font-bold text-ink">{familyTotal > 0 ? `${Math.round((f.count / familyTotal) * 100)}%` : '—'}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
+                <div>
+                  <h2 className="font-display text-xl font-bold">{admin.stocksTitle}</h2>
+                  <p className="text-xs text-muted">{admin.stocksSubtitle}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleExportCatalogCsv(stocksFiltered)}
+                  disabled={stocksFiltered.length === 0}
+                  className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium transition hover:bg-gray-100 disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{admin.exportCsv}</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {([
+                  { id: 'all', label: fmt(admin.stocksAll, perfumes.length) },
+                  { id: 'published', label: fmt(admin.stocksPublished, perfumes.filter(p => p.data_status === 'published').length) },
+                  { id: 'draft', label: fmt(admin.stocksDraft, perfumes.filter(p => p.data_status === 'draft').length) },
+                  { id: 'review', label: fmt(admin.stocksReview, perfumes.filter(p => p.data_status === 'review').length) },
+                ] as const).map(f => (
+                  <button
+                    key={f.id}
+                    onClick={() => setStocksFilter(f.id)}
+                    className={`rounded-full border px-3 py-1.5 transition ${stocksFilter === f.id ? 'border-bar bg-bar font-bold text-paper' : 'border-gray-200 bg-white hover:bg-gray-100'}`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <div className="overflow-x-auto rounded-xl border border-gray-200">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                    <tr>
+                      <th className="p-3">{admin.thPerfumeBrand}</th>
+                      <th className="p-3">{translations[locale].catalogView.familyHeading}</th>
+                      <th className="p-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {stocksRows.length === 0 && (
+                      <tr><td colSpan={3} className="p-8 text-center text-xs text-secondary">{admin.filterEmpty}</td></tr>
+                    )}
+                    {stocksRows.map(p => (
+                      <tr key={p.id} className="transition hover:bg-gray-100">
+                        <td className="p-3">
+                          <div className="flex items-center gap-3">
+                            {(p.photo_url || p.image_url) ? (
+                              <img src={p.photo_url || p.image_url} alt="" className="h-9 w-9 shrink-0 rounded-lg border border-gray-200 bg-white object-cover" />
+                            ) : (
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-100 text-secondary"><Package className="h-4 w-4" /></span>
+                            )}
+                            <span className="min-w-0">
+                              <span className="block text-xs font-bold uppercase text-secondary">{p.brand}</span>
+                              <strong className="font-sans text-sm">{p.name}</strong>
+                            </span>
+                          </div>
+                        </td>
+                        <td className="p-3 text-secondary">{p.primary_family || '–'}</td>
+                        <td className="p-3">
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${p.data_status === 'published' ? 'bg-success text-paper' : p.data_status === 'review' ? 'bg-warning text-paper' : 'border border-gray-200 bg-gray-100 text-ink'}`}>
+                            {p.data_status === 'published' ? 'Published' : p.data_status === 'review' ? 'Review' : 'Draft'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {renderPagination(stocksPageSafe, stocksTotalPages, stocksFiltered.length, 5, setStocksPage)}
             </div>
 
             <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
@@ -695,6 +1366,14 @@ export function AdminDashboardView({
                   />
                 </div>
                 <button
+                  onClick={() => handleExportCatalogCsv()}
+                  disabled={filteredPerfumes.length === 0}
+                  className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-medium transition hover:bg-gray-100 disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{translations[locale].admin.exportCsv}</span>
+                </button>
+                <button
                   onClick={handleOpenAdd}
                   className="flex items-center gap-1.5 rounded-lg bg-bar px-4 py-2 text-xs font-semibold text-paper transition hover:bg-ink"
                 >
@@ -781,19 +1460,32 @@ export function AdminDashboardView({
                     <th className="p-3">{translations[locale].admin.thOfficialPrice}</th>
                     <th className="p-3">{translations[locale].admin.thHeatFit}</th>
                     <th className="p-3">Status</th>
-                    <th className="p-3">Foto</th>
                     <th className="p-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
                   {filteredPerfumes.length === 0 && (
-                    <tr><td colSpan={9} className="p-8 text-center text-xs text-secondary">Tidak ada parfum dengan filter ini.</td></tr>
+                    <tr><td colSpan={8} className="p-8 text-center text-xs text-secondary">Tidak ada parfum dengan filter ini.</td></tr>
                   )}
-                  {filteredPerfumes.map(p => (
+                  {catalogRows.map(p => (
                     <tr key={p.id} className="transition hover:bg-gray-100">
                       <td className="p-3">
-                        <span className="block text-xs font-bold uppercase text-secondary">{p.brand}</span>
-                        <strong className="font-sans text-sm">{p.name}</strong>
+                        <div className="flex items-center gap-3">
+                          {(p.photo_url || p.image_url) ? (
+                            <img src={p.photo_url || p.image_url} alt="" className="h-9 w-9 shrink-0 rounded-lg border border-gray-200 bg-white object-cover" />
+                          ) : (
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-100 text-secondary" aria-hidden="true">
+                              <Package className="h-4 w-4" />
+                            </span>
+                          )}
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold uppercase text-secondary">{p.brand}</span>
+                            <strong className="font-sans text-sm">{p.name}</strong>
+                            <span className="block text-[11px] text-secondary">
+                              {(p.photo_url || p.image_url) ? (p.photo_verified ? admin.catalogPhotoVerified : '') : admin.catalogPhotoMissing}
+                            </span>
+                          </span>
+                        </div>
                       </td>
                       <td className="p-3 text-secondary">{p.primary_family || '–'}</td>
                       <td className="p-3">{p.concentration}</td>
@@ -815,11 +1507,6 @@ export function AdminDashboardView({
                         {p.data_status === 'published' && p.verified_by && (
                           <span className="block pt-0.5 text-[11px] text-secondary">oleh {p.verified_by}</span>
                         )}
-                      </td>
-                      <td className="p-3">
-                        {(p.photo_url || p.image_url) ? (
-                          <span className="font-medium text-ink">Foto ✓{p.photo_verified ? ' terverifikasi' : ''}</span>
-                        ) : <span className="text-secondary">Foto belum ada</span>}
                       </td>
                       <td className="space-x-2 whitespace-nowrap p-3 text-right">
                         {p.data_status !== 'published' && (
@@ -864,6 +1551,7 @@ export function AdminDashboardView({
                 </tbody>
               </table>
             </div>
+            {renderPagination(catalogPageSafe, catalogTotalPages, filteredPerfumes.length, catalogRowsPerPage, setCatalogPage, setCatalogRowsPerPage)}
           </div>
         )}
 
@@ -876,8 +1564,23 @@ export function AdminDashboardView({
             <div className="rounded-xl border border-warning bg-white p-4 text-sm text-ink">
               {admin.productsDummyNotice}
             </div>
-            {resolvedDecants.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-sm text-muted">{admin.productsEmpty}</div>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              {([
+                { id: 'all', label: fmt(admin.productsTabAll, resolvedDecants.length) },
+                { id: 5, label: fmt(admin.productsTab5, resolvedDecants.filter(d => d.decant.sizeMl === 5).length) },
+                { id: 10, label: fmt(admin.productsTab10, resolvedDecants.filter(d => d.decant.sizeMl === 10).length) },
+              ] as const).map(f => (
+                <button
+                  key={String(f.id)}
+                  onClick={() => setProductsSizeFilter(f.id as 'all' | 5 | 10)}
+                  className={`rounded-full border px-3 py-1.5 transition ${productsSizeFilter === f.id ? 'border-bar bg-bar font-bold text-paper' : 'border-gray-200 bg-white hover:bg-gray-100'}`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            {productsFiltered.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-sm text-muted">{resolvedDecants.length === 0 ? admin.productsEmpty : admin.filterEmpty}</div>
             ) : (
               <div className="overflow-x-auto rounded-xl border border-gray-200">
                 <table className="w-full border-collapse text-left text-xs">
@@ -890,7 +1593,7 @@ export function AdminDashboardView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {resolvedDecants.map(({ decant, perfume }) => {
+                    {productsRows.map(({ decant, perfume }) => {
                       const photo = perfume.image_url;
                       const preview = decant.status === 'inStock' ? 'In stock (dummy)'
                         : decant.status === 'upcoming' ? 'Upcoming (dummy)' : 'Waitlist (dummy)';
@@ -918,6 +1621,7 @@ export function AdminDashboardView({
                 </table>
               </div>
             )}
+            {renderPagination(productsPageSafe, productsTotalPages, productsFiltered.length, 5, setProductsPage)}
           </section>
         )}
 
@@ -1110,7 +1814,26 @@ export function AdminDashboardView({
               ) : salesOrders.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{translations[locale].admin.ordersEmpty}</div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    {([
+                      { id: 'all', label: fmt(admin.ordersTabAll, salesOrders.length) },
+                      { id: 'baru', label: fmt(admin.ordersTabBaru, salesOrders.filter(o => o.status === 'baru').length) },
+                      { id: 'dibayar', label: fmt(admin.ordersTabDibayar, salesOrders.filter(o => o.status === 'dibayar').length) },
+                      { id: 'dikirim', label: fmt(admin.ordersTabDikirim, salesOrders.filter(o => o.status === 'dikirim').length) },
+                      { id: 'selesai', label: fmt(admin.ordersTabSelesai, salesOrders.filter(o => o.status === 'selesai').length) },
+                      { id: 'batal', label: fmt(admin.ordersTabBatal, salesOrders.filter(o => o.status === 'batal').length) },
+                    ] as const).map(f => (
+                      <button
+                        key={f.id}
+                        onClick={() => setOrdersStatusFilter(f.id as 'all' | SalesOrderStatus)}
+                        className={`rounded-full border px-3 py-1.5 transition ${ordersStatusFilter === f.id ? 'border-bar bg-bar font-bold text-paper' : 'border-gray-200 bg-white hover:bg-gray-100'}`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-gray-200">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
                       <tr>
@@ -1125,7 +1848,10 @@ export function AdminDashboardView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200 text-xs">
-                      {salesOrders.map(order => {
+                      {ordersRows.length === 0 && (
+                        <tr><td colSpan={8} className="p-8 text-center text-xs text-secondary">{admin.filterEmpty}</td></tr>
+                      )}
+                      {ordersRows.map(order => {
                         const next = nextAdminStatuses(order.status);
                         return (
                           <tr key={order.id} className="align-top transition hover:bg-gray-100">
@@ -1177,6 +1903,8 @@ export function AdminDashboardView({
                       })}
                     </tbody>
                   </table>
+                  </div>
+                  {renderPagination(ordersPageSafe, ordersTotalPages, ordersFiltered.length, ordersRowsPerPage, setOrdersPage, setOrdersRowsPerPage)}
                 </div>
               )}
             </div>
@@ -1245,6 +1973,33 @@ export function AdminDashboardView({
           </div>
         )}
 
+        {activeTab === 'settings' && (
+          <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-6">
+            <div className="border-b border-gray-200 pb-4">
+              <h2 className="font-display text-2xl font-bold">{admin.settingsTitle}</h2>
+              <p className="text-xs text-muted">{admin.settingsSubtitle}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="rounded-full border border-bar bg-bar px-3 py-1.5 font-bold text-paper">{admin.settingsGeneralTab}</span>
+            </div>
+            <p className="rounded-xl border border-gray-200 bg-gray-100 p-3 text-xs leading-relaxed text-secondary">{admin.settingsReadOnlyNote}</p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {[
+                { label: admin.settingsStoreName, value: 'Senstoria' },
+                { label: admin.settingsContactEmail, value: adminEmail || '—' },
+                { label: admin.settingsTimezone, value: 'Asia/Jakarta (WIB)' },
+                { label: admin.settingsCurrency, value: 'IDR — Indonesian Rupiah' },
+                { label: admin.settingsLanguage, value: locale === 'id' ? 'Bahasa Indonesia' : 'English' },
+              ].map(field => (
+                <div key={field.label} className="space-y-1">
+                  <label className="block text-xs font-semibold text-ink">{field.label}</label>
+                  <p className="rounded-lg border border-gray-200 bg-gray-100 p-2 text-sm text-secondary">{field.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {activeTab === 'flags' && (
           <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-6">
             <div className="border-b border-gray-200 pb-4">
@@ -1289,169 +2044,169 @@ export function AdminDashboardView({
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       {isAddPerfumeOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/60 p-4 backdrop-blur-xs">
-          <div className="relative my-8 w-full max-w-lg space-y-4 rounded-2xl border border-gray-200 bg-white p-6 text-xs">
+          <div className="relative my-8 w-full max-w-4xl space-y-4 rounded-2xl border border-gray-200 bg-white p-6 text-xs">
             <button
               onClick={() => setIsAddPerfumeOpen(false)}
               className="absolute right-4 top-4 rounded-lg p-1 text-secondary transition hover:bg-gray-100 hover:text-ink"
             >
               <X className="h-5 w-5" />
             </button>
-            <div className="border-b border-gray-200 pb-3">
-              <span className="text-xs font-bold uppercase text-secondary">{translations[locale].admin.crudKicker}</span>
-              <h4 className="font-sans text-2xl font-bold">
-                {editingPerfume ? fmt(translations[locale].admin.formEditTitle, editingPerfume.name) : translations[locale].admin.formAddTitle}
-              </h4>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
+              <div>
+                <span className="text-xs font-bold uppercase text-secondary">{translations[locale].admin.crudKicker}</span>
+                <h4 className="font-sans text-2xl font-bold">
+                  {editingPerfume ? fmt(translations[locale].admin.formEditTitle, editingPerfume.name) : translations[locale].admin.formAddTitle}
+                </h4>
+              </div>
+              <button type="button" onClick={() => setIsAddPerfumeOpen(false)} className="text-xs font-semibold text-ink underline">
+                {admin.formBackToCatalog}
+              </button>
             </div>
-            <form onSubmit={handleSavePerfumeSubmit} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-name" className="block font-semibold">{translations[locale].admin.formName} *</label>
-                  <input type="text" required value={formName} id="admin-perfume-name" name="perfume-name" autoComplete="off" spellCheck={false} onChange={e => setFormName(e.target.value)} placeholder={translations[locale].admin.formNameExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
-                  {formErrors.name && <p className="text-[11px] text-error">{formErrors.name}</p>}
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-brand" className="block font-semibold">{translations[locale].admin.formBrand} *</label>
-                  <input type="text" required value={formBrand} id="admin-perfume-brand" name="perfume-brand" autoComplete="off" spellCheck={false} onChange={e => setFormBrand(e.target.value)} placeholder={translations[locale].admin.formBrandExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
-                  {formErrors.brand && <p className="text-[11px] text-error">{formErrors.brand}</p>}
-                </div>
+            <form onSubmit={handleSavePerfumeSubmit} className="grid gap-4 lg:grid-cols-[1fr_300px]">
+              <div className="space-y-4">
+                <section className="space-y-3 rounded-xl border border-gray-200 p-4">
+                  <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionGeneral}</h5>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-name" className="block font-semibold">{translations[locale].admin.formName} *</label>
+                      <input type="text" required value={formName} id="admin-perfume-name" name="perfume-name" autoComplete="off" spellCheck={false} onChange={e => setFormName(e.target.value)} placeholder={translations[locale].admin.formNameExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
+                      {formErrors.name && <p className="text-[11px] text-error">{formErrors.name}</p>}
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-brand" className="block font-semibold">{translations[locale].admin.formBrand} *</label>
+                      <input type="text" required value={formBrand} id="admin-perfume-brand" name="perfume-brand" autoComplete="off" spellCheck={false} onChange={e => setFormBrand(e.target.value)} placeholder={translations[locale].admin.formBrandExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
+                      {formErrors.brand && <p className="text-[11px] text-error">{formErrors.brand}</p>}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-family" className="block font-semibold">{translations[locale].admin.formFamily}</label>
+                      <input type="text" value={formFamily} id="admin-perfume-family" name="perfume-family" autoComplete="off" spellCheck={false} onChange={e => setFormFamily(e.target.value)} placeholder="mis. Woody" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-family-secondary" className="block font-semibold">Family sekunder</label>
+                      <input type="text" value={formSecondaryFamily} id="admin-perfume-family-secondary" name="perfume-family-secondary" autoComplete="off" spellCheck={false} onChange={e => setFormSecondaryFamily(e.target.value)} placeholder="mis. Fruity — kosong bila belum ada" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    </div>
+                  </div>
+                  <div className="space-y-2 border-t border-gray-200 pt-1">
+                    <label className="block font-semibold">{translations[locale].admin.formNotes}</label>
+                    <input type="text" value={formTopNotes} aria-label={translations[locale].admin.formNotesTopExample} name="notes-top" autoComplete="off" spellCheck={false} onChange={e => setFormTopNotes(e.target.value)} placeholder={translations[locale].admin.formNotesTopExample} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    <input type="text" value={formHeartNotes} aria-label={translations[locale].admin.formNotesHeartExample} name="notes-heart" autoComplete="off" spellCheck={false} onChange={e => setFormHeartNotes(e.target.value)} placeholder={translations[locale].admin.formNotesHeartExample} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    <input type="text" value={formBaseNotes} aria-label={translations[locale].admin.formNotesBaseExample} name="notes-base" autoComplete="off" spellCheck={false} onChange={e => setFormBaseNotes(e.target.value)} placeholder={translations[locale].admin.formNotesBaseExample} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    <p className="text-[11px] text-muted">Notes + family + sumber resmi wajib terisi sebelum Publish.</p>
+                  </div>
+                  <div className="space-y-2 border-t border-gray-200 pt-1">
+                    <span className="block font-semibold">Occasion</span>
+                    <div className="flex flex-wrap gap-2">
+                      {OCCASION_OPTIONS.map(o => (
+                        <label key={o.id} className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 px-2 py-1">
+                          <input type="checkbox" checked={formOccasionTags.includes(o.id)} onChange={e => setFormOccasionTags(prev => e.target.checked ? [...prev, o.id] : prev.filter(t => t !== o.id))} />
+                          {o.label}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-2 border-t border-gray-200 pt-1">
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-desc-id" className="block font-semibold">Deskripsi (ID) — asli, bukan template</label>
+                      <textarea value={formDescriptionId} id="admin-perfume-desc-id" name="perfume-desc-id" rows={2} onChange={e => setFormDescriptionId(e.target.value)} placeholder="Tulis deskripsi sendiri, atau kosongkan bila belum ada." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-desc-en" className="block font-semibold">Deskripsi (EN) — asli, bukan template</label>
+                      <textarea value={formDescriptionEn} id="admin-perfume-desc-en" name="perfume-desc-en" rows={2} onChange={e => setFormDescriptionEn(e.target.value)} placeholder="Write the description yourself, or leave empty." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-claims" className="block font-semibold">Klaim brand (hanya bila terverifikasi)</label>
+                      <input type="text" value={formBrandClaims} id="admin-perfume-claims" name="perfume-claims" autoComplete="off" onChange={e => setFormBrandClaims(e.target.value)} placeholder="kosong bila tidak ada klaim terverifikasi" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    </div>
+                  </div>
+                </section>
+                <section className="space-y-3 rounded-xl border border-gray-200 p-4">
+                  <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionMedia}</h5>
+                  <div className="space-y-2">
+                    <span className="block font-semibold">Foto produk</span>
+                    {(formPhotoUrl.trim() || editingPerfume?.image_url) ? (
+                      <div className="flex items-start gap-3">
+                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[22px] border border-gray-200 bg-white">
+                          <img src={formPhotoUrl.trim() || editingPerfume?.image_url || ''} alt={`Foto ${formName || editingPerfume?.name || 'parfum'}`} className="h-full w-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-muted">Pratinjau panel 1:1, latar putih, rounded 22px, object-cover — sama seperti katalog publik.</p>
+                      </div>
+                    ) : <p className="text-[11px] text-muted">Foto belum ada — katalog menampilkan ilustrasi Botol, bukan foto.</p>}
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-photo-url" className="block font-semibold">URL foto (bukan hasil pencarian/marketplace)</label>
+                      <input type="url" value={formPhotoUrl} id="admin-perfume-photo-url" name="perfume-photo-url" autoComplete="off" spellCheck={false} onChange={e => setFormPhotoUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/foto-produk.jpg" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                      <p className="text-[11px] text-muted">Upload file ditunda sampai keputusan Blaze — v1 hanya foto via URL + checklist verifikasi.</p>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="block font-semibold">Checklist verifikasi foto (semua wajib dicentang agar foto ditandai terverifikasi)</span>
+                      {([
+                        { key: 'ratio', label: 'Rasio 1:1' },
+                        { key: 'background', label: 'Latar putih penuh' },
+                        { key: 'rounded', label: 'Sudut rounded 22px' },
+                        { key: 'cover', label: 'Foto mengisi panel (object-cover)' },
+                      ] as const).map(item => (
+                        <label key={item.key} className="flex cursor-pointer items-center gap-2">
+                          <input type="checkbox" checked={formPhotoChecklist[item.key]} onChange={e => setFormPhotoChecklist(prev => ({ ...prev, [item.key]: e.target.checked }))} />
+                          {item.label}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="flex cursor-pointer items-center gap-2 border-t border-gray-200 pt-1">
+                    <input type="checkbox" checked={formSampleCandidate} onChange={e => setFormSampleCandidate(e.target.checked)} />
+                    Kandidat sample (Try It First)
+                  </label>
+                </section>
+                <section className="space-y-3 rounded-xl border border-gray-200 p-4">
+                  <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionVariants}</h5>
+                  <div className="overflow-x-auto rounded-xl border border-gray-200">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                        <tr>
+                          <th className="p-3">Variant</th>
+                          <th className="p-3">{translations[locale].admin.formPrice}</th>
+                          <th className="p-3">{translations[locale].admin.formSize}</th>
+                          <th className="p-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="p-3 font-bold">{admin.formVariantDefault}</td>
+                          <td className="p-3">{formPrice.trim() === '' ? '—' : formatCurrency(Number(formPrice), locale)}</td>
+                          <td className="p-3">{formSize.trim() === '' ? '—' : `${formSize} ml`}</td>
+                          <td className="p-3">
+                            <span className="rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs font-bold uppercase text-ink">
+                              {editingPerfume ? editingPerfume.data_status : 'draft'}
+                            </span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-price" className="block font-semibold">{translations[locale].admin.formPrice}</label>
+                      <input type="number" value={formPrice} id="admin-perfume-price" name="perfume-price" onChange={e => setFormPrice(e.target.value)} placeholder="kosong = Rp0 (harga belum terverifikasi)" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="admin-perfume-size" className="block font-semibold">{translations[locale].admin.formSize}</label>
+                      <input type="number" value={formSize} id="admin-perfume-size" name="perfume-size" onChange={e => setFormSize(e.target.value)} placeholder="ml — kosong bila belum ada" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    </div>
+                  </div>
+                </section>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-family" className="block font-semibold">{translations[locale].admin.formFamily}</label>
-                  <input type="text" value={formFamily} id="admin-perfume-family" name="perfume-family" autoComplete="off" spellCheck={false} onChange={e => setFormFamily(e.target.value)} placeholder="mis. Woody" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-family-secondary" className="block font-semibold">Family sekunder</label>
-                  <input type="text" value={formSecondaryFamily} id="admin-perfume-family-secondary" name="perfume-family-secondary" autoComplete="off" spellCheck={false} onChange={e => setFormSecondaryFamily(e.target.value)} placeholder="mis. Fruity — kosong bila belum ada" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-gender" className="block font-semibold">Gender</label>
-                  <select value={formGender} id="admin-perfume-gender" name="perfume-gender" onChange={e => setFormGender(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                    <option value="">— belum ada data —</option>
-                    <option value="feminine">Feminine</option>
-                    <option value="masculine">Masculine</option>
-                    <option value="unisex">Unisex</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-season" className="block font-semibold">Musim</label>
-                  <select value={formSeason} id="admin-perfume-season" name="perfume-season" onChange={e => setFormSeason(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                    <option value="">— belum ada data —</option>
-                    <option value="all-season">Sepanjang tahun</option>
-                    <option value="spring">Semi</option>
-                    <option value="summer">Panas</option>
-                    <option value="autumn">Gugur</option>
-                    <option value="winter">Dingin</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-concentration" className="block font-semibold">{translations[locale].admin.formConcentration} *</label>
-                  <select value={formConcentration} id="admin-perfume-concentration" name="perfume-concentration" onChange={e => setFormConcentration(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                    <option value="">— pilih —</option>
-                    {['EDC', 'EDT', 'EDP', 'Parfum', 'Extrait'].map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                  {formErrors.concentration && <p className="text-[11px] text-error">{formErrors.concentration}</p>}
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-origin" className="block font-semibold">{translations[locale].admin.formOrigin}</label>
-                  <select value={formOrigin} id="admin-perfume-origin" name="perfume-origin" onChange={e => setFormOrigin(e.target.value as any)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                    <option value="ID">{translations[locale].admin.formOriginLocal}</option>
-                    <option value="INT">{translations[locale].admin.formOriginIntl}</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-tier" className="block font-semibold">Market tier *</label>
-                  <select value={formMarketTier} id="admin-perfume-tier" name="perfume-tier" onChange={e => setFormMarketTier(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                    <option value="">— pilih —</option>
-                    {['mass', 'designer', 'niche', 'indie'].map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                  {formErrors.market_tier && <p className="text-[11px] text-error">{formErrors.market_tier}</p>}
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-year" className="block font-semibold">Tahun rilis</label>
-                  <input type="number" value={formReleaseYear} id="admin-perfume-year" name="perfume-year" onChange={e => setFormReleaseYear(e.target.value)} placeholder="kosong bila belum tahu" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-price" className="block font-semibold">{translations[locale].admin.formPrice}</label>
-                  <input type="number" value={formPrice} id="admin-perfume-price" name="perfume-price" onChange={e => setFormPrice(e.target.value)} placeholder="kosong = Rp0 (harga belum terverifikasi)" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-size" className="block font-semibold">{translations[locale].admin.formSize}</label>
-                  <input type="number" value={formSize} id="admin-perfume-size" name="perfume-size" onChange={e => setFormSize(e.target.value)} placeholder="ml — kosong bila belum ada" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="admin-perfume-perfumer" className="block font-semibold">Perfumer</label>
-                <input type="text" value={formPerfumer} id="admin-perfume-perfumer" name="perfume-perfumer" autoComplete="off" spellCheck={false} onChange={e => setFormPerfumer(e.target.value)} placeholder="kosong bila belum terverifikasi dari sumber resmi" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-              </div>
-              <div className="space-y-2 border-t border-gray-200 pt-1">
-                <label className="block font-semibold">{translations[locale].admin.formNotes}</label>
-                <input type="text" value={formTopNotes} aria-label={translations[locale].admin.formNotesTopExample} name="notes-top" autoComplete="off" spellCheck={false} onChange={e => setFormTopNotes(e.target.value)} placeholder={translations[locale].admin.formNotesTopExample} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                <input type="text" value={formHeartNotes} aria-label={translations[locale].admin.formNotesHeartExample} name="notes-heart" autoComplete="off" spellCheck={false} onChange={e => setFormHeartNotes(e.target.value)} placeholder={translations[locale].admin.formNotesHeartExample} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                <input type="text" value={formBaseNotes} aria-label={translations[locale].admin.formNotesBaseExample} name="notes-base" autoComplete="off" spellCheck={false} onChange={e => setFormBaseNotes(e.target.value)} placeholder={translations[locale].admin.formNotesBaseExample} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                <p className="text-[11px] text-muted">Notes + family + sumber resmi wajib terisi sebelum Publish.</p>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-heat" className="block font-semibold">Kecocokan iklim panas (1–5)</label>
-                  <select value={formHeatSuitability} id="admin-perfume-heat" name="perfume-heat" onChange={e => setFormHeatSuitability(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                    <option value="">— belum ada data —</option>
-                    {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-projection" className="block font-semibold">Projection / Sillage (1–4)</label>
-                  <select value={formProjection} id="admin-perfume-projection" name="perfume-projection" onChange={e => setFormProjection(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
-                    <option value="">— belum ada data —</option>
-                    {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="space-y-2 border-t border-gray-200 pt-1">
-                <span className="block font-semibold">Occasion</span>
-                <div className="flex flex-wrap gap-2">
-                  {OCCASION_OPTIONS.map(o => (
-                    <label key={o.id} className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 px-2 py-1">
-                      <input type="checkbox" checked={formOccasionTags.includes(o.id)} onChange={e => setFormOccasionTags(prev => e.target.checked ? [...prev, o.id] : prev.filter(t => t !== o.id))} />
-                      {o.label}
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-2 border-t border-gray-200 pt-1">
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-desc-id" className="block font-semibold">Deskripsi (ID) — asli, bukan template</label>
-                  <textarea value={formDescriptionId} id="admin-perfume-desc-id" name="perfume-desc-id" rows={2} onChange={e => setFormDescriptionId(e.target.value)} placeholder="Tulis deskripsi sendiri, atau kosongkan bila belum ada." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-desc-en" className="block font-semibold">Deskripsi (EN) — asli, bukan template</label>
-                  <textarea value={formDescriptionEn} id="admin-perfume-desc-en" name="perfume-desc-en" rows={2} onChange={e => setFormDescriptionEn(e.target.value)} placeholder="Write the description yourself, or leave empty." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-claims" className="block font-semibold">Klaim brand (hanya bila terverifikasi)</label>
-                  <input type="text" value={formBrandClaims} id="admin-perfume-claims" name="perfume-claims" autoComplete="off" onChange={e => setFormBrandClaims(e.target.value)} placeholder="kosong bila tidak ada klaim terverifikasi" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                </div>
-              </div>
-              <div className="space-y-2 border-t border-gray-200 pt-1">
-                <span className="block font-semibold">Sumber resmi &amp; verifikasi</span>
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-source-url" className="block font-semibold">URL sumber resmi * (wajib sebelum Publish)</label>
-                  <input type="url" value={formSourceUrl} id="admin-perfume-source-url" name="perfume-source-url" autoComplete="off" spellCheck={false} onChange={e => setFormSourceUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/produk" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label htmlFor="admin-perfume-source-date" className="block font-semibold">Tanggal cek sumber</label>
-                    <input type="date" value={formSourceDate} id="admin-perfume-source-date" name="perfume-source-date" onChange={e => setFormSourceDate(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+              <div className="space-y-4">
+                <section className="space-y-3 rounded-xl border border-gray-200 p-4">
+                  <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionStatus}</h5>
+                  <div className="flex items-center gap-2">
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${editingPerfume?.data_status === 'published' ? 'bg-success text-paper' : 'border border-gray-200 bg-gray-100 text-ink'}`}>
+                      {editingPerfume ? editingPerfume.data_status : 'draft'}
+                    </span>
                   </div>
                   <div className="space-y-1">
                     <span className="block font-semibold">Diverifikasi oleh</span>
@@ -1459,52 +2214,94 @@ export function AdminDashboardView({
                       {editingPerfume?.verified_by ? `${editingPerfume.verified_by} (diperbarui saat Publish berikutnya)` : 'Belum diverifikasi — dicatat saat Publish.'}
                     </p>
                   </div>
-                </div>
-              </div>
-              <div className="space-y-2 border-t border-gray-200 pt-1">
-                <span className="block font-semibold">Foto produk</span>
-                {(formPhotoUrl.trim() || editingPerfume?.image_url) ? (
-                  <div className="flex items-start gap-3">
-                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[22px] border border-gray-200 bg-white">
-                      <img src={formPhotoUrl.trim() || editingPerfume?.image_url || ''} alt={`Foto ${formName || editingPerfume?.name || 'parfum'}`} className="h-full w-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-muted">Pratinjau panel 1:1, latar putih, rounded 22px, object-cover — sama seperti katalog publik.</p>
+                  {formSaveError && (
+                    <div className="rounded-xl border border-error bg-white p-3 text-xs leading-relaxed text-error" role="alert">{formSaveError}</div>
+                  )}
+                  <div className="flex flex-col gap-2 border-t border-gray-200 pt-3">
+                    <button type="submit" disabled={savingPerfume} className="min-h-[44px] rounded-lg bg-bar px-6 py-2 font-semibold text-paper transition hover:bg-ink disabled:opacity-50">
+                      {savingPerfume ? 'Menyimpan…' : editingPerfume ? translations[locale].admin.formSave : translations[locale].admin.formAdd}
+                    </button>
+                    <button type="button" onClick={() => setIsAddPerfumeOpen(false)} className="min-h-[44px] rounded-lg border border-gray-200 bg-white px-4 py-2 transition hover:bg-gray-100">
+                      {translations[locale].review.batal}
+                    </button>
                   </div>
-                ) : <p className="text-[11px] text-muted">Foto belum ada — katalog menampilkan ilustrasi Botol, bukan foto.</p>}
-                <div className="space-y-1">
-                  <label htmlFor="admin-perfume-photo-url" className="block font-semibold">URL foto (bukan hasil pencarian/marketplace)</label>
-                  <input type="url" value={formPhotoUrl} id="admin-perfume-photo-url" name="perfume-photo-url" autoComplete="off" spellCheck={false} onChange={e => setFormPhotoUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/foto-produk.jpg" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
-                  <p className="text-[11px] text-muted">Upload file ditunda sampai keputusan Blaze — v1 hanya foto via URL + checklist verifikasi.</p>
-                </div>
-                <div className="space-y-1">
-                  <span className="block font-semibold">Checklist verifikasi foto (semua wajib dicentang agar foto ditandai terverifikasi)</span>
-                  {([
-                    { key: 'ratio', label: 'Rasio 1:1' },
-                    { key: 'background', label: 'Latar putih penuh' },
-                    { key: 'rounded', label: 'Sudut rounded 22px' },
-                    { key: 'cover', label: 'Foto mengisi panel (object-cover)' },
-                  ] as const).map(item => (
-                    <label key={item.key} className="flex cursor-pointer items-center gap-2">
-                      <input type="checkbox" checked={formPhotoChecklist[item.key]} onChange={e => setFormPhotoChecklist(prev => ({ ...prev, [item.key]: e.target.checked }))} />
-                      {item.label}
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <label className="flex cursor-pointer items-center gap-2 border-t border-gray-200 pt-1">
-                <input type="checkbox" checked={formSampleCandidate} onChange={e => setFormSampleCandidate(e.target.checked)} />
-                Kandidat sample (Try It First)
-              </label>
-              {formSaveError && (
-                <div className="rounded-xl border border-error bg-white p-3 text-xs leading-relaxed text-error" role="alert">{formSaveError}</div>
-              )}
-              <div className="flex justify-end gap-2 border-t border-gray-200 pt-2">
-                <button type="button" onClick={() => setIsAddPerfumeOpen(false)} className="rounded-lg border border-gray-200 bg-white px-4 py-2 transition hover:bg-gray-100">
-                  {translations[locale].review.batal}
-                </button>
-                <button type="submit" disabled={savingPerfume} className="rounded-lg bg-bar px-6 py-2 font-semibold text-paper transition hover:bg-ink disabled:opacity-50">
-                  {savingPerfume ? 'Menyimpan…' : editingPerfume ? translations[locale].admin.formSave : translations[locale].admin.formAdd}
-                </button>
+                </section>
+                <section className="space-y-3 rounded-xl border border-gray-200 p-4">
+                  <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionOrganization}</h5>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-concentration" className="block font-semibold">{translations[locale].admin.formConcentration} *</label>
+                    <select value={formConcentration} id="admin-perfume-concentration" name="perfume-concentration" onChange={e => setFormConcentration(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                      <option value="">— pilih —</option>
+                      {['EDC', 'EDT', 'EDP', 'Parfum', 'Extrait'].map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    {formErrors.concentration && <p className="text-[11px] text-error">{formErrors.concentration}</p>}
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-origin" className="block font-semibold">{translations[locale].admin.formOrigin}</label>
+                    <select value={formOrigin} id="admin-perfume-origin" name="perfume-origin" onChange={e => setFormOrigin(e.target.value as any)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                      <option value="ID">{translations[locale].admin.formOriginLocal}</option>
+                      <option value="INT">{translations[locale].admin.formOriginIntl}</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-tier" className="block font-semibold">Market tier *</label>
+                    <select value={formMarketTier} id="admin-perfume-tier" name="perfume-tier" onChange={e => setFormMarketTier(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                      <option value="">— pilih —</option>
+                      {['mass', 'designer', 'niche', 'indie'].map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                    {formErrors.market_tier && <p className="text-[11px] text-error">{formErrors.market_tier}</p>}
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-year" className="block font-semibold">Tahun rilis</label>
+                    <input type="number" value={formReleaseYear} id="admin-perfume-year" name="perfume-year" onChange={e => setFormReleaseYear(e.target.value)} placeholder="kosong bila belum tahu" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-perfumer" className="block font-semibold">Perfumer</label>
+                    <input type="text" value={formPerfumer} id="admin-perfume-perfumer" name="perfume-perfumer" autoComplete="off" spellCheck={false} onChange={e => setFormPerfumer(e.target.value)} placeholder="kosong bila belum terverifikasi dari sumber resmi" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-gender" className="block font-semibold">Gender</label>
+                    <select value={formGender} id="admin-perfume-gender" name="perfume-gender" onChange={e => setFormGender(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                      <option value="">— belum ada data —</option>
+                      <option value="feminine">Feminine</option>
+                      <option value="masculine">Masculine</option>
+                      <option value="unisex">Unisex</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-season" className="block font-semibold">Musim</label>
+                    <select value={formSeason} id="admin-perfume-season" name="perfume-season" onChange={e => setFormSeason(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                      <option value="">— belum ada data —</option>
+                      <option value="all-season">Sepanjang tahun</option>
+                      <option value="spring">Semi</option>
+                      <option value="summer">Panas</option>
+                      <option value="autumn">Gugur</option>
+                      <option value="winter">Dingin</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-heat" className="block font-semibold">Kecocokan iklim panas (1–5)</label>
+                    <select value={formHeatSuitability} id="admin-perfume-heat" name="perfume-heat" onChange={e => setFormHeatSuitability(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                      <option value="">— belum ada data —</option>
+                      {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-projection" className="block font-semibold">Projection / Sillage (1–4)</label>
+                    <select value={formProjection} id="admin-perfume-projection" name="perfume-projection" onChange={e => setFormProjection(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                      <option value="">— belum ada data —</option>
+                      {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-source-url" className="block font-semibold">URL sumber resmi * (wajib sebelum Publish)</label>
+                    <input type="url" value={formSourceUrl} id="admin-perfume-source-url" name="perfume-source-url" autoComplete="off" spellCheck={false} onChange={e => setFormSourceUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/produk" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="admin-perfume-source-date" className="block font-semibold">Tanggal cek sumber</label>
+                    <input type="date" value={formSourceDate} id="admin-perfume-source-date" name="perfume-source-date" onChange={e => setFormSourceDate(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                  </div>
+                </section>
               </div>
             </form>
           </div>

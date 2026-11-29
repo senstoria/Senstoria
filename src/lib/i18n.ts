@@ -476,6 +476,93 @@ export interface Translations {
     productsThSize: string;
     productsThStatus: string;
     productsThPreview: string;
+    // Admin Surge full (work/admin-surge-full): sidebar/header/palette,
+    // dashboard 4 KPI + chart, pagination, Settings.
+    navSettings: string;
+    navSystem: string;
+    storeSwitcherCurrent: string;
+    sidebarSearch: string;
+    sidebarSearchNoResult: string;
+    collapseSidebar: string;
+    expandSidebar: string;
+    headerStore: string;
+    headerAttention: string;
+    headerAllGood: string;
+    headerSearchButton: string;
+    headerNotifications: string;
+    notificationsEmpty: string;
+    paletteTitle: string;
+    palettePlaceholder: string;
+    palettePages: string;
+    palettePerfumes: string;
+    paletteHint: string;
+    paletteEmpty: string;
+    catalogSubAll: string;
+    catalogSubPublished: string;
+    catalogSubDraft: string;
+    productsSubAll: string;
+    productsSub5: string;
+    productsSub10: string;
+    promoCardTitle: string;
+    promoCardBody: string;
+    promoCardButton: string;
+    dashWelcome: string;
+    dashWelcomeSub: string;
+    dashRangeLabel: string;
+    dashRange7: string;
+    dashRange30: string;
+    dashRange90: string;
+    dashRangeAll: string;
+    dashExport: string;
+    dashNewProduct: string;
+    dashVsPrevious: string;
+    dashTrendNew: string;
+    dashTrendNoData: string;
+    statOrders: string;
+    statOrdersSub: string;
+    chartVelocityTitle: string;
+    chartVelocitySubtitle: string;
+    chartTopCategories: string;
+    chartTopCategoriesSub: string;
+    chartViewAll: string;
+    stocksTitle: string;
+    stocksSubtitle: string;
+    stocksAll: string;
+    stocksPublished: string;
+    stocksDraft: string;
+    stocksReview: string;
+    paginationRowsPerPage: string;
+    paginationOf: string;
+    paginationPrev: string;
+    paginationNext: string;
+    catalogPhotoVerified: string;
+    catalogPhotoMissing: string;
+    productsTabAll: string;
+    productsTab5: string;
+    productsTab10: string;
+    ordersTabAll: string;
+    ordersTabBaru: string;
+    ordersTabDibayar: string;
+    ordersTabDikirim: string;
+    ordersTabSelesai: string;
+    ordersTabBatal: string;
+    settingsTitle: string;
+    settingsSubtitle: string;
+    settingsGeneralTab: string;
+    settingsStoreName: string;
+    settingsContactEmail: string;
+    settingsTimezone: string;
+    settingsCurrency: string;
+    settingsLanguage: string;
+    settingsReadOnlyNote: string;
+    formSectionGeneral: string;
+    formSectionMedia: string;
+    formSectionVariants: string;
+    formSectionStatus: string;
+    formSectionOrganization: string;
+    formVariantDefault: string;
+    formBackToCatalog: string;
+    filterEmpty: string;
   };
   stateViews: {
     loadingLabel: string;
@@ -2216,6 +2303,92 @@ export const translations: Record<Locale, Translations> = {
       productsThSize: 'Ukuran',
       productsThStatus: 'Status',
       productsThPreview: 'Status pratinjau (dummy)',
+      // Admin Surge full (work/admin-surge-full).
+      navSettings: 'Pengaturan',
+      navSystem: 'System',
+      storeSwitcherCurrent: 'Toko saat ini',
+      sidebarSearch: 'Cari menu…',
+      sidebarSearchNoResult: 'Tidak ada menu yang cocok.',
+      collapseSidebar: 'Ciutkan sidebar',
+      expandSidebar: 'Bentangkan sidebar',
+      headerStore: 'Toko',
+      headerAttention: 'Perhatian',
+      headerAllGood: 'Semua baik',
+      headerSearchButton: 'Cari…',
+      headerNotifications: 'Notifikasi',
+      notificationsEmpty: 'Belum ada notifikasi.',
+      paletteTitle: 'Cari di panel admin',
+      palettePlaceholder: 'Cari halaman atau parfum…',
+      palettePages: 'Halaman',
+      palettePerfumes: 'Parfum',
+      paletteHint: '↑↓ untuk navigasi, Enter untuk memilih, Esc untuk menutup',
+      paletteEmpty: 'Tidak ada hasil untuk “{0}”.',
+      catalogSubAll: 'Semua parfum',
+      catalogSubPublished: 'Published',
+      catalogSubDraft: 'Draft',
+      productsSubAll: 'Semua decant',
+      productsSub5: 'Decant 5 ml',
+      productsSub10: 'Decant 10 ml',
+      promoCardTitle: 'Senstoria — Memory first',
+      promoCardBody: 'Lihat katalog publik seperti yang dilihat pelanggan.',
+      promoCardButton: 'Buka toko',
+      dashWelcome: 'Selamat datang di Senstoria',
+      dashWelcomeSub: 'Ringkasan toko dan katalog — semua angka dari data yang benar-benar tercatat.',
+      dashRangeLabel: 'Rentang tanggal',
+      dashRange7: '7 hari terakhir',
+      dashRange30: '30 hari terakhir',
+      dashRange90: '90 hari terakhir',
+      dashRangeAll: 'Semua waktu',
+      dashExport: 'Ekspor',
+      dashNewProduct: 'Produk baru',
+      dashVsPrevious: 'Vs periode sebelumnya: {0}',
+      dashTrendNew: 'baru',
+      dashTrendNoData: 'belum ada data periode sebelumnya',
+      statOrders: 'Pesanan',
+      statOrdersSub: '{0} selesai',
+      chartVelocityTitle: 'Inventory velocity',
+      chartVelocitySubtitle: 'Parfum published per family',
+      chartTopCategories: 'Top categories',
+      chartTopCategoriesSub: 'Berdasarkan jumlah parfum published',
+      chartViewAll: 'Lihat semua',
+      stocksTitle: 'Inventory stocks',
+      stocksSubtitle: 'Di semua status katalog',
+      stocksAll: 'Semua ({0})',
+      stocksPublished: 'Published ({0})',
+      stocksDraft: 'Draft ({0})',
+      stocksReview: 'Review ({0})',
+      paginationRowsPerPage: 'Baris per halaman',
+      paginationOf: '{0}–{1} dari {2}',
+      paginationPrev: 'Sebelumnya',
+      paginationNext: 'Berikutnya',
+      catalogPhotoVerified: 'Foto terverifikasi',
+      catalogPhotoMissing: 'Foto belum ada',
+      productsTabAll: 'Semua ({0})',
+      productsTab5: '5 ml ({0})',
+      productsTab10: '10 ml ({0})',
+      ordersTabAll: 'Semua ({0})',
+      ordersTabBaru: 'Baru ({0})',
+      ordersTabDibayar: 'Dibayar ({0})',
+      ordersTabDikirim: 'Dikirim ({0})',
+      ordersTabSelesai: 'Selesai ({0})',
+      ordersTabBatal: 'Batal ({0})',
+      settingsTitle: 'Pengaturan',
+      settingsSubtitle: 'Kelola pengaturan toko dan preferensi.',
+      settingsGeneralTab: 'General',
+      settingsStoreName: 'Nama toko',
+      settingsContactEmail: 'Email kontak',
+      settingsTimezone: 'Zona waktu',
+      settingsCurrency: 'Mata uang',
+      settingsLanguage: 'Bahasa',
+      settingsReadOnlyNote: 'Nilai di bawah ini dibaca dari konfigurasi aplikasi dan akun admin yang sedang masuk. Pengaturan belum bisa disimpan dari panel — perubahan memerlukan deploy baru.',
+      formSectionGeneral: 'General',
+      formSectionMedia: 'Media',
+      formSectionVariants: 'Variants',
+      formSectionStatus: 'Status',
+      formSectionOrganization: 'Organization',
+      formVariantDefault: 'Default',
+      formBackToCatalog: 'Kembali ke katalog',
+      filterEmpty: 'Tidak ada baris dengan filter ini.',
       statClicks: 'Total Klik Afiliasi (Counted)',
       statReviews: 'Ulasan Komunitas',
       statPendingReviews: '{0} Menunggu Moderasi',
@@ -4361,6 +4534,92 @@ export const translations: Record<Locale, Translations> = {
       productsThSize: 'Size',
       productsThStatus: 'Status',
       productsThPreview: 'Preview status (dummy)',
+      // Admin Surge full (work/admin-surge-full).
+      navSettings: 'Settings',
+      navSystem: 'System',
+      storeSwitcherCurrent: 'Current store',
+      sidebarSearch: 'Search menu…',
+      sidebarSearchNoResult: 'No menu matches.',
+      collapseSidebar: 'Collapse sidebar',
+      expandSidebar: 'Expand sidebar',
+      headerStore: 'Store',
+      headerAttention: 'Attention',
+      headerAllGood: 'All good',
+      headerSearchButton: 'Search…',
+      headerNotifications: 'Notifications',
+      notificationsEmpty: 'No notifications yet.',
+      paletteTitle: 'Search the admin panel',
+      palettePlaceholder: 'Search pages or perfumes…',
+      palettePages: 'Pages',
+      palettePerfumes: 'Perfumes',
+      paletteHint: '↑↓ to navigate, Enter to select, Esc to close',
+      paletteEmpty: 'No results for “{0}”.',
+      catalogSubAll: 'All perfumes',
+      catalogSubPublished: 'Published',
+      catalogSubDraft: 'Draft',
+      productsSubAll: 'All decants',
+      productsSub5: '5 ml decants',
+      productsSub10: '10 ml decants',
+      promoCardTitle: 'Senstoria — Memory first',
+      promoCardBody: 'See the public catalog the way customers see it.',
+      promoCardButton: 'Open store',
+      dashWelcome: 'Welcome to Senstoria',
+      dashWelcomeSub: 'Store and catalog summary — every number comes from data actually recorded.',
+      dashRangeLabel: 'Date range',
+      dashRange7: 'Last 7 days',
+      dashRange30: 'Last 30 days',
+      dashRange90: 'Last 90 days',
+      dashRangeAll: 'All time',
+      dashExport: 'Export',
+      dashNewProduct: 'New product',
+      dashVsPrevious: 'Vs previous period: {0}',
+      dashTrendNew: 'new',
+      dashTrendNoData: 'no previous-period data yet',
+      statOrders: 'Orders',
+      statOrdersSub: '{0} completed',
+      chartVelocityTitle: 'Inventory velocity',
+      chartVelocitySubtitle: 'Published perfumes per family',
+      chartTopCategories: 'Top categories',
+      chartTopCategoriesSub: 'By published perfume count',
+      chartViewAll: 'View all',
+      stocksTitle: 'Inventory stocks',
+      stocksSubtitle: 'Across all catalog statuses',
+      stocksAll: 'All ({0})',
+      stocksPublished: 'Published ({0})',
+      stocksDraft: 'Draft ({0})',
+      stocksReview: 'Review ({0})',
+      paginationRowsPerPage: 'Rows per page',
+      paginationOf: '{0}–{1} of {2}',
+      paginationPrev: 'Previous',
+      paginationNext: 'Next',
+      catalogPhotoVerified: 'Photo verified',
+      catalogPhotoMissing: 'No photo yet',
+      productsTabAll: 'All ({0})',
+      productsTab5: '5 ml ({0})',
+      productsTab10: '10 ml ({0})',
+      ordersTabAll: 'All ({0})',
+      ordersTabBaru: 'New ({0})',
+      ordersTabDibayar: 'Paid ({0})',
+      ordersTabDikirim: 'Shipped ({0})',
+      ordersTabSelesai: 'Completed ({0})',
+      ordersTabBatal: 'Cancelled ({0})',
+      settingsTitle: 'Settings',
+      settingsSubtitle: 'Manage your store settings and preferences.',
+      settingsGeneralTab: 'General',
+      settingsStoreName: 'Store name',
+      settingsContactEmail: 'Contact email',
+      settingsTimezone: 'Timezone',
+      settingsCurrency: 'Currency',
+      settingsLanguage: 'Language',
+      settingsReadOnlyNote: 'Values below are read from the app configuration and the signed-in admin account. Settings cannot be saved from the panel yet — changes require a new deploy.',
+      formSectionGeneral: 'General',
+      formSectionMedia: 'Media',
+      formSectionVariants: 'Variants',
+      formSectionStatus: 'Status',
+      formSectionOrganization: 'Organization',
+      formVariantDefault: 'Default',
+      formBackToCatalog: 'Back to catalog',
+      filterEmpty: 'No rows match this filter.',
       statClicks: 'Total Affiliate Clicks (Counted)',
       statReviews: 'Community Reviews',
       statPendingReviews: '{0} Pending Moderation',
