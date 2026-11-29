@@ -207,8 +207,12 @@ describe('Fase N6 — Profil / Settings / Bahasa (P1, P10, P12, P13)', () => {
     // halaman penolakan yang sudah ada — TIDAK ada redirect ke 'auth'
     // saat view berubah (tidak ada pola redirect seperti itu di App:
     // layar terproteksi lain memakai onSignIn di dalam view-nya).
-    assert.ok(appSrc.includes("view === 'admin' && user?.isAdmin"), 'panel admin hanya untuk user?.isAdmin');
-    assert.ok(appSrc.includes("view === 'admin' && !user?.isAdmin"), 'penolakan admin untuk non-admin dan belum login');
+    // Perbaikan 29 Nov 2026 (Bug 1 flash-of-rejection): selama auth
+    // masih loading (isLoading), JANGAN tampilkan penolakan — tampilkan
+    // loading netral; penolakan hanya setelah auth selesai dipastikan.
+    assert.ok(appSrc.includes("view === 'admin' && isLoading"), 'selama auth loading, /admin menampilkan loading netral — bukan penolakan');
+    assert.ok(appSrc.includes("view === 'admin' && !isLoading && user?.isAdmin"), 'panel admin hanya untuk user?.isAdmin (setelah auth selesai)');
+    assert.ok(appSrc.includes("view === 'admin' && !isLoading && !user?.isAdmin"), 'penolakan admin untuk non-admin dan belum login (setelah auth selesai)');
     // Link saja (senstoria.app/admin): tidak ada tombol Admin Panel —
     // tidak ada setView('admin') di mana pun di App.
     assert.ok(!appSrc.includes("setView('admin')"), 'tidak boleh ada tombol/navigasi setView(admin) — /admin hanya lewat link');
