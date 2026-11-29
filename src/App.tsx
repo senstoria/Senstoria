@@ -353,7 +353,7 @@ const DEMO_WISHLIST_IDS = ['prf_013', 'prf_014'];
 const DEMO_COMPARE_IDS = ['prf_013', 'prf_014'];
 
 export default function App() {
-  const { user, isDemoMode, backendConfigured, login, signup, signInWithProvider, logout, resetPassword, updateDisplayName, updateUsername, checkUsername, demoUsername, markOnboardingSeen, resendVerification, enableDemoMode, disableDemoMode } = useAuth();
+  const { user, isLoading, isDemoMode, backendConfigured, login, signup, signInWithProvider, logout, resetPassword, updateDisplayName, updateUsername, checkUsername, demoUsername, markOnboardingSeen, resendVerification, enableDemoMode, disableDemoMode } = useAuth();
   
   // Sprint 7: locale persists across reloads (was React state only, so a
   // reload always reverted EN→ID). Stored value is validated on read; a
@@ -4250,7 +4250,12 @@ export default function App() {
           )}
 
           {/* ══════════════ 7. ADMIN DASHBOARD VIEW (ADM-01 to ADM-10) ══════════════ */}
-          {view === 'admin' && user?.isAdmin && (
+          {view === 'admin' && isLoading && (
+            <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
+              {translations[locale].common.loading}
+            </div>
+          )}
+          {view === 'admin' && !isLoading && user?.isAdmin && (
             <React.Suspense fallback={
               <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
                 {translations[locale].common.loading}
@@ -4287,7 +4292,7 @@ export default function App() {
             </React.Suspense>
           )}
 
-          {view === 'admin' && !user?.isAdmin && (
+          {view === 'admin' && !isLoading && !user?.isAdmin && (
             <div className="border border-hairline bg-surface p-8 space-y-3" role="alert">
               <p className="font-display text-[22px] text-ink">
                 {translations[locale].app.halamanIniHanyaUntukAdmin}

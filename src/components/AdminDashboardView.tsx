@@ -586,6 +586,14 @@ export function AdminDashboardView({
     setIsAddPerfumeOpen(true);
   };
 
+  const FORM_ERROR_FIELD_LABELS: Record<'name' | 'brand' | 'concentration' | 'market_tier' | 'source_official_url', string> = {
+    name: translations[locale].admin.formName.replace(/:$/, ''),
+    brand: translations[locale].admin.formBrand.replace(/:$/, ''),
+    concentration: translations[locale].admin.formConcentration.replace(/:$/, ''),
+    market_tier: translations[locale].admin.formTierLabel,
+    source_official_url: translations[locale].admin.formSourceUrlLabel,
+  };
+
   const handleSavePerfumeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingPerfume) return;
@@ -649,9 +657,21 @@ export function AdminDashboardView({
     } as PerfumeDoc;
 
     const reasons = validatePerfumeForSave(doc);
-    if (reasons.length > 0) {
-      const errors: Record<string, string> = {};
-      for (const r of reasons) errors[r.field] = r.message;
+    const errors: Record<string, string> = {};
+    const FORM_ERROR_MESSAGE_KEYS: Record<string, string> = {
+      name: 'formErrorNameRequired',
+      brand: 'formErrorBrandRequired',
+      concentration: 'formErrorConcentrationRequired',
+      market_tier: 'formErrorMarketTierRequired',
+    };
+    for (const r of reasons) {
+      const key = FORM_ERROR_MESSAGE_KEYS[r.field];
+      if (key) errors[r.field] = (admin as Record<string, string>)[key];
+    }
+    if (!doc.source_official_url || !doc.source_official_url.trim()) {
+      errors.source_official_url = admin.formErrorSourceUrlRequired;
+    }
+    if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
       return;
     }
@@ -2539,19 +2559,31 @@ export function AdminDashboardView({
                 {admin.formBackToCatalog}
               </button>
             </div>
-            <form onSubmit={handleSavePerfumeSubmit} className="grid gap-4 lg:grid-cols-[1fr_300px]">
+            <form onSubmit={handleSavePerfumeSubmit} noValidate className="grid gap-4 lg:grid-cols-[1fr_300px]">
+              {Object.keys(formErrors).length > 0 && (
+                <div className="rounded-xl border border-error bg-white p-3 text-xs leading-relaxed text-error lg:col-span-2" role="alert">
+                  <p className="font-semibold">{admin.formErrorSummary}</p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {(['name', 'brand', 'concentration', 'market_tier', 'source_official_url'] as const)
+                      .filter((f) => formErrors[f])
+                      .map((f) => (
+                        <li key={f}>{FORM_ERROR_FIELD_LABELS[f]}</li>
+                      ))}
+                  </ul>
+                </div>
+              )}
               <div className="space-y-4">
                 <section className="space-y-3 rounded-xl border border-gray-200 p-4">
                   <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionGeneral}</h5>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label htmlFor="admin-perfume-name" className="block font-semibold">{translations[locale].admin.formName} *</label>
-                      <input type="text" required value={formName} id="admin-perfume-name" name="perfume-name" autoComplete="off" spellCheck={false} onChange={e => setFormName(e.target.value)} placeholder={translations[locale].admin.formNameExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
+                      <input type="text" required value={formName} id="admin-perfume-name" name="perfume-name" autoComplete="off" spellCheck={false} onChange={e => { setFormName(e.target.value); if (formErrors.name) setFormErrors(prev => { const next = { ...prev }; delete next.name; return next; }); }} placeholder={translations[locale].admin.formNameExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
                       {formErrors.name && <p className="text-[11px] text-error">{formErrors.name}</p>}
                     </div>
                     <div className="space-y-1">
                       <label htmlFor="admin-perfume-brand" className="block font-semibold">{translations[locale].admin.formBrand} *</label>
-                      <input type="text" required value={formBrand} id="admin-perfume-brand" name="perfume-brand" autoComplete="off" spellCheck={false} onChange={e => setFormBrand(e.target.value)} placeholder={translations[locale].admin.formBrandExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
+                      <input type="text" required value={formBrand} id="admin-perfume-brand" name="perfume-brand" autoComplete="off" spellCheck={false} onChange={e => { setFormBrand(e.target.value); if (formErrors.brand) setFormErrors(prev => { const next = { ...prev }; delete next.brand; return next; }); }} placeholder={translations[locale].admin.formBrandExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
                       {formErrors.brand && <p className="text-[11px] text-error">{formErrors.brand}</p>}
                     </div>
                   </div>
@@ -2740,7 +2772,7 @@ export function AdminDashboardView({
                   <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionOrganization}</h5>
                   <div className="space-y-1">
                     <label htmlFor="admin-perfume-concentration" className="block font-semibold">{translations[locale].admin.formConcentration} *</label>
-                    <select value={formConcentration} id="admin-perfume-concentration" name="perfume-concentration" onChange={e => setFormConcentration(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                    <select value={formConcentration} id="admin-perfume-concentration" name="perfume-concentration" onChange={e => { setFormConcentration(e.target.value); if (formErrors.concentration) setFormErrors(prev => { const next = { ...prev }; delete next.concentration; return next; }); }} className="w-full rounded-lg border border-gray-200 bg-white p-2">
                       <option value="">— pilih —</option>
                       {['EDC', 'EDT', 'EDP', 'Parfum', 'Extrait'].map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
@@ -2755,7 +2787,7 @@ export function AdminDashboardView({
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="admin-perfume-tier" className="block font-semibold">Market tier *</label>
-                    <select value={formMarketTier} id="admin-perfume-tier" name="perfume-tier" onChange={e => setFormMarketTier(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
+                    <select value={formMarketTier} id="admin-perfume-tier" name="perfume-tier" onChange={e => { setFormMarketTier(e.target.value); if (formErrors.market_tier) setFormErrors(prev => { const next = { ...prev }; delete next.market_tier; return next; }); }} className="w-full rounded-lg border border-gray-200 bg-white p-2">
                       <option value="">— pilih —</option>
                       {['mass', 'designer', 'niche', 'indie'].map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
@@ -2805,7 +2837,8 @@ export function AdminDashboardView({
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="admin-perfume-source-url" className="block font-semibold">URL sumber resmi * (wajib sebelum Publish)</label>
-                    <input type="url" value={formSourceUrl} id="admin-perfume-source-url" name="perfume-source-url" autoComplete="off" spellCheck={false} onChange={e => setFormSourceUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/produk" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    <input type="url" value={formSourceUrl} id="admin-perfume-source-url" name="perfume-source-url" autoComplete="off" spellCheck={false} onChange={e => { setFormSourceUrl(e.target.value); if (formErrors.source_official_url) setFormErrors(prev => { const next = { ...prev }; delete next.source_official_url; return next; }); }} placeholder="https://situs-resmi-brand.com/produk" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    {formErrors.source_official_url && <p className="text-[11px] text-error">{formErrors.source_official_url}</p>}
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="admin-perfume-source-date" className="block font-semibold">Tanggal cek sumber</label>
