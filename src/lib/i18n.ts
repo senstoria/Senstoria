@@ -552,6 +552,78 @@ export interface Translations {
     settingsCurrency: string;
     settingsLanguage: string;
     settingsReadOnlyNote: string;
+    // Admin Surge sections (Inventory/Customers/Categories/Promotions/Analytics, Settings sub-pages).
+    navInventory: string;
+    navInventoryLedger: string;
+    navInventoryReorder: string;
+    navInventoryPurchase: string;
+    navCustomers: string;
+    navCustomersAll: string;
+    navCustomersGroups: string;
+    navCategories: string;
+    navPromotions: string;
+    navAnalytics: string;
+    inventoryTitle: string;
+    inventorySubtitle: string;
+    inventoryLedgerTitle: string;
+    inventoryLedgerBody: string;
+    inventoryReorderTitle: string;
+    inventoryReorderBody: string;
+    inventoryPurchaseTitle: string;
+    inventoryPurchaseBody: string;
+    customersTitle: string;
+    customersSubtitle: string;
+    customersTabAll: string;
+    customersTabGroups: string;
+    customersThEmail: string;
+    customersThName: string;
+    customersThJoined: string;
+    customersEmpty: string;
+    customersGroupsTitle: string;
+    customersGroupsBody: string;
+    categoriesTitle: string;
+    categoriesSubtitle: string;
+    categoriesThCategory: string;
+    categoriesThCount: string;
+    categoriesThShare: string;
+    categoriesEmpty: string;
+    categoriesViewCatalog: string;
+    promotionsTitle: string;
+    promotionsSubtitle: string;
+    promotionsThCode: string;
+    promotionsThDiscount: string;
+    promotionsThMin: string;
+    promotionsThStatus: string;
+    promotionsEmpty: string;
+    promotionsActive: string;
+    promotionsInactive: string;
+    promotionsNoMin: string;
+    settingsTeamTab: string;
+    settingsPaymentsTab: string;
+    settingsNotificationsTab: string;
+    settingsBillingTab: string;
+    settingsLocationsTab: string;
+    settingsSuppliersTab: string;
+    settingsTeamTitle: string;
+    settingsTeamBody: string;
+    settingsTeamAdmin: string;
+    settingsTeamRole: string;
+    settingsTeamNote: string;
+    settingsPaymentsTitle: string;
+    settingsPaymentsBody: string;
+    settingsPaymentsNote: string;
+    settingsNotificationsTitle: string;
+    settingsNotificationsBody: string;
+    settingsBillingTitle: string;
+    settingsBillingBody: string;
+    settingsLocationsTitle: string;
+    settingsLocationsBody: string;
+    settingsSuppliersTitle: string;
+    settingsSuppliersBody: string;
+    customersLoading: string;
+    customersLoadError: string;
+    promotionsLoading: string;
+    promotionsLoadError: string;
     formSectionGeneral: string;
     formSectionMedia: string;
     formSectionVariants: string;
@@ -2375,6 +2447,78 @@ export const translations: Record<Locale, Translations> = {
       settingsCurrency: 'Mata uang',
       settingsLanguage: 'Bahasa',
       settingsReadOnlyNote: 'Nilai di bawah ini dibaca dari konfigurasi aplikasi dan akun admin yang sedang masuk. Pengaturan belum bisa disimpan dari panel — perubahan memerlukan deploy baru.',
+      // Admin Surge sections.
+      navInventory: 'Inventory',
+      navInventoryLedger: 'Stock ledger',
+      navInventoryReorder: 'Reorder queue',
+      navInventoryPurchase: 'Purchase orders',
+      navCustomers: 'Customers',
+      navCustomersAll: 'All customers',
+      navCustomersGroups: 'Groups',
+      navCategories: 'Categories',
+      navPromotions: 'Promotions',
+      navAnalytics: 'Analytics',
+      inventoryTitle: 'Inventory',
+      inventorySubtitle: 'Stok, pemesanan ulang, dan pembelian — Senstoria tidak menyimpan stok botol; decant Stage 1 hanya Waitlist / Coming Soon.',
+      inventoryLedgerTitle: 'Stock ledger',
+      inventoryLedgerBody: 'Belum ada catatan stok. Senstoria tidak menyimpan stok botol — katalog adalah daftar produk link afiliasi, dan decant masih berstatus Waitlist / Coming Soon.',
+      inventoryReorderTitle: 'Reorder queue',
+      inventoryReorderBody: 'Belum ada antrean pemesanan ulang. Tidak ada stok yang dipantau, jadi tidak ada ambang pemesanan ulang.',
+      inventoryPurchaseTitle: 'Purchase orders',
+      inventoryPurchaseBody: 'Belum ada purchase order. Pembelian stok tidak dilakukan di Stage 1.',
+      customersTitle: 'Customers',
+      customersSubtitle: 'Pengguna terdaftar Senstoria.',
+      customersTabAll: 'Semua ({0})',
+      customersTabGroups: 'Grup ({0})',
+      customersThEmail: 'Email',
+      customersThName: 'Nama',
+      customersThJoined: 'Terdaftar',
+      customersEmpty: 'Belum ada pengguna terdaftar yang tercatat — atau daftar belum bisa dimuat (Firestore rules belum dipublish).',
+      customersGroupsTitle: 'Groups',
+      customersGroupsBody: 'Belum ada grup pelanggan. Grup belum dibuat.',
+      categoriesTitle: 'Categories',
+      categoriesSubtitle: 'Family parfum dari katalog — dihitung dari data nyata.',
+      categoriesThCategory: 'Kategori',
+      categoriesThCount: 'Parfum published',
+      categoriesThShare: 'Porsi',
+      categoriesEmpty: 'Belum ada family pada parfum published.',
+      categoriesViewCatalog: 'Lihat di Katalog',
+      promotionsTitle: 'Promotions',
+      promotionsSubtitle: 'Kode promo yang berlaku di checkout.',
+      promotionsThCode: 'Kode',
+      promotionsThDiscount: 'Diskon',
+      promotionsThMin: 'Min. belanja',
+      promotionsThStatus: 'Status',
+      promotionsEmpty: 'Tidak ada kode promo aktif. Kode promo divalidasi saat checkout; daftar kode hanya bisa dibaca setelah aturan akses admin diaktifkan.',
+      promotionsActive: 'Aktif',
+      promotionsInactive: 'Nonaktif',
+      promotionsNoMin: 'Tanpa minimum',
+      settingsTeamTab: 'Team',
+      settingsPaymentsTab: 'Payments',
+      settingsNotificationsTab: 'Notifications',
+      settingsBillingTab: 'Billing',
+      settingsLocationsTab: 'Locations',
+      settingsSuppliersTab: 'Suppliers',
+      settingsTeamTitle: 'Team',
+      settingsTeamBody: 'Akun admin yang bisa masuk ke panel ini.',
+      settingsTeamAdmin: 'Admin',
+      settingsTeamRole: 'Super Admin',
+      settingsTeamNote: 'Manajemen tim (undang/hapus admin) belum disiapkan — penambahan admin dilakukan lewat Firebase Console oleh founder.',
+      settingsPaymentsTitle: 'Payments',
+      settingsPaymentsBody: 'Pembayaran pesanan memakai Midtrans — saat ini dimatikan.',
+      settingsPaymentsNote: 'Founder menunda Midtrans (tanpa kunci, tanpa setup). Pesanan berbayar belum bisa dibuat; bag/cart hanya untuk decant Waitlist.',
+      settingsNotificationsTitle: 'Notifications',
+      settingsNotificationsBody: 'Belum ada preferensi notifikasi yang dikonfigurasi. Bel notifikasi di header menampilkan state kosong sampai ada notifikasi.',
+      settingsBillingTitle: 'Billing',
+      settingsBillingBody: 'Belum ada data penagihan. Senstoria tidak menagih langganan apa pun di Stage 1.',
+      settingsLocationsTitle: 'Locations',
+      settingsLocationsBody: 'Senstoria hanya beroperasi online. Zona waktu Asia/Jakarta, mata uang IDR.',
+      settingsSuppliersTitle: 'Suppliers',
+      settingsSuppliersBody: 'Belum ada supplier yang tercatat.',
+      customersLoading: 'Memuat pelanggan…',
+      customersLoadError: 'Pelanggan gagal dimuat. Coba lagi.',
+      promotionsLoading: 'Memuat promo…',
+      promotionsLoadError: 'Promo gagal dimuat. Coba lagi.',
       formSectionGeneral: 'General',
       formSectionMedia: 'Media',
       formSectionVariants: 'Variants',
@@ -4603,6 +4747,78 @@ export const translations: Record<Locale, Translations> = {
       settingsCurrency: 'Currency',
       settingsLanguage: 'Language',
       settingsReadOnlyNote: 'Values below are read from the app configuration and the signed-in admin account. Settings cannot be saved from the panel yet — changes require a new deploy.',
+      // Admin Surge sections.
+      navInventory: 'Inventory',
+      navInventoryLedger: 'Stock ledger',
+      navInventoryReorder: 'Reorder queue',
+      navInventoryPurchase: 'Purchase orders',
+      navCustomers: 'Customers',
+      navCustomersAll: 'All customers',
+      navCustomersGroups: 'Groups',
+      navCategories: 'Categories',
+      navPromotions: 'Promotions',
+      navAnalytics: 'Analytics',
+      inventoryTitle: 'Inventory',
+      inventorySubtitle: 'Stock, reorders, and purchasing — Senstoria holds no bottle stock; Stage 1 decants are Waitlist / Coming Soon only.',
+      inventoryLedgerTitle: 'Stock ledger',
+      inventoryLedgerBody: 'No stock records yet. Senstoria holds no bottle stock — the catalog is an affiliate-link product list, and decants are still Waitlist / Coming Soon.',
+      inventoryReorderTitle: 'Reorder queue',
+      inventoryReorderBody: 'No reorder queue yet. No stock is tracked, so there is no reorder threshold.',
+      inventoryPurchaseTitle: 'Purchase orders',
+      inventoryPurchaseBody: 'No purchase orders yet. Stock purchasing does not happen in Stage 1.',
+      customersTitle: 'Customers',
+      customersSubtitle: 'Registered Senstoria users.',
+      customersTabAll: 'All ({0})',
+      customersTabGroups: 'Groups ({0})',
+      customersThEmail: 'Email',
+      customersThName: 'Name',
+      customersThJoined: 'Joined',
+      customersEmpty: 'No registered users recorded yet — or the list could not be loaded (Firestore rules not published yet).',
+      customersGroupsTitle: 'Groups',
+      customersGroupsBody: 'No customer groups yet. No groups have been created.',
+      categoriesTitle: 'Categories',
+      categoriesSubtitle: 'Perfume families from the catalog — counted from real data.',
+      categoriesThCategory: 'Category',
+      categoriesThCount: 'Published perfumes',
+      categoriesThShare: 'Share',
+      categoriesEmpty: 'No family on published perfumes yet.',
+      categoriesViewCatalog: 'View in Catalog',
+      promotionsTitle: 'Promotions',
+      promotionsSubtitle: 'Promo codes valid at checkout.',
+      promotionsThCode: 'Code',
+      promotionsThDiscount: 'Discount',
+      promotionsThMin: 'Min. spend',
+      promotionsThStatus: 'Status',
+      promotionsEmpty: 'No active promo codes. Promo codes are validated at checkout; the code list can only be read once admin access rules are enabled.',
+      promotionsActive: 'Active',
+      promotionsInactive: 'Inactive',
+      promotionsNoMin: 'No minimum',
+      settingsTeamTab: 'Team',
+      settingsPaymentsTab: 'Payments',
+      settingsNotificationsTab: 'Notifications',
+      settingsBillingTab: 'Billing',
+      settingsLocationsTab: 'Locations',
+      settingsSuppliersTab: 'Suppliers',
+      settingsTeamTitle: 'Team',
+      settingsTeamBody: 'Admin accounts that can sign in to this panel.',
+      settingsTeamAdmin: 'Admin',
+      settingsTeamRole: 'Super Admin',
+      settingsTeamNote: 'Team management (invite/remove admins) is not set up yet — admins are added via Firebase Console by the founder.',
+      settingsPaymentsTitle: 'Payments',
+      settingsPaymentsBody: 'Order payments use Midtrans — currently disabled.',
+      settingsPaymentsNote: 'The founder postponed Midtrans (no keys, no setup). Paid orders cannot be created yet; the bag/cart is for Waitlist decants only.',
+      settingsNotificationsTitle: 'Notifications',
+      settingsNotificationsBody: 'No notification preferences configured yet. The header bell shows an empty state until there are notifications.',
+      settingsBillingTitle: 'Billing',
+      settingsBillingBody: 'No billing data yet. Senstoria bills no subscriptions in Stage 1.',
+      settingsLocationsTitle: 'Locations',
+      settingsLocationsBody: 'Senstoria operates online only. Timezone Asia/Jakarta, currency IDR.',
+      settingsSuppliersTitle: 'Suppliers',
+      settingsSuppliersBody: 'No suppliers recorded yet.',
+      customersLoading: 'Loading customers…',
+      customersLoadError: 'Customers could not be loaded. Try again.',
+      promotionsLoading: 'Loading promotions…',
+      promotionsLoadError: 'Promotions could not be loaded. Try again.',
       formSectionGeneral: 'General',
       formSectionMedia: 'Media',
       formSectionVariants: 'Variants',

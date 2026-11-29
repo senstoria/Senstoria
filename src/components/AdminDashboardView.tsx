@@ -30,14 +30,18 @@ import {
   ChevronsRight,
   Settings,
   Store,
+  Boxes,
+  Tags,
+  Percent,
+  ChartLine,
 } from 'lucide-react';
 import { type PerfumeDoc, type CatalogSource, validatePerfumeForSave, PublishValidationError } from '../lib/catalog.ts';
 import { PUBLISHED_PERFUMES, type CanonicalOccasionTag } from '../data/seedPerfumes.ts';
 import { DUMMY_DECANTS } from '../data/dummyDecants.ts';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
 import { ReviewState, WaitlistState } from '../lib/derivedCalculations.ts';
-import { fetchAllWaitlistEntriesForAdmin, fetchAllSalesOrdersForAdmin, updateSalesOrderStatus, updateSalesOrderTracking, fetchAllSharedStoriesForAdmin, revokeSharedStory } from '../lib/firebase.ts';
-import { nextAdminStatuses, type SalesOrder, type SalesOrderStatus } from '../lib/salesN12.ts';
+import { fetchAllWaitlistEntriesForAdmin, fetchAllSalesOrdersForAdmin, updateSalesOrderStatus, updateSalesOrderTracking, fetchAllSharedStoriesForAdmin, revokeSharedStory, fetchAllUsersForAdmin, fetchAllPromoCodesForAdmin, type AdminUserRow } from '../lib/firebase.ts';
+import { nextAdminStatuses, type SalesOrder, type SalesOrderStatus, type PromoCode } from '../lib/salesN12.ts';
 import type { SharedStoryDoc } from '../lib/storySharingN13.ts';
 import { Locale, formatCurrency, formatScoreOutOfFive, translations, fmt } from '../lib/i18n.ts';
 
@@ -67,7 +71,7 @@ interface AdminDashboardViewProps {
   onSelectPerfume?: (perfumeId: string) => void;
 }
 
-type AdminTab = 'analytics' | 'catalog' | 'products' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags' | 'settings';
+type AdminTab = 'analytics' | 'catalog' | 'products' | 'inventory' | 'customers' | 'categories' | 'promotions' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags' | 'settings';
 
 export function AdminDashboardView({
   perfumes,
@@ -120,6 +124,10 @@ export function AdminDashboardView({
   const [ordersRowsPerPage, setOrdersRowsPerPage] = useState(10);
   const [stocksFilter, setStocksFilter] = useState<'all' | 'draft' | 'review' | 'published'>('all');
   const [stocksPage, setStocksPage] = useState(1);
+  const [inventorySection, setInventorySection] = useState<'ledger' | 'reorder' | 'purchase'>('ledger');
+  const [customersSection, setCustomersSection] = useState<'all' | 'groups'>('all');
+  const [settingsSection, setSettingsSection] = useState<'general' | 'team' | 'payments' | 'notifications' | 'billing' | 'locations' | 'suppliers'>('general');
+  const [customersPage, setCustomersPage] = useState(1);
 
   useEffect(() => {
     try { localStorage.setItem('senstoria_admin_sidebar_collapsed', sidebarCollapsed ? '1' : '0'); } catch { /* abaikan */ }
@@ -331,6 +339,7 @@ export function AdminDashboardView({
   useEffect(() => { setProductsPage(1); }, [productsSizeFilter]);
   useEffect(() => { setOrdersPage(1); }, [ordersStatusFilter]);
   useEffect(() => { setStocksPage(1); }, [stocksFilter]);
+  useEffect(() => { setCustomersPage(1); }, [customersSection]);
 
   const funnelSteps: Array<{ label: string; count: number; pct: number }> = [];
 
@@ -363,6 +372,24 @@ export function AdminDashboardView({
     fetchAllSharedStoriesForAdmin()
       .then(stories => { setSharedStories(stories); setSharedLoaded(true); })
       .catch(() => { setSharedError(true); setSharedLoaded(true); });
+  }, []);
+
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [usersLoaded, setUsersLoaded] = useState(false);
+  const [usersError, setUsersError] = useState(false);
+  useEffect(() => {
+    fetchAllUsersForAdmin()
+      .then(entries => { setUsers(entries); setUsersLoaded(true); })
+      .catch(() => { setUsersError(true); setUsersLoaded(true); });
+  }, []);
+
+  const [promoCodes, setPromoCodes] = useState<PromoCode[]>([]);
+  const [promosLoaded, setPromosLoaded] = useState(false);
+  const [promosError, setPromosError] = useState(false);
+  useEffect(() => {
+    fetchAllPromoCodesForAdmin()
+      .then(entries => { setPromoCodes(entries); setPromosLoaded(true); })
+      .catch(() => { setPromosError(true); setPromosLoaded(true); });
   }, []);
 
   const handleRevokeSharedStory = async (story: SharedStoryDoc) => {
@@ -615,6 +642,10 @@ export function AdminDashboardView({
     { id: 'analytics', label: admin.navDashboard, icon: BarChart3 },
     { id: 'catalog', label: admin.navCatalog, icon: Package, count: perfumes.length },
     { id: 'products', label: admin.navProducts, icon: ShoppingBag },
+    { id: 'inventory', label: admin.navInventory, icon: Boxes },
+    { id: 'customers', label: admin.navCustomers, icon: Users, count: users.length },
+    { id: 'categories', label: admin.navCategories, icon: Tags },
+    { id: 'promotions', label: admin.navPromotions, icon: Percent, count: promoCodes.filter(p => p.active).length },
     { id: 'reviews', label: admin.navReviews, icon: MessageSquare, count: reviews.filter(r => r.status === 'pending_moderation').length },
     { id: 'waitlist', label: admin.navWaitlist, icon: Users, count: waitlistEntries.length },
     { id: 'orders', label: admin.navOrders, icon: ClipboardList, count: salesOrders.length },
@@ -641,6 +672,24 @@ export function AdminDashboardView({
       { id: '5', label: admin.productsSub5, active: activeTab === 'products' && productsSizeFilter === 5, onSelect: () => { setProductsSizeFilter(5); setActiveTab('products'); setMenuOpen(false); } },
       { id: '10', label: admin.productsSub10, active: activeTab === 'products' && productsSizeFilter === 10, onSelect: () => { setProductsSizeFilter(10); setActiveTab('products'); setMenuOpen(false); } },
     ],
+    inventory: [
+      { id: 'ledger', label: admin.navInventoryLedger, active: activeTab === 'inventory' && inventorySection === 'ledger', onSelect: () => { setInventorySection('ledger'); setActiveTab('inventory'); setMenuOpen(false); } },
+      { id: 'reorder', label: admin.navInventoryReorder, active: activeTab === 'inventory' && inventorySection === 'reorder', onSelect: () => { setInventorySection('reorder'); setActiveTab('inventory'); setMenuOpen(false); } },
+      { id: 'purchase', label: admin.navInventoryPurchase, active: activeTab === 'inventory' && inventorySection === 'purchase', onSelect: () => { setInventorySection('purchase'); setActiveTab('inventory'); setMenuOpen(false); } },
+    ],
+    customers: [
+      { id: 'all', label: admin.navCustomersAll, active: activeTab === 'customers' && customersSection === 'all', onSelect: () => { setCustomersSection('all'); setActiveTab('customers'); setMenuOpen(false); } },
+      { id: 'groups', label: admin.navCustomersGroups, active: activeTab === 'customers' && customersSection === 'groups', onSelect: () => { setCustomersSection('groups'); setActiveTab('customers'); setMenuOpen(false); } },
+    ],
+    settings: [
+      { id: 'general', label: admin.settingsGeneralTab, active: activeTab === 'settings' && settingsSection === 'general', onSelect: () => { setSettingsSection('general'); setActiveTab('settings'); setMenuOpen(false); } },
+      { id: 'team', label: admin.settingsTeamTab, active: activeTab === 'settings' && settingsSection === 'team', onSelect: () => { setSettingsSection('team'); setActiveTab('settings'); setMenuOpen(false); } },
+      { id: 'payments', label: admin.settingsPaymentsTab, active: activeTab === 'settings' && settingsSection === 'payments', onSelect: () => { setSettingsSection('payments'); setActiveTab('settings'); setMenuOpen(false); } },
+      { id: 'notifications', label: admin.settingsNotificationsTab, active: activeTab === 'settings' && settingsSection === 'notifications', onSelect: () => { setSettingsSection('notifications'); setActiveTab('settings'); setMenuOpen(false); } },
+      { id: 'billing', label: admin.settingsBillingTab, active: activeTab === 'settings' && settingsSection === 'billing', onSelect: () => { setSettingsSection('billing'); setActiveTab('settings'); setMenuOpen(false); } },
+      { id: 'locations', label: admin.settingsLocationsTab, active: activeTab === 'settings' && settingsSection === 'locations', onSelect: () => { setSettingsSection('locations'); setActiveTab('settings'); setMenuOpen(false); } },
+      { id: 'suppliers', label: admin.settingsSuppliersTab, active: activeTab === 'settings' && settingsSection === 'suppliers', onSelect: () => { setSettingsSection('suppliers'); setActiveTab('settings'); setMenuOpen(false); } },
+    ],
   };
   const sidebarQ = sidebarQuery.trim().toLowerCase();
   const matchesSidebarQuery = (text: string) => sidebarQ === '' || text.toLowerCase().includes(sidebarQ);
@@ -648,6 +697,10 @@ export function AdminDashboardView({
   const settingsNavItem = navItems.find(item => item.id === 'settings');
   const visibleNavItems = mainNavItems.filter(item =>
     matchesSidebarQuery(item.label) || (navChildren[item.id] ?? []).some(child => matchesSidebarQuery(child.label)));
+  const analyticsVisible = matchesSidebarQuery(admin.navAnalytics);
+  const settingsChildrenFiltered = (navChildren['settings'] ?? []).filter(child => matchesSidebarQuery(child.label));
+  const settingsVisible = Boolean(settingsNavItem && (matchesSidebarQuery(settingsNavItem.label) || settingsChildrenFiltered.length > 0));
+  const showSystem = sidebarQ === '' || analyticsVisible || settingsVisible;
 
   // Jumlah yang butuh perhatian (pill "Attention" di header).
   const attentionCount = reviews.filter(r => r.status === 'pending_moderation').length;
@@ -725,15 +778,21 @@ export function AdminDashboardView({
   const ordersTotalPages = Math.max(1, Math.ceil(ordersFiltered.length / ordersRowsPerPage));
   const ordersPageSafe = Math.min(ordersPage, ordersTotalPages);
   const ordersRows = ordersFiltered.slice((ordersPageSafe - 1) * ordersRowsPerPage, ordersPageSafe * ordersRowsPerPage);
+  const customersTotalPages = Math.max(1, Math.ceil(users.length / 10));
+  const customersPageSafe = Math.min(customersPage, customersTotalPages);
+  const customersRows = users.slice((customersPageSafe - 1) * 10, customersPageSafe * 10);
 
   // Palette pencarian global (⌘K): halaman admin + katalog (nyata).
   type PaletteItem = { kind: 'page' | 'perfume'; key: string; label: string; sub?: string; run: () => void };
-  const palettePages: PaletteItem[] = navItems.map(item => ({
-    kind: 'page',
-    key: `page-${item.id}`,
-    label: item.label,
-    run: () => { setActiveTab(item.id); setPaletteOpen(false); setMenuOpen(false); },
-  }));
+  const palettePages: PaletteItem[] = [
+    ...navItems.map((item): PaletteItem => ({
+      kind: 'page',
+      key: `page-${item.id}`,
+      label: item.label,
+      run: () => { setActiveTab(item.id); setPaletteOpen(false); setMenuOpen(false); },
+    })),
+    { kind: 'page', key: 'page-analytics-link', label: admin.navAnalytics, run: () => { setActiveTab('analytics'); setPaletteOpen(false); setMenuOpen(false); } },
+  ];
   const paletteQ = paletteQuery.trim().toLowerCase();
   const palettePageResults = paletteQ === '' ? palettePages : palettePages.filter(p => p.label.toLowerCase().includes(paletteQ));
   const palettePerfumeResults: PaletteItem[] = (paletteQ === '' ? perfumes.slice(0, 5) : perfumes.filter(p => `${p.brand} ${p.name} ${(p.primary_family || '')}`.toLowerCase().includes(paletteQ))).slice(0, 8).map(p => ({
@@ -872,27 +931,72 @@ export function AdminDashboardView({
             </div>
           );
         })}
-        {visibleNavItems.length === 0 && (
+        {visibleNavItems.length === 0 && !showSystem && (
           <p className="px-3 py-4 text-center text-xs text-muted">{admin.sidebarSearchNoResult}</p>
         )}
-        {settingsNavItem && sidebarQ === '' && (
+        {settingsNavItem && showSystem && (
           <>
             <div className="flex items-center gap-3 px-3 pb-1 pt-4">
               {!narrow && <span className="text-[10px] font-bold uppercase tracking-wider text-muted">{admin.navSystem}</span>}
               <span className="h-px flex-1 bg-gray-200" />
             </div>
-            <button
-              type="button"
-              onClick={() => { setActiveTab('settings'); setMenuOpen(false); }}
-              aria-current={activeTab === 'settings' ? 'page' : undefined}
-              title={narrow ? settingsNavItem.label : undefined}
-              className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${
-                activeTab === 'settings' ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'
-              } ${narrow ? 'justify-center px-0' : ''}`}
-            >
-              <Settings className="h-4 w-4 shrink-0" />
-              {!narrow && <span className="min-w-0 flex-1">{settingsNavItem.label}</span>}
-            </button>
+            {analyticsVisible && (
+              <button
+                type="button"
+                onClick={() => { setActiveTab('analytics'); setMenuOpen(false); }}
+                aria-current={activeTab === 'analytics' ? 'page' : undefined}
+                title={narrow ? admin.navAnalytics : undefined}
+                className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${
+                  activeTab === 'analytics' ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'
+                } ${narrow ? 'justify-center px-0' : ''}`}
+              >
+                <ChartLine className="h-4 w-4 shrink-0" />
+                {!narrow && <span className="min-w-0 flex-1">{admin.navAnalytics}</span>}
+              </button>
+            )}
+            {settingsVisible && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('settings');
+                    setMenuOpen(false);
+                    setOpenSubmenus(prev => ({ ...prev, settings: !prev.settings }));
+                  }}
+                  aria-current={activeTab === 'settings' ? 'page' : undefined}
+                  aria-expanded={sidebarQ !== '' || Boolean(openSubmenus['settings'])}
+                  title={narrow ? settingsNavItem.label : undefined}
+                  className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${
+                    activeTab === 'settings' ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'
+                  } ${narrow ? 'justify-center px-0' : ''}`}
+                >
+                  <Settings className="h-4 w-4 shrink-0" />
+                  {!narrow && (
+                    <>
+                      <span className="min-w-0 flex-1">{settingsNavItem.label}</span>
+                      <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-secondary transition-transform ${sidebarQ !== '' || openSubmenus['settings'] ? 'rotate-180' : ''}`} />
+                    </>
+                  )}
+                </button>
+                {!narrow && (sidebarQ !== '' || openSubmenus['settings']) && settingsChildrenFiltered.length > 0 && (
+                  <div className="ml-5 space-y-0.5 border-l border-gray-200 py-1 pl-3">
+                    {settingsChildrenFiltered.map(child => (
+                      <button
+                        key={child.id}
+                        type="button"
+                        onClick={child.onSelect}
+                        aria-current={child.active ? 'page' : undefined}
+                        className={`flex min-h-[36px] w-full items-center rounded-lg px-3 text-left text-xs transition ${
+                          child.active ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'
+                        }`}
+                      >
+                        {child.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
       </nav>
@@ -1969,23 +2073,85 @@ export function AdminDashboardView({
               <p className="text-xs text-muted">{admin.settingsSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="rounded-full border border-bar bg-bar px-3 py-1.5 font-bold text-paper">{admin.settingsGeneralTab}</span>
-            </div>
-            <p className="rounded-xl border border-gray-200 bg-gray-100 p-3 text-xs leading-relaxed text-secondary">{admin.settingsReadOnlyNote}</p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {[
-                { label: admin.settingsStoreName, value: 'Senstoria' },
-                { label: admin.settingsContactEmail, value: adminEmail || '—' },
-                { label: admin.settingsTimezone, value: 'Asia/Jakarta (WIB)' },
-                { label: admin.settingsCurrency, value: 'IDR — Indonesian Rupiah' },
-                { label: admin.settingsLanguage, value: locale === 'id' ? 'Bahasa Indonesia' : 'English' },
-              ].map(field => (
-                <div key={field.label} className="space-y-1">
-                  <label className="block text-xs font-semibold text-ink">{field.label}</label>
-                  <p className="rounded-lg border border-gray-200 bg-gray-100 p-2 text-sm text-secondary">{field.value}</p>
-                </div>
+              {([
+                { id: 'general', label: admin.settingsGeneralTab },
+                { id: 'team', label: admin.settingsTeamTab },
+                { id: 'payments', label: admin.settingsPaymentsTab },
+                { id: 'notifications', label: admin.settingsNotificationsTab },
+                { id: 'billing', label: admin.settingsBillingTab },
+                { id: 'locations', label: admin.settingsLocationsTab },
+                { id: 'suppliers', label: admin.settingsSuppliersTab },
+              ] as const).map(tab => (
+                <button key={tab.id} type="button" onClick={() => setSettingsSection(tab.id)} className={`rounded-full border px-3 py-1.5 transition ${settingsSection === tab.id ? 'border-bar bg-bar font-bold text-paper' : 'border-gray-200 bg-white hover:bg-gray-100'}`}>
+                  {tab.label}
+                </button>
               ))}
             </div>
+            {settingsSection === 'general' && (
+              <>
+                <p className="rounded-xl border border-gray-200 bg-gray-100 p-3 text-xs leading-relaxed text-secondary">{admin.settingsReadOnlyNote}</p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {[
+                    { label: admin.settingsStoreName, value: 'Senstoria' },
+                    { label: admin.settingsContactEmail, value: adminEmail || '—' },
+                    { label: admin.settingsTimezone, value: 'Asia/Jakarta (WIB)' },
+                    { label: admin.settingsCurrency, value: 'IDR — Indonesian Rupiah' },
+                    { label: admin.settingsLanguage, value: locale === 'id' ? 'Bahasa Indonesia' : 'English' },
+                  ].map(field => (
+                    <div key={field.label} className="space-y-1">
+                      <label className="block text-xs font-semibold text-ink">{field.label}</label>
+                      <p className="rounded-lg border border-gray-200 bg-gray-100 p-2 text-sm text-secondary">{field.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            {settingsSection === 'team' && (
+              <div className="space-y-3">
+                <h3 className="font-bold">{admin.settingsTeamTitle}</h3>
+                <p className="text-xs text-secondary">{admin.settingsTeamBody}</p>
+                <div className="flex items-center gap-3 rounded-xl border border-gray-200 p-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 font-bold text-ink">{adminEmail?.charAt(0).toUpperCase()}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-muted">{admin.settingsTeamAdmin}</div>
+                    <div className="truncate text-sm font-bold">{adminEmail || '—'}</div>
+                  </div>
+                  <span className="rounded-full border border-gray-200 bg-gray-100 px-3 py-1 text-xs font-semibold">{admin.settingsTeamRole}</span>
+                </div>
+                <p className="rounded-xl border border-gray-200 bg-gray-100 p-3 text-xs leading-relaxed text-secondary">{admin.settingsTeamNote}</p>
+              </div>
+            )}
+            {settingsSection === 'payments' && (
+              <div className="space-y-3">
+                <h3 className="font-bold">{admin.settingsPaymentsTitle}</h3>
+                <p className="text-xs text-secondary">{admin.settingsPaymentsBody}</p>
+                <p className="rounded-xl border border-gray-200 bg-gray-100 p-3 text-xs leading-relaxed text-secondary">{admin.settingsPaymentsNote}</p>
+              </div>
+            )}
+            {settingsSection === 'notifications' && (
+              <div className="space-y-3">
+                <h3 className="font-bold">{admin.settingsNotificationsTitle}</h3>
+                <p className="text-xs text-secondary">{admin.settingsNotificationsBody}</p>
+              </div>
+            )}
+            {settingsSection === 'billing' && (
+              <div className="space-y-3">
+                <h3 className="font-bold">{admin.settingsBillingTitle}</h3>
+                <p className="text-xs text-secondary">{admin.settingsBillingBody}</p>
+              </div>
+            )}
+            {settingsSection === 'locations' && (
+              <div className="space-y-3">
+                <h3 className="font-bold">{admin.settingsLocationsTitle}</h3>
+                <p className="text-xs text-secondary">{admin.settingsLocationsBody}</p>
+              </div>
+            )}
+            {settingsSection === 'suppliers' && (
+              <div className="space-y-3">
+                <h3 className="font-bold">{admin.settingsSuppliersTitle}</h3>
+                <p className="text-xs text-secondary">{admin.settingsSuppliersBody}</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -2030,6 +2196,179 @@ export function AdminDashboardView({
                   </span>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'inventory' && (
+          <div className="space-y-6">
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="border-b border-gray-200 pb-3">
+                <h2 className="font-sans text-xl font-bold">{admin.inventoryTitle}</h2>
+                <p className="text-xs text-muted">{admin.inventorySubtitle}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {([
+                  { id: 'ledger', label: admin.navInventoryLedger },
+                  { id: 'reorder', label: admin.navInventoryReorder },
+                  { id: 'purchase', label: admin.navInventoryPurchase },
+                ] as const).map(tab => (
+                  <button key={tab.id} type="button" onClick={() => setInventorySection(tab.id)} className={`rounded-full border px-3 py-1.5 transition ${inventorySection === tab.id ? 'border-bar bg-bar font-bold text-paper' : 'border-gray-200 bg-white hover:bg-gray-100'}`}>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <div className="rounded-xl border border-gray-200 bg-gray-100 p-4 text-xs leading-relaxed text-secondary">
+                {inventorySection === 'ledger' ? admin.inventoryLedgerBody : inventorySection === 'reorder' ? admin.inventoryReorderBody : admin.inventoryPurchaseBody}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'customers' && (
+          <div className="space-y-6">
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="border-b border-gray-200 pb-3">
+                <h2 className="font-sans text-xl font-bold">{admin.customersTitle}</h2>
+                <p className="text-xs text-muted">{admin.customersSubtitle}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {([
+                  { id: 'all', label: fmt(admin.customersTabAll, users.length) },
+                  { id: 'groups', label: fmt(admin.customersTabGroups, 0) },
+                ] as const).map(tab => (
+                  <button key={tab.id} type="button" onClick={() => setCustomersSection(tab.id)} className={`rounded-full border px-3 py-1.5 transition ${customersSection === tab.id ? 'border-bar bg-bar font-bold text-paper' : 'border-gray-200 bg-white hover:bg-gray-100'}`}>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              {customersSection === 'groups' ? (
+                <div className="space-y-3">
+                  <h3 className="font-bold">{admin.customersGroupsTitle}</h3>
+                  <div className="rounded-xl border border-gray-200 bg-gray-100 p-4 text-xs leading-relaxed text-secondary">{admin.customersGroupsBody}</div>
+                </div>
+              ) : !usersLoaded ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{admin.customersLoading}</div>
+              ) : usersError ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-error">{admin.customersLoadError}</div>
+              ) : users.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{admin.customersEmpty}</div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="overflow-x-auto rounded-xl border border-gray-200">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                        <tr>
+                          <th className="p-3">{admin.customersThEmail}</th>
+                          <th className="p-3">{admin.customersThName}</th>
+                          <th className="p-3">{admin.customersThJoined}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {customersRows.map(user => (
+                          <tr key={user.id} className="border-b border-gray-200">
+                            <td className="p-3 font-bold">{user.email}</td>
+                            <td className="p-3">{user.displayName || '—'}</td>
+                            <td className="p-3">{user.joinedAt ? user.joinedAt.slice(0, 10) : '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {renderPagination(customersPageSafe, customersTotalPages, users.length, 10, setCustomersPage)}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'categories' && (
+          <div className="space-y-6">
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="border-b border-gray-200 pb-3">
+                <h2 className="font-sans text-xl font-bold">{admin.categoriesTitle}</h2>
+                <p className="text-xs text-muted">{admin.categoriesSubtitle}</p>
+              </div>
+              {topFamilies.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{admin.categoriesEmpty}</div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                      <tr>
+                        <th className="p-3">{admin.categoriesThCategory}</th>
+                        <th className="p-3">{admin.categoriesThCount}</th>
+                        <th className="p-3">{admin.categoriesThShare}</th>
+                        <th className="p-3"><span className="sr-only">{admin.categoriesViewCatalog}</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topFamilies.map((f, index) => (
+                        <tr key={f.family} className="border-b border-gray-200">
+                          <td className="p-3">
+                            <span className="flex items-center gap-2">
+                              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: FAMILY_COLORS[index % FAMILY_COLORS.length] }} />
+                              {f.family}
+                            </span>
+                          </td>
+                          <td className="p-3">{f.count}</td>
+                          <td className="p-3">{`${((f.count / familyTotal) * 100).toFixed(1)}%`}</td>
+                          <td className="p-3">
+                            <button type="button" onClick={() => { setCatalogQuery(f.family); setCatalogStatusFilter('all'); setActiveTab('catalog'); setMenuOpen(false); }} className="rounded-lg border border-gray-200 px-3 py-1.5 font-semibold hover:bg-gray-100">
+                              {admin.categoriesViewCatalog}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'promotions' && (
+          <div className="space-y-6">
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="border-b border-gray-200 pb-3">
+                <h2 className="font-sans text-xl font-bold">{admin.promotionsTitle}</h2>
+                <p className="text-xs text-muted">{admin.promotionsSubtitle}</p>
+              </div>
+              {!promosLoaded ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{admin.promotionsLoading}</div>
+              ) : promosError ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-error">{admin.promotionsLoadError}</div>
+              ) : promoCodes.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{admin.promotionsEmpty}</div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                      <tr>
+                        <th className="p-3">{admin.promotionsThCode}</th>
+                        <th className="p-3">{admin.promotionsThDiscount}</th>
+                        <th className="p-3">{admin.promotionsThMin}</th>
+                        <th className="p-3">{admin.promotionsThStatus}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {promoCodes.map(p => (
+                        <tr key={p.code} className="border-b border-gray-200">
+                          <td className="p-3 font-bold">{p.code}</td>
+                          <td className="p-3">{p.discountType === 'percent' ? `${p.discountValue}%` : formatCurrency(p.discountValue, locale)}</td>
+                          <td className="p-3">{p.minSubtotalIdr ? formatCurrency(p.minSubtotalIdr, locale) : admin.promotionsNoMin}</td>
+                          <td className="p-3">
+                            <span className={`inline-flex rounded-full px-4 py-2 text-xs font-semibold ${p.active ? 'bg-success text-paper' : 'border border-gray-200 bg-gray-100 text-ink'}`}>
+                              {p.active ? admin.promotionsActive : admin.promotionsInactive}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
