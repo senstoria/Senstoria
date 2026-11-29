@@ -1,33 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  BarChart3, 
-  Package, 
-  MessageSquare, 
-  Layers, 
-  Sliders, 
-  ExternalLink, 
-  Check, 
-  X, 
-  Trash2, 
-  Edit3, 
-  Plus, 
-  Search, 
-  Users, 
-  ShieldCheck, 
-  AlertTriangle,
+import {
+  BarChart3,
+  Package,
+  MessageSquare,
+  Sliders,
+  Check,
+  X,
+  Trash2,
+  Edit3,
+  Plus,
+  Search,
+  Users,
   RefreshCw,
   ShoppingBag,
-  Clock,
   ToggleLeft,
   ToggleRight,
-  Filter,
   Download,
-  Cpu,
   ClipboardList,
-  Share2
+  Share2,
+  Menu,
 } from 'lucide-react';
-import { type PerfumeDoc, type CatalogSource, validatePerfumeForSave, validatePublish, PublishValidationError } from '../lib/catalog.ts';
-import type { CanonicalOccasionTag } from '../data/seedPerfumes.ts';
+import { type PerfumeDoc, type CatalogSource, validatePerfumeForSave, PublishValidationError } from '../lib/catalog.ts';
+import { PUBLISHED_PERFUMES, type CanonicalOccasionTag } from '../data/seedPerfumes.ts';
+import { DUMMY_DECANTS } from '../data/dummyDecants.ts';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
 import { ReviewState, WaitlistState } from '../lib/derivedCalculations.ts';
 import { fetchAllWaitlistEntriesForAdmin, fetchAllSalesOrdersForAdmin, updateSalesOrderStatus, updateSalesOrderTracking, fetchAllSharedStoriesForAdmin, revokeSharedStory } from '../lib/firebase.ts';
@@ -36,17 +31,12 @@ import type { SharedStoryDoc } from '../lib/storySharingN13.ts';
 import { Locale, formatCurrency, formatScoreOutOfFive, translations, fmt } from '../lib/i18n.ts';
 
 interface AdminDashboardViewProps {
-  // P1: katalog admin membaca PerfumeDoc (semua status) dari Firestore
-  // /perfumes, bukan SeedPerfume dari file seed. Semua handler katalog
-  // mengembalikan Promise: sukses (toast/state) HANYA setelah server
-  // mengonfirmasi — pemanggil wajib await dan menangani penolakan.
   perfumes: PerfumeDoc[];
   onAddPerfume: (perfume: PerfumeDoc) => Promise<void>;
   onUpdatePerfume: (perfume: PerfumeDoc) => Promise<void>;
   onDeletePerfume: (perfumeId: string) => Promise<void>;
   onPublishPerfume: (perfumeId: string) => Promise<void>;
   onUnpublishPerfume: (perfumeId: string) => Promise<void>;
-  // Dari mana katalog yang ditampilkan berasal (label jujur transisi).
   catalogSource: CatalogSource;
   catalogMigratedCount?: number;
   catalogSeedTotal?: number;
@@ -65,6 +55,8 @@ interface AdminDashboardViewProps {
   onCloseAdmin: () => void;
   onSelectPerfume?: (perfumeId: string) => void;
 }
+
+type AdminTab = 'analytics' | 'catalog' | 'products' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags';
 
 export function AdminDashboardView({
   perfumes,
@@ -91,10 +83,18 @@ export function AdminDashboardView({
   onCloseAdmin,
   onSelectPerfume
 }: AdminDashboardViewProps) {
-  // Navigation tabs in Admin (ADM-01, ADM-08)
-  const [activeTab, setActiveTab] = useState<'analytics' | 'catalog' | 'reviews' | 'waitlist' | 'flags' | 'orders' | 'shared'>('analytics');
+  const [activeTab, setActiveTab] = useState<'analytics' | 'catalog' | 'products' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags'>('analytics');
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  // Export waitlist to CSV (Firestore entries, Sprint 4; no prices)
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [menuOpen]);
+
   const handleExportWaitlistCsv = () => {
     if (waitlistEntries.length === 0) return;
     const header = ['ID', 'Perfume ID', 'Size (ml)', 'Email', 'WhatsApp', 'Notification', 'Status', 'Timestamp'];
@@ -118,19 +118,14 @@ export function AdminDashboardView({
     document.body.removeChild(link);
   };
 
-  // Catalog search & state
   const [catalogQuery, setCatalogQuery] = useState('');
   const [catalogStatusFilter, setCatalogStatusFilter] = useState<'all' | 'draft' | 'review' | 'published'>('all');
   const [isAddPerfumeOpen, setIsAddPerfumeOpen] = useState(false);
   const [editingPerfume, setEditingPerfume] = useState<PerfumeDoc | null>(null);
-  // P1: keadaan aksi katalog — error TIDAK PERNAH ditelan; gagal berarti
-  // keadaan dipulihkan (tidak ada perubahan state) + pesan + bisa coba lagi.
   const [catalogActionError, setCatalogActionError] = useState<string | null>(null);
   const [publishErrors, setPublishErrors] = useState<{ id: string; reasons: { field: string; message: string }[] } | null>(null);
   const [busyPerfumeId, setBusyPerfumeId] = useState<string | null>(null);
 
-  // P1 — terbitkan / tarik dari publik. Publish yang gagal validasi
-  // menampilkan alasan PER FIELD; gagal server menampilkan pesan + bisa coba lagi.
   const handlePublishClick = async (p: PerfumeDoc) => {
     if (busyPerfumeId) return;
     setPublishErrors(null);
@@ -163,12 +158,9 @@ export function AdminDashboardView({
     }
   };
 
-  // Review moderation filter: 'all' | 'pending' | 'approved' | 'flagged'
   const [reviewFilter, setReviewFilter] = useState<'all' | 'pending' | 'approved' | 'flagged'>('pending');
-  // Fase N10 (W-20): hapus parfum/ulasan selalu minta konfirmasi dulu.
   const [pendingDelete, setPendingDelete] = useState<{ kind: 'perfume' | 'review'; id: string; label: string } | null>(null);
 
-  // Filtered perfumes (pencarian + filter status P1)
   const filteredPerfumes = perfumes.filter(p => {
     if (catalogStatusFilter !== 'all' && p.data_status !== catalogStatusFilter) return false;
     return p.name.toLowerCase().includes(catalogQuery.toLowerCase()) ||
@@ -176,7 +168,6 @@ export function AdminDashboardView({
       (p.primary_family || '').toLowerCase().includes(catalogQuery.toLowerCase());
   });
 
-  // Filtered reviews
   const filteredReviews = reviews.filter(r => {
     if (reviewFilter === 'all') return true;
     if (reviewFilter === 'pending') return r.status === 'pending_moderation';
@@ -185,14 +176,8 @@ export function AdminDashboardView({
     return true;
   });
 
-  // Sprint 2: the Finder funnel previously showed fabricated counts (a
-  // 120 floor plus fixed 88/76/69/62% steps). No funnel instrumentation
-  // exists yet, so the section renders an honest "not enough data" state
-  // instead of invented numbers (real funnel instrumentation: Sprint 7).
   const funnelSteps: Array<{ label: string; count: number; pct: number }> = [];
 
-  // Sprint 4: waitlist demand comes from Firestore (admin read), never from
-  // localStorage props. Only active/notified count as confirmed demand.
   const [waitlistEntries, setWaitlistEntries] = useState<WaitlistState[]>([]);
   const [waitlistLoaded, setWaitlistLoaded] = useState(false);
   const [waitlistError, setWaitlistError] = useState(false);
@@ -202,10 +187,6 @@ export function AdminDashboardView({
       .catch(() => { setWaitlistError(true); setWaitlistLoaded(true); });
   }, []);
 
-  // Fase N12 (gerbang S3): pesanan full-size untuk Admin — dari Firestore,
-  // terbaru dulu. Status dimajukan mengikuti alur Baru → Dibayar →
-  // Dikirim → Selesai / Batal (updateSalesOrderStatus menolak transisi
-  // yang tidak valid; rules menolaknya juga).
   const [salesOrders, setSalesOrders] = useState<SalesOrder[]>([]);
   const [salesOrdersLoaded, setSalesOrdersLoaded] = useState(false);
   const [salesOrdersError, setSalesOrdersError] = useState(false);
@@ -218,9 +199,6 @@ export function AdminDashboardView({
       .catch(() => { setSalesOrdersError(true); setSalesOrdersLoaded(true); });
   }, []);
 
-  // Fase N13 (P11): cerita yang dibagikan untuk Admin — dari Firestore,
-  // terbaru dulu. Admin bisa mencabut tautan apa pun (revoked satu arah);
-  // laporan dari halaman publik terlihat sebagai angka di kolom Laporan.
   const [sharedStories, setSharedStories] = useState<SharedStoryDoc[]>([]);
   const [sharedLoaded, setSharedLoaded] = useState(false);
   const [sharedError, setSharedError] = useState(false);
@@ -282,23 +260,11 @@ export function AdminDashboardView({
       setSalesOrdersError(true);
     }
   };
+
   const totalWaitlistCount = waitlistEntries.length;
   const confirmedWaitlistCount = waitlistEntries.filter(w => w.status === 'active' || w.status === 'notified').length;
   const pendingWaitlistCount = waitlistEntries.filter(w => w.status === 'pending_confirm').length;
 
-  // ── Form parfum (P1) ──────────────────────────────────────────────
-  // TIDAK ADA default fabrikasi: field kosong disimpan kosong.
-  // - gender: '' → 'unknown' (nilai kosong yang jujur, bukan 'unisex')
-  // - longevity: dipertahankan dari baris lama; baris baru 'unknown' —
-  //   longevity resmi HANYA dari agregasi review customer (n>=5), bukan
-  //   dari form dan bukan klaim brand.
-  // - projection: '' → 0 ("belum ada data", tampil 0/4 — bukan klaim 3/4)
-  // - deskripsi: teks kosong, bukan template "Karya aromatik …"
-  // - shopee_url/tokopedia_url: SELALU '' — offer ditahan (B-5), tidak ada
-  //   URL pencarian yang menyamar sebagai offer.
-  // - release_year/market_tier/family/dll: kosong bila tidak diketahui.
-  // Validasi simpan: nama, brand, konsentrasi wajib; market_tier wajib
-  // karena tampil publik tanpa nilai 'unknown' (lihat catalog.ts).
   const [formName, setFormName] = useState('');
   const [formBrand, setFormBrand] = useState('');
   const [formFamily, setFormFamily] = useState('');
@@ -410,7 +376,6 @@ export function AdminDashboardView({
   const handleSavePerfumeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingPerfume) return;
-    // Foto terverifikasi hanya bila keempat poin checklist dicentang.
     const photoVerified =
       formPhotoUrl.trim() !== '' &&
       formPhotoChecklist.ratio && formPhotoChecklist.background &&
@@ -430,8 +395,6 @@ export function AdminDashboardView({
       secondary_family: formSecondaryFamily.trim() || undefined,
       origin: formOrigin,
       ...(formMarketTier ? { market_tier: formMarketTier as NonNullable<PerfumeDoc['market_tier']> } : { market_tier: undefined }),
-      // Harga kosong = 0 (placeholder "harga belum terverifikasi", sesuai
-      // keputusan founder 28 Nov 17:09 untuk 12 baris terbit) — bukan harga.
       reference_price_idr: formPrice.trim() === '' ? 0 : Number(formPrice),
       reference_price_size_ml: formSize.trim() === '' ? 0 : Number(formSize),
       price_is_sample: false,
@@ -445,7 +408,6 @@ export function AdminDashboardView({
       description_en: formDescriptionEn.trim(),
       brand_claims: formBrandClaims.trim() || undefined,
       sample_candidate: formSampleCandidate,
-      // B-5 ditahan: tidak ada offer baru di v1 — selalu kosong.
       shopee_url: '',
       tokopedia_url: '',
       data_status: editingPerfume ? editingPerfume.data_status : 'draft',
@@ -460,7 +422,6 @@ export function AdminDashboardView({
       ...(formPerfumer.trim() ? { perfumer: formPerfumer.trim() } : { perfumer: undefined }),
     } as PerfumeDoc;
 
-    // Validasi simpan dulu (nama/brand/konsentrasi/tier) — alasan per field.
     const reasons = validatePerfumeForSave(doc);
     if (reasons.length > 0) {
       const errors: Record<string, string> = {};
@@ -472,7 +433,6 @@ export function AdminDashboardView({
     setFormSaveError(null);
     setSavingPerfume(true);
     try {
-      // Modal HANYA ditutup setelah server mengonfirmasi.
       if (editingPerfume) await onUpdatePerfume(doc);
       else await onAddPerfume(doc);
       setIsAddPerfumeOpen(false);
@@ -494,713 +454,463 @@ export function AdminDashboardView({
     { id: 'sport', label: 'Olahraga' },
   ];
 
-  return (
-    <div className="space-y-8 pb-16">
-      
-      {/* ── TOP ADMIN HEADER ── */}
-      <div className="border-b border-hairline pb-6 flex flex-wrap justify-between items-end gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <img 
-              src="/assets/senstoria-logo.png" 
-              alt="Senstoria" 
-              className="h-6 w-auto object-contain"
-            />
-            <span className="text-[12px] uppercase font-mono bg-white text-error border border-error px-2 py-0.5 font-bold tracking-wider">
-              ADMIN BACKOFFICE · CONSOLE (PHASE 7)
-            </span>
-            <span className="text-[12px] font-mono text-secondary">
-              Role: Super Admin{adminEmail ? ` (${adminEmail})` : ''}
-            </span>
-          </div>
-          <h1 className="font-display text-3xl md:text-4xl">
-            {translations[locale].admin.headerTitle}
-          </h1>
-          <p className="text-xs text-secondary max-w-2xl leading-relaxed">
-            {translations[locale].admin.headerSubtitle}
-          </p>
+  const admin = translations[locale].admin;
+  const navItems: { id: AdminTab; label: string; icon: typeof BarChart3; count?: number }[] = [
+    { id: 'analytics', label: admin.navDashboard, icon: BarChart3 },
+    { id: 'catalog', label: admin.navCatalog, icon: Package, count: perfumes.length },
+    { id: 'products', label: admin.navProducts, icon: ShoppingBag },
+    { id: 'reviews', label: admin.navReviews, icon: MessageSquare, count: reviews.filter(r => r.status === 'pending_moderation').length },
+    { id: 'waitlist', label: admin.navWaitlist, icon: Users, count: waitlistEntries.length },
+    { id: 'orders', label: admin.navOrders, icon: ClipboardList, count: salesOrders.length },
+    { id: 'shared', label: admin.navShared, icon: Share2, count: sharedStories.filter(s => !s.revoked).length },
+    { id: 'flags', label: admin.navFlags, icon: Sliders },
+  ];
+  const currentSection = navItems.find(item => item.id === activeTab)?.label;
+  const resolvedDecants = DUMMY_DECANTS.flatMap(decant => {
+    const perfume = PUBLISHED_PERFUMES.find(p => p.id === decant.basePerfumeId);
+    return perfume ? [{ decant, perfume }] : [];
+  });
+
+  const sidebar = (
+    <aside className="flex h-full w-[248px] flex-col border-r border-gray-200 bg-white font-sans">
+      <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-5">
+        <img src="/assets/senstoria-logo.png" alt="Senstoria" className="h-6 w-auto object-contain" />
+        <div className="min-w-0">
+          <div className="font-bold text-ink">Senstoria</div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-secondary">ADMIN</div>
         </div>
-
-        <button 
-          onClick={onCloseAdmin} 
-          className="px-4 py-2 border border-bar hover:bg-surface text-xs font-semibold transition"
-        >
-          {translations[locale].admin.exitShop}
-        </button>
       </div>
-
-      {/* ── NAVIGATION TABS ── */}
-      <div className="flex border-b border-hairline text-xs overflow-x-auto gap-2">
-        {[
-          { id: 'analytics', label: translations[locale].admin.tabAnalytics, icon: BarChart3 },
-          { id: 'catalog', label: fmt(translations[locale].admin.tabCatalog, perfumes.length), icon: Package },
-          { id: 'reviews', label: fmt(translations[locale].admin.tabReviews, reviews.filter(r => r.status === 'pending_moderation').length), icon: MessageSquare },
-          { id: 'waitlist', label: fmt(translations[locale].admin.tabWaitlist, waitlistEntries.length), icon: ShoppingBag },
-          { id: 'orders', label: fmt(translations[locale].admin.tabOrders, salesOrders.length), icon: ClipboardList },
-          { id: 'shared', label: fmt(translations[locale].admin.tabShared, sharedStories.filter(s => !s.revoked).length), icon: Share2 },
-          { id: 'flags', label: translations[locale].admin.tabFlags, icon: Sliders },
-        ].map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
+        {navItems.map(item => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
           return (
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`pb-3 pt-2 px-3.5 font-semibold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
-                isActive 
-                  ? 'border-ink text-ink font-bold' 
-                  : 'border-transparent text-secondary hover:text-ink'
+              key={item.id}
+              type="button"
+              onClick={() => { setActiveTab(item.id); setMenuOpen(false); }}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${
+                isActive ? 'bg-gray-100 font-bold text-ink' : 'font-medium text-secondary hover:bg-gray-100'
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 flex-1">{item.label}</span>
+              {item.count !== undefined && (
+                <span className="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-xs font-semibold text-ink">
+                  {item.count}
+                </span>
+              )}
             </button>
           );
         })}
+      </nav>
+      <div className="space-y-4 border-t border-gray-200 p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 font-bold text-ink">
+            {(adminEmail?.charAt(0) || 'A').toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold text-ink">{adminEmail || 'Admin'}</div>
+            <div className="text-xs text-muted">{admin.sidebarRole}</div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onCloseAdmin}
+          className="min-h-[44px] w-full rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-ink transition hover:bg-gray-100"
+        >
+          {admin.exitShop}
+        </button>
       </div>
+    </aside>
+  );
 
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {/* TAB 1: ANALYTICS & FUNNEL DASHBOARD */}
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {activeTab === 'analytics' && (
-        <div className="space-y-6">
-          
-          {/* Stat Cards Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white p-5 border border-hairline space-y-1">
-              <span className="text-[12px] font-mono text-secondary uppercase block">{translations[locale].admin.statClicks}</span>
-              <p className="font-display text-3xl font-bold text-bar">{adminClicks.totalCounted}</p>
-              <span className="text-[12px] text-secondary block">
-                {adminClicksError
-                  ? translations[locale].app.gagalMenyimpanPerubahanCobaLagi
-                  : adminClicksLoaded
-                    ? translations[locale].admin.clicksFromServer
-                    : translations[locale].common.loading}
-              </span>
-            </div>
+  return (
+    <div className="min-h-screen bg-gray-100 font-sans text-ink lg:pl-[248px]">
+      <div className="fixed inset-y-0 left-0 z-30 hidden lg:block">{sidebar}</div>
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label={admin.navMenuClose}
+            onClick={() => setMenuOpen(false)}
+            className="absolute inset-0 bg-ink/60"
+          />
+          <div className="absolute inset-y-0 left-0">{sidebar}</div>
+        </div>
+      )}
 
-            <div className="bg-white p-5 border border-hairline space-y-1">
-              <span className="text-[12px] font-mono text-secondary uppercase block">{translations[locale].admin.statWaitlistDemand}</span>
-              <p className="font-display text-3xl font-bold text-bar">{totalWaitlistCount}</p>
-              <span className="text-[12px] text-warning block">{fmt(translations[locale].admin.waitlistConfirmed, confirmedWaitlistCount)}</span>
-            </div>
-
-            <div className="bg-white p-5 border border-hairline space-y-1">
-              <span className="text-[12px] font-mono text-secondary uppercase block">{translations[locale].admin.statReviews}</span>
-              <p className="font-display text-3xl font-bold text-bar">{reviews.length}</p>
-              <span className="text-[12px] text-error block">
-                {fmt(translations[locale].admin.statPendingReviews, reviews.filter(r => r.status === 'pending_moderation').length)}
-              </span>
-            </div>
+      <header className="sticky top-0 z-20 flex min-h-[72px] items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(open => !open)}
+            aria-label={menuOpen ? admin.navMenuClose : admin.navMenuOpen}
+            aria-expanded={menuOpen}
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink transition hover:bg-gray-100 lg:hidden"
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+          <div className="min-w-0">
+            <div className="text-xs text-muted">Senstoria / Admin</div>
+            <h1 className="truncate font-sans text-lg font-bold text-ink">{currentSection}</h1>
           </div>
+        </div>
+        <span className="shrink-0 rounded-full border border-gray-200 bg-gray-100 px-3 py-1.5 text-xs font-semibold text-ink">
+          {admin.sidebarRole}
+        </span>
+      </header>
 
-          {/* Scent Finder Funnel Drop-off Metrics */}
-          <div className="bg-white p-6 border border-hairline space-y-4">
-            <div className="flex justify-between items-baseline border-b border-hairline pb-3">
-              <div>
-                <h2 className="font-display text-xl font-bold">{translations[locale].admin.funnelTitle}</h2>
-                <p className="text-xs text-secondary">{translations[locale].admin.funnelSubtitle}</p>
+      <main className="p-4 sm:p-6 lg:p-8">
+        {activeTab === 'analytics' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="space-y-1 rounded-xl border border-gray-200 bg-white p-5">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-secondary">{translations[locale].admin.statClicks}</span>
+                <p className="font-sans text-3xl font-bold text-ink">{adminClicks.totalCounted}</p>
+                <span className="block text-xs text-muted">
+                  {adminClicksError
+                    ? translations[locale].app.gagalMenyimpanPerubahanCobaLagi
+                    : adminClicksLoaded
+                      ? translations[locale].admin.clicksFromServer
+                      : translations[locale].common.loading}
+                </span>
+              </div>
+              <div className="space-y-1 rounded-xl border border-gray-200 bg-white p-5">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-secondary">{translations[locale].admin.statWaitlistDemand}</span>
+                <p className="font-sans text-3xl font-bold text-ink">{totalWaitlistCount}</p>
+                <span className="block text-xs text-muted">{fmt(translations[locale].admin.waitlistConfirmed, confirmedWaitlistCount)}</span>
+              </div>
+              <div className="space-y-1 rounded-xl border border-gray-200 bg-white p-5">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-secondary">{translations[locale].admin.statReviews}</span>
+                <p className="font-sans text-3xl font-bold text-ink">{reviews.length}</p>
+                <span className="block text-xs text-muted">
+                  {fmt(translations[locale].admin.statPendingReviews, reviews.filter(r => r.status === 'pending_moderation').length)}
+                </span>
               </div>
             </div>
 
-            <div className="space-y-3 pt-2 text-xs">
-              <p className="text-xs text-secondary">{translations[locale].admin.dataBelumCukup}</p>
-              {funnelSteps.map((step, idx) => (
-                <div key={idx} className="space-y-1">
-                  <div className="flex justify-between font-mono text-[12px]">
-                    <span className="font-semibold">{step.label}</span>
-                    <span className="text-secondary">{fmt(translations[locale].admin.funnelStepCount, step.count, step.pct)}</span>
-                  </div>
-                  <div className="w-full bg-stone h-2.5 overflow-hidden">
-                    <div 
-                      className="bg-bar h-full w-full origin-left transition-transform duration-400" 
-                      style={{ transform: `scaleX(${step.pct / 100})` }}
-                    />
-                  </div>
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="flex items-baseline justify-between border-b border-gray-200 pb-3">
+                <div>
+                  <h2 className="font-display text-xl font-bold">{translations[locale].admin.funnelTitle}</h2>
+                  <p className="text-xs text-muted">{translations[locale].admin.funnelSubtitle}</p>
                 </div>
-              ))}
+              </div>
+              <div className="space-y-3 pt-2 text-xs">
+                <p className="text-xs text-muted">{translations[locale].admin.dataBelumCukup}</p>
+                {funnelSteps.map((step, idx) => (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-semibold">{step.label}</span>
+                      <span className="text-muted">{fmt(translations[locale].admin.funnelStepCount, step.count, step.pct)}</span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-gray-100">
+                      <div
+                        className="h-full w-full origin-left bg-bar transition-transform duration-400"
+                        style={{ transform: `scaleX(${step.pct / 100})` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <p className="text-xs text-muted">{translations[locale].admin.dataBelumCukup}</p>
+            </div>
+
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="flex items-center justify-between gap-3 border-b border-gray-200 pb-3">
+                <div>
+                  <h2 className="font-display text-xl font-bold">{translations[locale].admin.clicksTitle}</h2>
+                  <p className="text-xs text-muted">{translations[locale].admin.clicksSubtitle}</p>
+                </div>
+                <button
+                  onClick={onRefreshClicks}
+                  className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-medium transition hover:bg-gray-100"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>{translations[locale].admin.refresh}</span>
+                </button>
+              </div>
+              {adminClicks.clicks.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 bg-white p-8 text-center text-xs text-muted">
+                  {translations[locale].admin.clicksEmpty}
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                      <tr>
+                        <th className="p-3">{translations[locale].admin.thClickId}</th>
+                        <th className="p-3">{translations[locale].admin.thPerfume}</th>
+                        <th className="p-3">Platform</th>
+                        <th className="p-3">{translations[locale].admin.thSource}</th>
+                        <th className="p-3">{translations[locale].admin.thTime}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 text-xs">
+                      {adminClicks.clicks.slice(-15).reverse().map((clk, idx) => {
+                        const p = perfumes.find(item => item.id === clk.perfume_id);
+                        return (
+                          <tr key={idx} className="transition hover:bg-gray-100">
+                            <td className="p-3 text-secondary">{clk.click_id}</td>
+                            <td className="p-3 font-medium text-ink">{p ? `${p.brand} ${p.name}` : clk.perfume_id}</td>
+                            <td className="p-3 font-bold uppercase text-ink">{clk.platform}</td>
+                            <td className="p-3 text-secondary">{clk.src}</td>
+                            <td className="p-3 text-secondary">{new Date(clk.timestamp).toLocaleTimeString(translations[locale].app.idId)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
+        )}
 
-          {/* ── VISUALISASI DATA (Sprint 2: honest state) ── */}
-          {/* The monthly-wear and growth charts previously rendered
-              hard-coded series (Mei–Okt). No monthly aggregation exists
-              yet, so both charts are replaced by an honest "not enough
-              data" state until real aggregation lands (Sprint 7). */}
-          <div className="bg-white p-6 border border-hairline space-y-4">
-            <p className="text-xs text-secondary">{translations[locale].admin.dataBelumCukup}</p>
-          </div>
-
-          {/* Real-time Affiliate Click Log Stream */}
-          <div className="bg-white p-6 border border-hairline space-y-4">
-            <div className="flex justify-between items-center border-b border-hairline pb-3">
+        {activeTab === 'catalog' && (
+          <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
               <div>
-                <h2 className="font-display text-xl font-bold">{translations[locale].admin.clicksTitle}</h2>
-                <p className="text-xs text-secondary">{translations[locale].admin.clicksSubtitle}</p>
+                <h2 className="font-display text-2xl font-bold">{translations[locale].admin.catalogTitle}</h2>
+                <p className="text-xs text-muted">{translations[locale].admin.catalogSubtitle}</p>
               </div>
-              <button
-                onClick={onRefreshClicks}
-                className="px-3.5 py-1.5 bg-surface border border-hairline text-xs font-medium hover:bg-surface flex items-center gap-1.5 transition"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>{translations[locale].admin.refresh}</span>
-              </button>
-            </div>
-
-            {adminClicks.clicks.length === 0 ? (
-              <div className="p-8 text-center text-xs text-secondary bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.clicksEmpty}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative">
+                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-secondary" />
+                  <input
+                    type="text"
+                    value={catalogQuery}
+                    aria-label={translations[locale].admin.catalogSearch}
+                    name="catalog-search"
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={e => setCatalogQuery(e.target.value)}
+                    placeholder={translations[locale].admin.catalogSearch}
+                    className="rounded-lg border border-gray-200 bg-white py-2 pl-8 pr-3 text-xs focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+                  />
+                </div>
+                <button
+                  onClick={handleOpenAdd}
+                  className="flex items-center gap-1.5 rounded-lg bg-bar px-4 py-2 text-xs font-semibold text-paper transition hover:bg-ink"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{translations[locale].admin.formAddTitle}</span>
+                </button>
               </div>
-            ) : (
-              <div className="overflow-x-auto border border-hairline">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-surface border-b border-hairline font-mono text-[12px]">
-                    <tr>
-                      <th className="p-3">{translations[locale].admin.thClickId}</th>
-                      <th className="p-3">{translations[locale].admin.thPerfume}</th>
-                      <th className="p-3">Platform</th>
-                      <th className="p-3">{translations[locale].admin.thSource}</th>
-                      <th className="p-3">{translations[locale].admin.thTime}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y border-hairline font-mono text-[12px]">
-                    {adminClicks.clicks.slice(-15).reverse().map((clk, idx) => {
-                      const p = perfumes.find(item => item.id === clk.perfume_id);
-                      return (
-                        <tr key={idx} className="hover:bg-surface">
-                          <td className="p-3 text-secondary">{clk.click_id}</td>
-                          <td className="p-3 font-sans font-medium text-ink">
-                            {p ? `${p.brand} ${p.name}` : clk.perfume_id}
-                          </td>
-                          <td className="p-3 uppercase font-bold text-bar">{clk.platform}</td>
-                          <td className="p-3 text-secondary">{clk.src}</td>
-                          <td className="p-3 text-secondary">{new Date(clk.timestamp).toLocaleTimeString(translations[locale].app.idId)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+            </div>
+
+            <div className={`rounded-xl border bg-white p-3 text-xs leading-relaxed ${
+              catalogSource === 'firestore' ? 'border-gray-200 text-secondary' : 'border-warning text-ink'
+            }`}>
+              {catalogSource === 'loading' && <span>Memuat katalog dari Firestore /perfumes…</span>}
+              {catalogSource === 'firestore' && (
+                <span>
+                  <strong>Sumber katalog: Firestore /perfumes (live).</strong>
+                  {' '}Seed tidak lagi dipakai.
+                  {typeof catalogDeletedCount === 'number' && catalogDeletedCount > 0 && (
+                    <> {catalogDeletedCount} parfum diarsip (soft-delete) — tidak tampil di tabel; pulihkan lewat Firestore Console.</>
+                  )}
+                </span>
+              )}
+              {catalogSource === 'seed-pre-migration' && (
+                <span>
+                  <strong>Sumber katalog: seed pra-migrasi.</strong>
+                  {' '}Koleksi /perfumes masih kosong atau belum lengkap
+                  {typeof catalogMigratedCount === 'number' && typeof catalogSeedTotal === 'number' && (
+                    <> ({catalogMigratedCount}/{catalogSeedTotal} baris sudah termigrasi)</>
+                  )}
+                  {' '}— tabel di bawah ini memakai file seed, BUKAN Firestore. Jalankan migrasi
+                  (docs/admin-catalog-migration-runbook.md) agar publish/admin menulis ke sumber yang benar.
+                </span>
+              )}
+              {catalogSource === 'error' && (
+                <span>
+                  <strong>Gagal memuat /perfumes.</strong>
+                  {' '}Tabel di bawah ini memakai seed sebagai cadangan. Periksa koneksi/claim admin lalu muat ulang halaman.
+                </span>
+              )}
+            </div>
+
+            {catalogActionError && (
+              <div className="rounded-xl border border-error bg-white p-3 text-xs leading-relaxed text-error" role="alert">
+                {catalogActionError}
               </div>
             )}
-          </div>
-
-        </div>
-      )}
-
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {/* TAB 2: CATALOG MANAGEMENT (CRUD) */}
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {activeTab === 'catalog' && (
-        <div className="bg-white p-6 border border-hairline space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
-            <div>
-              <h2 className="font-display text-2xl font-bold">{translations[locale].admin.catalogTitle}</h2>
-              <p className="text-xs text-secondary">{translations[locale].admin.catalogSubtitle}</p>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-secondary" />
-                <input 
-                  type="text" 
-                  value={catalogQuery}
-                  aria-label={translations[locale].admin.catalogSearch}
-                  name="catalog-search"
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={e => setCatalogQuery(e.target.value)}
-                  placeholder={translations[locale].admin.catalogSearch}
-                  className="pl-8 pr-3 py-1.5 border border-hairline text-xs focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
-                />
+            {publishErrors && (
+              <div className="rounded-xl border border-warning bg-white p-3 text-xs leading-relaxed" role="alert">
+                <strong>Parfum belum bisa diterbitkan — lengkapi dulu:</strong>
+                <ul className="list-disc space-y-0.5 pl-5 pt-1">
+                  {publishErrors.reasons.map(r => <li key={r.field}>{r.message}</li>)}
+                </ul>
+                <button type="button" onClick={() => setPublishErrors(null)} className="mt-2 underline">Tutup</button>
               </div>
-
-              <button
-                onClick={handleOpenAdd}
-                className="px-4 py-2 bg-bar hover:bg-ink text-paper text-xs font-semibold flex items-center gap-1.5 transition"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{translations[locale].admin.formAddTitle}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* P1 — label sumber katalog yang jujur (transisi pra-migrasi).
-              'seed-pre-migration' berarti /perfumes masih kosong/belum
-              lengkap dan tabel di bawah ini memakai seed — BUKAN data
-              Firestore. Lihat docs/admin-catalog-migration-runbook.md. */}
-          <div className={`p-3 border text-xs leading-relaxed ${
-            catalogSource === 'firestore'
-              ? 'bg-white border-hairline text-secondary'
-              : 'bg-white border-warning text-ink'
-          }`}>
-            {catalogSource === 'loading' && (
-              <span>Memuat katalog dari Firestore /perfumes…</span>
             )}
-            {catalogSource === 'firestore' && (
-              <span>
-                <strong>Sumber katalog: Firestore /perfumes (live).</strong>
-                {' '}Seed tidak lagi dipakai.
-                {typeof catalogDeletedCount === 'number' && catalogDeletedCount > 0 && (
-                  <> {catalogDeletedCount} parfum diarsip (soft-delete) — tidak tampil di tabel; pulihkan lewat Firestore Console.</>
-                )}
-              </span>
-            )}
-            {catalogSource === 'seed-pre-migration' && (
-              <span>
-                <strong>Sumber katalog: seed pra-migrasi.</strong>
-                {' '}Koleksi /perfumes masih kosong atau belum lengkap
-                {typeof catalogMigratedCount === 'number' && typeof catalogSeedTotal === 'number' && (
-                  <> ({catalogMigratedCount}/{catalogSeedTotal} baris sudah termigrasi)</>
-                )}
-                {' '}— tabel di bawah ini memakai file seed, BUKAN Firestore. Jalankan migrasi
-                (docs/admin-catalog-migration-runbook.md) agar publish/admin menulis ke sumber yang benar.
-              </span>
-            )}
-            {catalogSource === 'error' && (
-              <span>
-                <strong>Gagal memuat /perfumes.</strong>
-                {' '}Tabel di bawah ini memakai seed sebagai cadangan. Periksa koneksi/claim admin lalu muat ulang halaman.
-              </span>
-            )}
-          </div>
 
-          {catalogActionError && (
-            <div className="p-3 border border-error bg-white text-error text-xs leading-relaxed" role="alert">
-              {catalogActionError}
-            </div>
-          )}
-
-          {publishErrors && (
-            <div className="p-3 border border-warning bg-white text-xs leading-relaxed" role="alert">
-              <strong>Parfum belum bisa diterbitkan — lengkapi dulu:</strong>
-              <ul className="list-disc pl-5 pt-1 space-y-0.5">
-                {publishErrors.reasons.map(r => (
-                  <li key={r.field}>{r.message}</li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() => setPublishErrors(null)}
-                className="mt-2 underline"
-              >
-                Tutup
-              </button>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {([
-              { id: 'all', label: `Semua (${perfumes.length})` },
-              { id: 'draft', label: `Draft (${perfumes.filter(p => p.data_status === 'draft').length})` },
-              { id: 'review', label: `Review (${perfumes.filter(p => p.data_status === 'review').length})` },
-              { id: 'published', label: `Published (${perfumes.filter(p => p.data_status === 'published').length})` },
-            ] as const).map(f => (
-              <button
-                key={f.id}
-                onClick={() => setCatalogStatusFilter(f.id)}
-                className={`px-3 py-1.5 border transition ${
-                  catalogStatusFilter === f.id ? 'bg-bar text-paper border-ink font-bold' : 'bg-white border-hairline'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Perfume List Table */}
-          <div className="overflow-x-auto border border-hairline">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-surface border-b border-hairline font-mono text-[12px]">
-                <tr>
-                  <th className="p-3">{translations[locale].admin.thPerfumeBrand}</th>
-                  <th className="p-3">{translations[locale].catalogView.familyHeading}</th>
-                  <th className="p-3">Konsentrasi</th>
-                  <th className="p-3">Asal</th>
-                  <th className="p-3">{translations[locale].admin.thOfficialPrice}</th>
-                  <th className="p-3">{translations[locale].admin.thHeatFit}</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Foto</th>
-                  <th className="p-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y border-hairline">
-                {filteredPerfumes.length === 0 && (
-                  <tr>
-                    <td colSpan={9} className="p-8 text-center text-xs text-secondary">
-                      Tidak ada parfum dengan filter ini.
-                    </td>
-                  </tr>
-                )}
-                {filteredPerfumes.map(p => (
-                  <tr key={p.id} className="hover:bg-surface">
-                    <td className="p-3">
-                      <span className="text-[12px] uppercase font-bold text-bar block">{p.brand}</span>
-                      <strong className="font-display text-sm">{p.name}</strong>
-                    </td>
-                    <td className="p-3 text-secondary font-mono">{p.primary_family || '–'}</td>
-                    <td className="p-3 font-mono">{p.concentration}</td>
-                    <td className="p-3">
-                      <span className={`px-1.5 py-0.5 text-[12px] font-mono uppercase ${p.origin === 'ID' ? 'bg-ink text-paper' : 'bg-surface text-bar'}`}>
-                        {p.origin === 'ID' ? 'Lokal ID' : 'Global INT'}
-                      </span>
-                    </td>
-                    <td className="p-3 font-mono font-medium">{formatCurrency(p.reference_price_idr, locale)}</td>
-                    <td className="p-3 font-mono">{formatScoreOutOfFive(p.heat_suitability, '–')}</td>
-                    <td className="p-3">
-                      <span className={`px-1.5 py-0.5 text-[12px] font-mono uppercase font-bold ${
-                        p.data_status === 'published' ? 'bg-ink text-paper'
-                        : p.data_status === 'review' ? 'bg-white text-ink border border-ink'
-                        : 'bg-surface text-secondary'
-                      }`}>
-                        {p.data_status === 'published' ? 'Published' : p.data_status === 'review' ? 'Review' : 'Draft'}
-                      </span>
-                      {p.data_status === 'published' && p.verified_by && (
-                        <span className="block text-[11px] text-secondary pt-0.5">oleh {p.verified_by}</span>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {(p.photo_url || p.image_url) ? (
-                        <span className="text-success font-medium">Foto ✓{p.photo_verified ? ' terverifikasi' : ''}</span>
-                      ) : (
-                        <span className="text-secondary">Foto belum ada</span>
-                      )}
-                    </td>
-                    <td className="p-3 text-right space-x-2 whitespace-nowrap">
-                      {p.data_status !== 'published' && (
-                        <button
-                          onClick={() => handlePublishClick(p)}
-                          disabled={busyPerfumeId === p.id}
-                          className="px-2 py-1 bg-bar hover:bg-ink text-paper text-[11px] font-semibold inline-block disabled:opacity-50"
-                          title="Terbitkan ke katalog publik (validasi dulu)"
-                        >
-                          {busyPerfumeId === p.id ? '…' : 'Publish'}
-                        </button>
-                      )}
-                      {p.data_status === 'published' && (
-                        <button
-                          onClick={() => handleUnpublishClick(p)}
-                          disabled={busyPerfumeId === p.id}
-                          className="px-2 py-1 border border-warning text-warning hover:bg-white text-[11px] font-medium inline-block disabled:opacity-50"
-                          title="Tarik dari katalog publik (kembali ke draft)"
-                        >
-                          {busyPerfumeId === p.id ? '…' : 'Unpublish'}
-                        </button>
-                      )}
-                      <button
-                        onClick={() => handleOpenEdit(p)}
-                        className="p-1 border border-hairline hover:bg-surface text-secondary hover:text-ink inline-block"
-                        title={translations[locale].admin.editPerfumeTitle}
-                        aria-label={translations[locale].admin.editPerfumeTitle}
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => setPendingDelete({ kind: 'perfume', id: p.id, label: `${p.brand} — ${p.name}` })}
-                        className="p-1 border border-hairline hover:bg-white text-error inline-block"
-                        title={translations[locale].admin.deletePerfumeTitle}
-                        aria-label={translations[locale].admin.deletePerfumeTitle}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {/* TAB 3: REVIEW MODERATION QUEUE */}
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {activeTab === 'reviews' && (
-        <div className="bg-white p-6 border border-hairline space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
-            <div>
-              <h2 className="font-display text-2xl font-bold">{translations[locale].admin.reviewsTitle}</h2>
-              <p className="text-xs text-secondary">{translations[locale].admin.reviewsSubtitle}</p>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-xs">
-              {[
-                { id: 'pending', label: translations[locale].admin.filterPending },
-                { id: 'approved', label: translations[locale].admin.reviewApproved },
-                { id: 'all', label: translations[locale].admin.filterAll }
-              ].map(f => (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              {([
+                { id: 'all', label: `Semua (${perfumes.length})` },
+                { id: 'draft', label: `Draft (${perfumes.filter(p => p.data_status === 'draft').length})` },
+                { id: 'review', label: `Review (${perfumes.filter(p => p.data_status === 'review').length})` },
+                { id: 'published', label: `Published (${perfumes.filter(p => p.data_status === 'published').length})` },
+              ] as const).map(f => (
                 <button
                   key={f.id}
-                  onClick={() => setReviewFilter(f.id as any)}
-                  className={`px-3 py-1.5 border transition ${
-                    reviewFilter === f.id ? 'bg-bar text-paper border-ink font-bold' : 'bg-white border-hairline'
+                  onClick={() => setCatalogStatusFilter(f.id)}
+                  className={`rounded-full border px-3 py-1.5 transition ${
+                    catalogStatusFilter === f.id ? 'border-bar bg-bar font-bold text-paper' : 'border-gray-200 bg-white hover:bg-gray-100'
                   }`}
                 >
                   {f.label}
                 </button>
               ))}
             </div>
-          </div>
 
-          {filteredReviews.length === 0 ? (
-            <div className="p-8 text-center text-xs text-secondary bg-surface border border-dashed border-hairline">
-              {translations[locale].admin.reviewsEmpty}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {filteredReviews.map(r => {
-                const targetPerfume = perfumes.find(p => p.id === r.perfume_id);
-                return (
-                  <div key={r.id} className="p-5 border border-hairline bg-white space-y-3">
-                    <div className="flex flex-wrap justify-between items-start gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className={`px-2 py-0.5 text-[12px] font-mono uppercase font-bold ${
-                            r.status === 'approved' ? 'bg-ink text-paper' : 'bg-white text-ink border border-ink'
-                          }`}>
-                            {r.status === 'approved' ? translations[locale].admin.reviewApproved : translations[locale].admin.reviewPendingBadge}
-                          </span>
-                          <span className="font-display font-bold text-sm">
-                            {targetPerfume ? `${targetPerfume.brand} - ${targetPerfume.name}` : r.perfume_id}
-                          </span>
-                        </div>
-                        <p className="text-xs text-secondary pt-0.5">
-                          {translations[locale].admin.reviewBy} <strong>{r.user_name}</strong> · Rating: <strong>{r.rating}/5</strong> · {translations[locale].admin.reviewLongevity} <strong>{r.longevity_band || '–'}</strong> · Sillage: <strong>{r.sillage || '–'}</strong>
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {r.status !== 'approved' && (
+            <div className="overflow-x-auto rounded-xl border border-gray-200">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                  <tr>
+                    <th className="p-3">{translations[locale].admin.thPerfumeBrand}</th>
+                    <th className="p-3">{translations[locale].catalogView.familyHeading}</th>
+                    <th className="p-3">Konsentrasi</th>
+                    <th className="p-3">Asal</th>
+                    <th className="p-3">{translations[locale].admin.thOfficialPrice}</th>
+                    <th className="p-3">{translations[locale].admin.thHeatFit}</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Foto</th>
+                    <th className="p-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {filteredPerfumes.length === 0 && (
+                    <tr><td colSpan={9} className="p-8 text-center text-xs text-secondary">Tidak ada parfum dengan filter ini.</td></tr>
+                  )}
+                  {filteredPerfumes.map(p => (
+                    <tr key={p.id} className="transition hover:bg-gray-100">
+                      <td className="p-3">
+                        <span className="block text-xs font-bold uppercase text-secondary">{p.brand}</span>
+                        <strong className="font-sans text-sm">{p.name}</strong>
+                      </td>
+                      <td className="p-3 text-secondary">{p.primary_family || '–'}</td>
+                      <td className="p-3">{p.concentration}</td>
+                      <td className="p-3">
+                        <span className="rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs font-semibold uppercase text-ink">
+                          {p.origin === 'ID' ? 'Lokal ID' : 'Global INT'}
+                        </span>
+                      </td>
+                      <td className="p-3 font-medium">{formatCurrency(p.reference_price_idr, locale)}</td>
+                      <td className="p-3">{formatScoreOutOfFive(p.heat_suitability, '–')}</td>
+                      <td className="p-3">
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${
+                          p.data_status === 'published' ? 'bg-success text-paper'
+                          : p.data_status === 'review' ? 'bg-warning text-paper'
+                          : 'border border-gray-200 bg-gray-100 text-ink'
+                        }`}>
+                          {p.data_status === 'published' ? 'Published' : p.data_status === 'review' ? 'Review' : 'Draft'}
+                        </span>
+                        {p.data_status === 'published' && p.verified_by && (
+                          <span className="block pt-0.5 text-[11px] text-secondary">oleh {p.verified_by}</span>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        {(p.photo_url || p.image_url) ? (
+                          <span className="font-medium text-ink">Foto ✓{p.photo_verified ? ' terverifikasi' : ''}</span>
+                        ) : <span className="text-secondary">Foto belum ada</span>}
+                      </td>
+                      <td className="space-x-2 whitespace-nowrap p-3 text-right">
+                        {p.data_status !== 'published' && (
                           <button
-                            onClick={() => onApproveReview(r.id)}
-                            className="px-3 py-1.5 bg-success hover:bg-success text-paper text-xs font-semibold flex items-center gap-1 transition"
+                            onClick={() => handlePublishClick(p)}
+                            disabled={busyPerfumeId === p.id}
+                            className="inline-block rounded-lg bg-bar px-2 py-1 text-[11px] font-semibold text-paper transition hover:bg-ink disabled:opacity-50"
+                            title="Terbitkan ke katalog publik (validasi dulu)"
                           >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>{translations[locale].admin.approve}</span>
+                            {busyPerfumeId === p.id ? '…' : 'Publish'}
                           </button>
                         )}
-                        {r.status === 'approved' && (
+                        {p.data_status === 'published' && (
                           <button
-                            onClick={() => onRejectReview(r.id)}
-                            className="px-3 py-1.5 border border-warning text-warning hover:bg-white text-xs font-medium"
+                            onClick={() => handleUnpublishClick(p)}
+                            disabled={busyPerfumeId === p.id}
+                            className="inline-block rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-medium text-ink transition hover:bg-gray-100 disabled:opacity-50"
+                            title="Tarik dari katalog publik (kembali ke draft)"
                           >
-                            {translations[locale].admin.suspend}
+                            {busyPerfumeId === p.id ? '…' : 'Unpublish'}
                           </button>
                         )}
                         <button
-                          onClick={() => setPendingDelete({
-                            kind: 'review',
-                            id: r.id,
-                            label: targetPerfume
-                              ? `${translations[locale].admin.confirmDeleteReviewLabel} ${targetPerfume.brand} — ${targetPerfume.name} (${r.user_name})`
-                              : `${translations[locale].admin.confirmDeleteReviewLabel} ${r.perfume_id} (${r.user_name})`,
-                          })}
-                          className="px-2.5 py-1.5 border border-hairline text-error hover:bg-white text-xs font-medium"
-                          title={translations[locale].admin.deletePermanentTitle}
-                          aria-label={translations[locale].admin.deletePermanentTitle}
+                          onClick={() => handleOpenEdit(p)}
+                          className="inline-block rounded-lg border border-gray-200 bg-white p-1.5 text-secondary transition hover:bg-gray-100 hover:text-ink"
+                          title={translations[locale].admin.editPerfumeTitle}
+                          aria-label={translations[locale].admin.editPerfumeTitle}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Edit3 className="h-3.5 w-3.5" />
                         </button>
-                      </div>
-                    </div>
-
-                    <div className="p-3 bg-surface border border-hairline space-y-1 text-xs">
-                      {r.title && <h5 className="font-display font-bold text-sm">"{r.title}"</h5>}
-                      <p className="text-bar leading-relaxed italic">"{r.review_text}"</p>
-                      {((r.pros && r.pros.length > 0) || (r.cons && r.cons.length > 0)) && (
-                        <div className="pt-2 flex flex-wrap gap-2 text-[12px] font-mono">
-                          {r.pros?.map((pro, i) => (
-                            <span key={i} className="text-success bg-white px-2 py-0.5 border border-success">
-                              + {pro}
-                            </span>
-                          ))}
-                          {r.cons?.map((con, i) => (
-                            <span key={i} className="text-warning bg-white px-2 py-0.5 border border-warning">
-                              - {con}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {/* TAB 4: WAITLIST DEMAND (Firestore, Sprint 4) */}
-      {activeTab === 'waitlist' && (
-        <div className="space-y-6">
-          <div className="bg-white p-6 border border-hairline space-y-4">
-            <div className="flex flex-wrap justify-between items-center gap-2 border-b border-hairline pb-3">
-              <div>
-                <h2 className="font-display text-xl font-bold">{translations[locale].admin.waitlistTitle}</h2>
-                <p className="text-xs text-secondary">{translations[locale].admin.waitlistSubtitle}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-mono text-bar font-bold">
-                  {fmt(translations[locale].admin.registeredCount, waitlistEntries.length)}
-                </span>
-                {waitlistEntries.length > 0 && (
-                  <button
-                    onClick={handleExportWaitlistCsv}
-                    className="px-3 py-1 bg-surface border border-hairline text-xs font-medium hover:bg-surface flex items-center gap-1.5 transition"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>{translations[locale].admin.exportCsv}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-4 text-xs">
-              <span className="text-success font-medium">{fmt(translations[locale].admin.waitlistConfirmed, confirmedWaitlistCount)}</span>
-              <span className="text-warning font-medium">{fmt(translations[locale].admin.waitlistPending, pendingWaitlistCount)}</span>
-            </div>
-
-            {!waitlistLoaded ? (
-              <div className="p-8 text-center text-xs text-secondary bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.waitlistLoading}
-              </div>
-            ) : waitlistError ? (
-              <div className="p-8 text-center text-xs text-error bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.waitlistLoadError}
-              </div>
-            ) : waitlistEntries.length === 0 ? (
-              <div className="p-8 text-center text-xs text-secondary bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.waitlistEmpty}
-              </div>
-            ) : (
-              <div className="overflow-x-auto border border-hairline">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-surface border-b border-hairline font-mono text-[12px]">
-                    <tr>
-                      <th className="p-3">{translations[locale].admin.thPerfume}</th>
-                      <th className="p-3">{translations[locale].admin.thSize}</th>
-                      <th className="p-3">{translations[locale].admin.thContact}</th>
-                      <th className="p-3">{translations[locale].admin.thStatus}</th>
+                        <button
+                          onClick={() => setPendingDelete({ kind: 'perfume', id: p.id, label: `${p.brand} — ${p.name}` })}
+                          className="inline-block rounded-lg border border-gray-200 bg-white p-1.5 text-error transition hover:bg-gray-100"
+                          title={translations[locale].admin.deletePerfumeTitle}
+                          aria-label={translations[locale].admin.deletePerfumeTitle}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y border-hairline font-mono text-[12px]">
-                    {waitlistEntries.map((w) => {
-                      const perfume = perfumes.find(p => p.id === w.perfume_id);
-                      const confirmed = w.status === 'active' || w.status === 'notified';
-                      return (
-                        <tr key={w.id} className="hover:bg-surface">
-                          <td className="p-3 font-sans font-medium">{perfume ? `${perfume.brand} - ${perfume.name}` : w.perfume_id}</td>
-                          <td className="p-3 font-bold">{w.size_ml} ml</td>
-                          <td className="p-3 text-secondary">{w.email}{w.whatsapp_number ? ` (${w.whatsapp_number})` : ''}</td>
-                          <td className="p-3">
-                            <span className={`px-2 py-0.5 text-[12px] font-bold ${confirmed ? 'bg-ink text-paper' : w.status === 'pending_confirm' ? 'bg-white text-ink border border-ink' : 'bg-surface text-secondary'}`}>
-                              {w.status}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* TAB 5: FEATURE FLAGS CONTROLLER */}
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {activeTab === 'orders' && (
-        <div className="space-y-6">
-          <div className="bg-white p-6 border border-hairline space-y-4">
-            <div className="border-b border-hairline pb-3">
-              <h2 className="font-display text-xl font-bold">{translations[locale].admin.ordersTitle}</h2>
-              <p className="text-xs text-secondary">{translations[locale].admin.ordersSubtitle}</p>
+        {activeTab === 'products' && (
+          <section className="space-y-5 rounded-xl border border-gray-200 bg-white p-6">
+            <div className="border-b border-gray-200 pb-4">
+              <h2 className="font-sans text-xl font-bold text-ink">{admin.productsTitle}</h2>
+              <p className="mt-1 text-sm text-muted">{admin.productsSubtitle}</p>
             </div>
-
-            {!salesOrdersLoaded ? (
-              <div className="p-8 text-center text-xs text-secondary bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.ordersLoading}
-              </div>
-            ) : salesOrdersError ? (
-              <div className="p-8 text-center text-xs text-error bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.ordersLoadError}
-              </div>
-            ) : salesOrders.length === 0 ? (
-              <div className="p-8 text-center text-xs text-secondary bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.ordersEmpty}
-              </div>
+            <div className="rounded-xl border border-warning bg-white p-4 text-sm text-ink">
+              {admin.productsDummyNotice}
+            </div>
+            {resolvedDecants.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-sm text-muted">{admin.productsEmpty}</div>
             ) : (
-              <div className="overflow-x-auto border border-hairline">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-surface border-b border-hairline font-mono text-[12px]">
+              <div className="overflow-x-auto rounded-xl border border-gray-200">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
                     <tr>
-                      <th className="p-3">{translations[locale].admin.thOrder}</th>
-                      <th className="p-3">{translations[locale].admin.thBuyer}</th>
-                      <th className="p-3">{translations[locale].admin.thItems}</th>
-                      <th className="p-3">{translations[locale].admin.thTotal}</th>
-                      <th className="p-3">{translations[locale].admin.thOrderStatus}</th>
-                      <th className="p-3">{translations[locale].admin.thDate}</th>
-                      <th className="p-3">{translations[locale].admin.trackingPlaceholder}</th>
-                      <th className="p-3">Aksi</th>
+                      <th className="p-3">{admin.productsThProduct}</th>
+                      <th className="p-3">{admin.productsThSize}</th>
+                      <th className="p-3">{admin.productsThStatus}</th>
+                      <th className="p-3">{admin.productsThPreview}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y border-hairline text-[12px]">
-                    {salesOrders.map(order => {
-                      const next = nextAdminStatuses(order.status);
+                  <tbody className="divide-y divide-gray-200">
+                    {resolvedDecants.map(({ decant, perfume }) => {
+                      const photo = perfume.image_url;
+                      const preview = decant.status === 'inStock' ? 'In stock (dummy)'
+                        : decant.status === 'upcoming' ? 'Upcoming (dummy)' : 'Waitlist (dummy)';
                       return (
-                        <tr key={order.id} className="hover:bg-surface align-top">
-                          <td className="p-3 font-mono font-bold">{order.order_number}</td>
-                          <td className="p-3 text-secondary">{order.buyer_email}</td>
+                        <tr key={decant.id} className="transition hover:bg-gray-100">
                           <td className="p-3">
-                            {order.items.map(item => (
-                              <span key={item.perfume_id} className="block">
-                                {item.brand} {item.name} × {item.quantity}
-                              </span>
-                            ))}
-                            <span className="block text-secondary">
-                              {order.shipping.courier.toUpperCase()} · {order.shipping.method}
-                            </span>
-                          </td>
-                          <td className="p-3 font-mono">{formatCurrency(order.total_idr, locale)}</td>
-                          <td className="p-3">
-                            <span className={`px-2 py-0.5 text-[12px] font-bold ${order.status === 'batal' ? 'bg-error text-paper' : order.status === 'selesai' ? 'bg-ink text-paper' : 'bg-surface text-ink border border-ink'}`}>
-                              {orderStatusLabel(order.status)}
-                            </span>
-                          </td>
-                          <td className="p-3 font-mono text-secondary">{order.created_at.slice(0, 10)}</td>
-                          <td className="p-3">
-                            <input
-                              type="text"
-                              value={trackingDrafts[order.id] ?? order.tracking_number ?? ''}
-                              onChange={e => {
-                                setTrackingDrafts(d => ({ ...d, [order.id]: e.target.value }));
-                                setTrackingSavedId(null);
-                              }}
-                              onBlur={() => handleSaveTracking(order)}
-                              placeholder={translations[locale].admin.trackingPlaceholder}
-                              aria-label={`${translations[locale].admin.trackingPlaceholder} ${order.order_number}`}
-                              className="w-32 min-h-[44px] border border-border bg-paper px-2 text-[12px] text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
-                            />
-                            {trackingSavedId === order.id && (
-                              <span className="block text-[11px] text-success mt-1">{translations[locale].admin.trackingSaved}</span>
-                            )}
-                          </td>
-                          <td className="p-3">
-                            <div className="flex flex-col gap-1.5">
-                              {next.map(s => (
-                                <button
-                                  key={s}
-                                  type="button"
-                                  disabled={updatingOrderId === order.id}
-                                  onClick={() => handleAdvanceOrder(order, s)}
-                                  className="min-h-[36px] px-3 bg-bar hover:bg-ink disabled:opacity-50 text-paper text-[12px] font-bold transition whitespace-nowrap cursor-pointer"
-                                >
-                                  {fmt(translations[locale].admin.advanceButton, orderStatusLabel(s))}
-                                </button>
-                              ))}
+                            <div className="flex items-center gap-3">
+                              {photo ? (
+                                <img src={photo} alt="" className="h-9 w-9 rounded-lg object-cover" />
+                              ) : (
+                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-secondary">
+                                  <Package className="h-4 w-4" />
+                                </span>
+                              )}
+                              <span><span className="block text-secondary">{perfume.brand}</span><strong>{perfume.name}</strong></span>
                             </div>
                           </td>
+                          <td className="p-3">{decant.sizeMl} ml</td>
+                          <td className="p-3"><span className="rounded-full bg-warning px-2 py-1 font-bold text-paper">{admin.productsRealStatus}</span></td>
+                          <td className="p-3 text-secondary">{preview}</td>
                         </tr>
                       );
                     })}
@@ -1208,239 +918,421 @@ export function AdminDashboardView({
                 </table>
               </div>
             )}
-          </div>
-        </div>
-      )}
+          </section>
+        )}
 
-      {/* TAB: CERITA YANG DIBAGIKAN (Fase N13, P11) */}
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {activeTab === 'shared' && (
-        <div className="space-y-6">
-          <div className="bg-white p-6 border border-hairline space-y-4">
-            <div className="border-b border-hairline pb-3">
-              <h2 className="font-display text-xl font-bold">{translations[locale].admin.sharedTitle}</h2>
-              <p className="text-xs text-secondary">{translations[locale].admin.sharedSubtitle}</p>
+        {activeTab === 'reviews' && (
+          <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
+              <div>
+                <h2 className="font-display text-2xl font-bold">{translations[locale].admin.reviewsTitle}</h2>
+                <p className="text-xs text-muted">{translations[locale].admin.reviewsSubtitle}</p>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs">
+                {[
+                  { id: 'pending', label: translations[locale].admin.filterPending },
+                  { id: 'approved', label: translations[locale].admin.reviewApproved },
+                  { id: 'all', label: translations[locale].admin.filterAll }
+                ].map(f => (
+                  <button
+                    key={f.id}
+                    onClick={() => setReviewFilter(f.id as any)}
+                    className={`rounded-full border px-3 py-1.5 transition ${
+                      reviewFilter === f.id ? 'border-bar bg-bar font-bold text-paper' : 'border-gray-200 bg-white hover:bg-gray-100'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {!sharedLoaded ? (
-              <div className="p-8 text-center text-xs text-secondary bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.sharedLoading}
-              </div>
-            ) : sharedError ? (
-              <div className="p-8 text-center text-xs text-error bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.sharedLoadError}
-              </div>
-            ) : sharedStories.length === 0 ? (
-              <div className="p-8 text-center text-xs text-secondary bg-surface border border-dashed border-hairline">
-                {translations[locale].admin.sharedEmpty}
+            {filteredReviews.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-gray-200 bg-white p-8 text-center text-xs text-muted">
+                {translations[locale].admin.reviewsEmpty}
               </div>
             ) : (
-              <div className="overflow-x-auto border border-hairline">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-surface border-b border-hairline font-mono text-[12px]">
-                    <tr>
-                      <th className="p-3">{translations[locale].admin.thStory}</th>
-                      <th className="p-3">{translations[locale].admin.thAuthor}</th>
-                      <th className="p-3">{translations[locale].admin.thSharedStatus}</th>
-                      <th className="p-3">{translations[locale].admin.thReports}</th>
-                      <th className="p-3">{translations[locale].admin.thSharedDate}</th>
-                      <th className="p-3">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y border-hairline text-[12px]">
-                    {sharedStories.map(story => (
-                      <tr key={story.token} className="hover:bg-surface align-top">
-                        <td className="p-3">
-                          <span className="block font-bold">{story.title || '—'}</span>
-                          <span className="block text-secondary">{story.perfume_brand} · {story.perfume_name}</span>
-                          <span className="block text-secondary">
-                            {story.body.length > 120 ? `${story.body.slice(0, 120)}…` : story.body}
-                          </span>
-                        </td>
-                        <td className="p-3 text-secondary">{story.display_name ?? '—'}</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 text-[12px] font-bold ${story.revoked ? 'bg-error text-paper' : 'bg-ink text-paper'}`}>
-                            {story.revoked ? translations[locale].admin.sharedRevoked : translations[locale].admin.sharedActive}
-                          </span>
-                        </td>
-                        <td className="p-3 font-mono">{story.report_count}</td>
-                        <td className="p-3 font-mono text-secondary">{story.created_at.slice(0, 10)}</td>
-                        <td className="p-3">
+              <div className="space-y-4">
+                {filteredReviews.map(r => {
+                  const targetPerfume = perfumes.find(p => p.id === r.perfume_id);
+                  return (
+                    <div key={r.id} className="space-y-3 rounded-xl border border-gray-200 bg-white p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${
+                              r.status === 'approved' ? 'bg-success text-paper' : 'bg-warning text-paper'
+                            }`}>
+                              {r.status === 'approved' ? translations[locale].admin.reviewApproved : translations[locale].admin.reviewPendingBadge}
+                            </span>
+                            <span className="font-sans text-sm font-bold">
+                              {targetPerfume ? `${targetPerfume.brand} - ${targetPerfume.name}` : r.perfume_id}
+                            </span>
+                          </div>
+                          <p className="pt-0.5 text-xs text-muted">
+                            {translations[locale].admin.reviewBy} <strong>{r.user_name}</strong> · Rating: <strong>{r.rating}/5</strong> · {translations[locale].admin.reviewLongevity} <strong>{r.longevity_band || '–'}</strong> · Sillage: <strong>{r.sillage || '–'}</strong>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {r.status !== 'approved' && (
+                            <button
+                              onClick={() => onApproveReview(r.id)}
+                              className="flex items-center gap-1 rounded-lg bg-success px-3 py-1.5 text-xs font-semibold text-paper transition hover:opacity-90"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              <span>{translations[locale].admin.approve}</span>
+                            </button>
+                          )}
+                          {r.status === 'approved' && (
+                            <button
+                              onClick={() => onRejectReview(r.id)}
+                              className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-gray-100"
+                            >
+                              {translations[locale].admin.suspend}
+                            </button>
+                          )}
                           <button
-                            type="button"
-                            disabled={story.revoked || revokingToken === story.token}
-                            onClick={() => void handleRevokeSharedStory(story)}
-                            className="min-h-[44px] px-3 bg-bar hover:bg-ink disabled:opacity-50 text-paper text-[12px] font-bold transition whitespace-nowrap cursor-pointer"
+                            onClick={() => setPendingDelete({
+                              kind: 'review',
+                              id: r.id,
+                              label: targetPerfume
+                                ? `${translations[locale].admin.confirmDeleteReviewLabel} ${targetPerfume.brand} — ${targetPerfume.name} (${r.user_name})`
+                                : `${translations[locale].admin.confirmDeleteReviewLabel} ${r.perfume_id} (${r.user_name})`,
+                            })}
+                            className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-error transition hover:bg-gray-100"
+                            title={translations[locale].admin.deletePermanentTitle}
+                            aria-label={translations[locale].admin.deletePermanentTitle}
                           >
-                            {translations[locale].admin.revokeSharedButton}
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </div>
+                      </div>
+                      <div className="space-y-1 rounded-xl border border-gray-200 bg-gray-100 p-3 text-xs">
+                        {r.title && <h5 className="font-sans text-sm font-bold">"{r.title}"</h5>}
+                        <p className="italic leading-relaxed text-ink">"{r.review_text}"</p>
+                        {((r.pros && r.pros.length > 0) || (r.cons && r.cons.length > 0)) && (
+                          <div className="flex flex-wrap gap-2 pt-2 text-xs">
+                            {r.pros?.map((pro, i) => (
+                              <span key={i} className="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-ink">+ {pro}</span>
+                            ))}
+                            {r.cons?.map((con, i) => (
+                              <span key={i} className="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-ink">- {con}</span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* TAB 5: FEATURE FLAGS CONTROLLER */}
-      {/* ══════════════════════════════════════════════════════════════════ */}
-      {activeTab === 'flags' && (
-        <div className="bg-white p-6 border border-hairline space-y-5">
-          <div className="border-b border-hairline pb-4">
-            <h2 className="font-display text-2xl font-bold">{translations[locale].admin.flagsTitle}</h2>
-            <p className="text-xs text-secondary">{translations[locale].admin.flagsSubtitle}</p>
-            <p className="text-xs text-secondary">{translations[locale].admin.flagsReadOnlyNote}</p>
-          </div>
-
-          <div className="space-y-3 text-xs">
-            {[
-              {
-                key: 'affiliate_buttons',
-                title: 'Tombol Pembelian Afiliasi Marketplace (Shopee / Tokopedia)',
-                desc: 'Menampilkan tombol beli resmi dengan pelacakan parameter click_id 302.',
-                status: featureFlags['affiliate_buttons'] ?? true
-              },
-              {
-                key: 'community_reviews',
-                title: 'Sistem Ulasan & Rating Komunitas',
-                desc: 'Mengizinkan pengguna menulis ulasan multi-kriteria untuk katalog wewangian.',
-                status: featureFlags['community_reviews'] ?? true
-              }
-            ].map(flag => (
-              <div key={flag.key} className="p-4 border border-hairline flex items-center justify-between gap-4 hover:border-ink transition">
-                <div className="space-y-0.5 pr-4">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-sm text-bar">{flag.title}</span>
-                    <code className="text-[12px] font-mono bg-surface px-1.5 py-0.5 border border-hairline">
-                      {flag.key}
-                    </code>
-                  </div>
-                  <p className="text-[12px] text-secondary">{flag.desc}</p>
+        {activeTab === 'waitlist' && (
+          <div className="space-y-6">
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-3">
+                <div>
+                  <h2 className="font-display text-xl font-bold">{translations[locale].admin.waitlistTitle}</h2>
+                  <p className="text-xs text-muted">{translations[locale].admin.waitlistSubtitle}</p>
                 </div>
-
-                <span
-                  className={`px-4 py-2 border text-xs font-semibold flex items-center gap-2 transition shrink-0 ${
-                    flag.status ? 'bg-bar text-paper border-ink' : 'bg-white text-secondary border-hairline'
-                  }`}
-                >
-                  {flag.status ? (
-                    <>
-                      <ToggleRight className="w-4 h-4 text-success" />
-                      <span>AKTIF (ON)</span>
-                    </>
-                  ) : (
-                    <>
-                      <ToggleLeft className="w-4 h-4 text-secondary" />
-                      <span>NONAKTIF (OFF)</span>
-                    </>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold text-ink">{fmt(translations[locale].admin.registeredCount, waitlistEntries.length)}</span>
+                  {waitlistEntries.length > 0 && (
+                    <button
+                      onClick={handleExportWaitlistCsv}
+                      className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium transition hover:bg-gray-100"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>{translations[locale].admin.exportCsv}</span>
+                    </button>
                   )}
-                </span>
+                </div>
               </div>
-            ))}
+              <div className="flex flex-wrap gap-4 text-xs">
+                <span className="font-medium text-secondary">{fmt(translations[locale].admin.waitlistConfirmed, confirmedWaitlistCount)}</span>
+                <span className="font-medium text-secondary">{fmt(translations[locale].admin.waitlistPending, pendingWaitlistCount)}</span>
+              </div>
+              {!waitlistLoaded ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{translations[locale].admin.waitlistLoading}</div>
+              ) : waitlistError ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-error">{translations[locale].admin.waitlistLoadError}</div>
+              ) : waitlistEntries.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{translations[locale].admin.waitlistEmpty}</div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                      <tr>
+                        <th className="p-3">{translations[locale].admin.thPerfume}</th>
+                        <th className="p-3">{translations[locale].admin.thSize}</th>
+                        <th className="p-3">{translations[locale].admin.thContact}</th>
+                        <th className="p-3">{translations[locale].admin.thStatus}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 text-xs">
+                      {waitlistEntries.map(w => {
+                        const perfume = perfumes.find(p => p.id === w.perfume_id);
+                        const confirmed = w.status === 'active' || w.status === 'notified';
+                        return (
+                          <tr key={w.id} className="transition hover:bg-gray-100">
+                            <td className="p-3 font-medium">{perfume ? `${perfume.brand} - ${perfume.name}` : w.perfume_id}</td>
+                            <td className="p-3 font-bold">{w.size_ml} ml</td>
+                            <td className="p-3 text-secondary">{w.email}{w.whatsapp_number ? ` (${w.whatsapp_number})` : ''}</td>
+                            <td className="p-3">
+                              <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${confirmed ? 'bg-success text-paper' : w.status === 'pending_confirm' ? 'bg-warning text-paper' : 'border border-gray-200 bg-gray-100 text-ink'}`}>
+                                {w.status}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* ── ADD / EDIT PERFUME MODAL ── */}
+        {activeTab === 'orders' && (
+          <div className="space-y-6">
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="border-b border-gray-200 pb-3">
+                <h2 className="font-sans text-xl font-bold">{translations[locale].admin.ordersTitle}</h2>
+                <p className="text-xs text-muted">{translations[locale].admin.ordersSubtitle}</p>
+              </div>
+              {!salesOrdersLoaded ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{translations[locale].admin.ordersLoading}</div>
+              ) : salesOrdersError ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-error">{translations[locale].admin.ordersLoadError}</div>
+              ) : salesOrders.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{translations[locale].admin.ordersEmpty}</div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                      <tr>
+                        <th className="p-3">{translations[locale].admin.thOrder}</th>
+                        <th className="p-3">{translations[locale].admin.thBuyer}</th>
+                        <th className="p-3">{translations[locale].admin.thItems}</th>
+                        <th className="p-3">{translations[locale].admin.thTotal}</th>
+                        <th className="p-3">{translations[locale].admin.thOrderStatus}</th>
+                        <th className="p-3">{translations[locale].admin.thDate}</th>
+                        <th className="p-3">{translations[locale].admin.trackingPlaceholder}</th>
+                        <th className="p-3">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 text-xs">
+                      {salesOrders.map(order => {
+                        const next = nextAdminStatuses(order.status);
+                        return (
+                          <tr key={order.id} className="align-top transition hover:bg-gray-100">
+                            <td className="p-3 font-bold">{order.order_number}</td>
+                            <td className="p-3 text-secondary">{order.buyer_email}</td>
+                            <td className="p-3">
+                              {order.items.map(item => <span key={item.perfume_id} className="block">{item.brand} {item.name} × {item.quantity}</span>)}
+                              <span className="block text-secondary">{order.shipping.courier.toUpperCase()} · {order.shipping.method}</span>
+                            </td>
+                            <td className="p-3">{formatCurrency(order.total_idr, locale)}</td>
+                            <td className="p-3">
+                              <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${order.status === 'batal' ? 'bg-error text-paper' : order.status === 'selesai' ? 'bg-success text-paper' : 'border border-gray-200 bg-gray-100 text-ink'}`}>
+                                {orderStatusLabel(order.status)}
+                              </span>
+                            </td>
+                            <td className="p-3 text-secondary">{order.created_at.slice(0, 10)}</td>
+                            <td className="p-3">
+                              <input
+                                type="text"
+                                value={trackingDrafts[order.id] ?? order.tracking_number ?? ''}
+                                onChange={e => {
+                                  setTrackingDrafts(d => ({ ...d, [order.id]: e.target.value }));
+                                  setTrackingSavedId(null);
+                                }}
+                                onBlur={() => handleSaveTracking(order)}
+                                placeholder={translations[locale].admin.trackingPlaceholder}
+                                aria-label={`${translations[locale].admin.trackingPlaceholder} ${order.order_number}`}
+                                className="min-h-[44px] w-32 rounded-lg border border-gray-200 bg-white px-2 text-xs text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+                              />
+                              {trackingSavedId === order.id && <span className="mt-1 block text-[11px] text-secondary">{translations[locale].admin.trackingSaved}</span>}
+                            </td>
+                            <td className="p-3">
+                              <div className="flex flex-col gap-1.5">
+                                {next.map(s => (
+                                  <button
+                                    key={s}
+                                    type="button"
+                                    disabled={updatingOrderId === order.id}
+                                    onClick={() => handleAdvanceOrder(order, s)}
+                                    className="min-h-[36px] cursor-pointer whitespace-nowrap rounded-lg bg-bar px-3 text-xs font-bold text-paper transition hover:bg-ink disabled:opacity-50"
+                                  >
+                                    {fmt(translations[locale].admin.advanceButton, orderStatusLabel(s))}
+                                  </button>
+                                ))}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'shared' && (
+          <div className="space-y-6">
+            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+              <div className="border-b border-gray-200 pb-3">
+                <h2 className="font-sans text-xl font-bold">{translations[locale].admin.sharedTitle}</h2>
+                <p className="text-xs text-muted">{translations[locale].admin.sharedSubtitle}</p>
+              </div>
+              {!sharedLoaded ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{translations[locale].admin.sharedLoading}</div>
+              ) : sharedError ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-error">{translations[locale].admin.sharedLoadError}</div>
+              ) : sharedStories.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{translations[locale].admin.sharedEmpty}</div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
+                      <tr>
+                        <th className="p-3">{translations[locale].admin.thStory}</th>
+                        <th className="p-3">{translations[locale].admin.thAuthor}</th>
+                        <th className="p-3">{translations[locale].admin.thSharedStatus}</th>
+                        <th className="p-3">{translations[locale].admin.thReports}</th>
+                        <th className="p-3">{translations[locale].admin.thSharedDate}</th>
+                        <th className="p-3">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 text-xs">
+                      {sharedStories.map(story => (
+                        <tr key={story.token} className="align-top transition hover:bg-gray-100">
+                          <td className="p-3">
+                            <span className="block font-bold">{story.title || '—'}</span>
+                            <span className="block text-secondary">{story.perfume_brand} · {story.perfume_name}</span>
+                            <span className="block text-secondary">{story.body.length > 120 ? `${story.body.slice(0, 120)}…` : story.body}</span>
+                          </td>
+                          <td className="p-3 text-secondary">{story.display_name ?? '—'}</td>
+                          <td className="p-3">
+                            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${story.revoked ? 'bg-error text-paper' : 'bg-success text-paper'}`}>
+                              {story.revoked ? translations[locale].admin.sharedRevoked : translations[locale].admin.sharedActive}
+                            </span>
+                          </td>
+                          <td className="p-3">{story.report_count}</td>
+                          <td className="p-3 text-secondary">{story.created_at.slice(0, 10)}</td>
+                          <td className="p-3">
+                            <button
+                              type="button"
+                              disabled={story.revoked || revokingToken === story.token}
+                              onClick={() => void handleRevokeSharedStory(story)}
+                              className="min-h-[44px] cursor-pointer whitespace-nowrap rounded-lg bg-bar px-3 text-xs font-bold text-paper transition hover:bg-ink disabled:opacity-50"
+                            >
+                              {translations[locale].admin.revokeSharedButton}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'flags' && (
+          <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-6">
+            <div className="border-b border-gray-200 pb-4">
+              <h2 className="font-display text-2xl font-bold">{translations[locale].admin.flagsTitle}</h2>
+              <p className="text-xs text-muted">{translations[locale].admin.flagsSubtitle}</p>
+              <p className="text-xs text-muted">{translations[locale].admin.flagsReadOnlyNote}</p>
+            </div>
+            <div className="space-y-3 text-xs">
+              {[
+                {
+                  key: 'affiliate_buttons',
+                  title: 'Tombol Pembelian Afiliasi Marketplace (Shopee / Tokopedia)',
+                  desc: 'Menampilkan tombol beli resmi dengan pelacakan parameter click_id 302.',
+                  status: featureFlags['affiliate_buttons'] ?? true
+                },
+                {
+                  key: 'community_reviews',
+                  title: 'Sistem Ulasan & Rating Komunitas',
+                  desc: 'Mengizinkan pengguna menulis ulasan multi-kriteria untuk katalog wewangian.',
+                  status: featureFlags['community_reviews'] ?? true
+                }
+              ].map(flag => (
+                <div key={flag.key} className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 p-4 transition hover:bg-gray-100">
+                  <div className="space-y-0.5 pr-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-ink">{flag.title}</span>
+                      <code className="rounded border border-gray-200 bg-white px-1.5 py-0.5 text-xs">{flag.key}</code>
+                    </div>
+                    <p className="text-xs text-secondary">{flag.desc}</p>
+                  </div>
+                  <span className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold ${
+                    flag.status ? 'bg-success text-paper' : 'border border-gray-200 bg-gray-100 text-ink'
+                  }`}>
+                    {flag.status ? (
+                      <><ToggleRight className="h-4 w-4" /><span>AKTIF (ON)</span></>
+                    ) : (
+                      <><ToggleLeft className="h-4 w-4" /><span>NONAKTIF (OFF)</span></>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+
       {isAddPerfumeOpen && (
-        <div className="fixed inset-0 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-paper border border-bar max-w-lg w-full my-8 p-6 space-y-4 shadow-sheet relative text-xs">
-            <button 
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/60 p-4 backdrop-blur-xs">
+          <div className="relative my-8 w-full max-w-lg space-y-4 rounded-2xl border border-gray-200 bg-white p-6 text-xs">
+            <button
               onClick={() => setIsAddPerfumeOpen(false)}
-              className="absolute top-4 right-4 p-1 text-secondary hover:text-ink"
+              className="absolute right-4 top-4 rounded-lg p-1 text-secondary transition hover:bg-gray-100 hover:text-ink"
             >
-              <X className="w-5 h-5" />
+              <X className="h-5 w-5" />
             </button>
-
-            <div className="border-b border-hairline pb-3">
-              <span className="text-[12px] font-mono uppercase text-bar font-bold">
-                {translations[locale].admin.crudKicker}
-              </span>
-              <h4 className="font-display text-2xl font-bold">
+            <div className="border-b border-gray-200 pb-3">
+              <span className="text-xs font-bold uppercase text-secondary">{translations[locale].admin.crudKicker}</span>
+              <h4 className="font-sans text-2xl font-bold">
                 {editingPerfume ? fmt(translations[locale].admin.formEditTitle, editingPerfume.name) : translations[locale].admin.formAddTitle}
               </h4>
             </div>
-
             <form onSubmit={handleSavePerfumeSubmit} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-name" className="font-semibold block">{translations[locale].admin.formName} *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formName}
-                    id="admin-perfume-name"
-                    name="perfume-name"
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={e => setFormName(e.target.value)}
-                    placeholder={translations[locale].admin.formNameExample}
-                    className="w-full p-2 bg-white border border-hairline focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
-                  />
-                  {formErrors.name && <p className="text-error text-[11px]">{formErrors.name}</p>}
+                  <label htmlFor="admin-perfume-name" className="block font-semibold">{translations[locale].admin.formName} *</label>
+                  <input type="text" required value={formName} id="admin-perfume-name" name="perfume-name" autoComplete="off" spellCheck={false} onChange={e => setFormName(e.target.value)} placeholder={translations[locale].admin.formNameExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
+                  {formErrors.name && <p className="text-[11px] text-error">{formErrors.name}</p>}
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-brand" className="font-semibold block">{translations[locale].admin.formBrand} *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formBrand}
-                    id="admin-perfume-brand"
-                    name="perfume-brand"
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={e => setFormBrand(e.target.value)}
-                    placeholder={translations[locale].admin.formBrandExample}
-                    className="w-full p-2 bg-white border border-hairline focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
-                  />
-                  {formErrors.brand && <p className="text-error text-[11px]">{formErrors.brand}</p>}
+                  <label htmlFor="admin-perfume-brand" className="block font-semibold">{translations[locale].admin.formBrand} *</label>
+                  <input type="text" required value={formBrand} id="admin-perfume-brand" name="perfume-brand" autoComplete="off" spellCheck={false} onChange={e => setFormBrand(e.target.value)} placeholder={translations[locale].admin.formBrandExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
+                  {formErrors.brand && <p className="text-[11px] text-error">{formErrors.brand}</p>}
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-family" className="font-semibold block">{translations[locale].admin.formFamily}</label>
-                  <input
-                    type="text"
-                    value={formFamily}
-                    id="admin-perfume-family"
-                    name="perfume-family"
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={e => setFormFamily(e.target.value)}
-                    placeholder="mis. Woody"
-                    className="w-full p-2 bg-white border border-hairline"
-                  />
+                  <label htmlFor="admin-perfume-family" className="block font-semibold">{translations[locale].admin.formFamily}</label>
+                  <input type="text" value={formFamily} id="admin-perfume-family" name="perfume-family" autoComplete="off" spellCheck={false} onChange={e => setFormFamily(e.target.value)} placeholder="mis. Woody" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-family-secondary" className="font-semibold block">Family sekunder</label>
-                  <input
-                    type="text"
-                    value={formSecondaryFamily}
-                    id="admin-perfume-family-secondary"
-                    name="perfume-family-secondary"
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={e => setFormSecondaryFamily(e.target.value)}
-                    placeholder="mis. Fruity — kosong bila belum ada"
-                    className="w-full p-2 bg-white border border-hairline"
-                  />
+                  <label htmlFor="admin-perfume-family-secondary" className="block font-semibold">Family sekunder</label>
+                  <input type="text" value={formSecondaryFamily} id="admin-perfume-family-secondary" name="perfume-family-secondary" autoComplete="off" spellCheck={false} onChange={e => setFormSecondaryFamily(e.target.value)} placeholder="mis. Fruity — kosong bila belum ada" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                 </div>
               </div>
-
               <div className="grid grid-cols-3 gap-2">
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-gender" className="font-semibold block">Gender</label>
-                  <select
-                    value={formGender}
-                    id="admin-perfume-gender"
-                    name="perfume-gender"
-                    onChange={e => setFormGender(e.target.value)}
-                    className="w-full p-2 bg-white border border-hairline"
-                  >
+                  <label htmlFor="admin-perfume-gender" className="block font-semibold">Gender</label>
+                  <select value={formGender} id="admin-perfume-gender" name="perfume-gender" onChange={e => setFormGender(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
                     <option value="">— belum ada data —</option>
                     <option value="feminine">Feminine</option>
                     <option value="masculine">Masculine</option>
@@ -1448,14 +1340,8 @@ export function AdminDashboardView({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-season" className="font-semibold block">Musim</label>
-                  <select
-                    value={formSeason}
-                    id="admin-perfume-season"
-                    name="perfume-season"
-                    onChange={e => setFormSeason(e.target.value)}
-                    className="w-full p-2 bg-white border border-hairline"
-                  >
+                  <label htmlFor="admin-perfume-season" className="block font-semibold">Musim</label>
+                  <select value={formSeason} id="admin-perfume-season" name="perfume-season" onChange={e => setFormSeason(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
                     <option value="">— belum ada data —</option>
                     <option value="all-season">Sepanjang tahun</option>
                     <option value="spring">Semi</option>
@@ -1465,359 +1351,158 @@ export function AdminDashboardView({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-concentration" className="font-semibold block">{translations[locale].admin.formConcentration} *</label>
-                  <select
-                    value={formConcentration}
-                    id="admin-perfume-concentration"
-                    name="perfume-concentration"
-                    onChange={e => setFormConcentration(e.target.value)}
-                    className="w-full p-2 bg-white border border-hairline"
-                  >
+                  <label htmlFor="admin-perfume-concentration" className="block font-semibold">{translations[locale].admin.formConcentration} *</label>
+                  <select value={formConcentration} id="admin-perfume-concentration" name="perfume-concentration" onChange={e => setFormConcentration(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
                     <option value="">— pilih —</option>
-                    {['EDC', 'EDT', 'EDP', 'Parfum', 'Extrait'].map(c => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
+                    {['EDC', 'EDT', 'EDP', 'Parfum', 'Extrait'].map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
-                  {formErrors.concentration && <p className="text-error text-[11px]">{formErrors.concentration}</p>}
+                  {formErrors.concentration && <p className="text-[11px] text-error">{formErrors.concentration}</p>}
                 </div>
               </div>
-
               <div className="grid grid-cols-3 gap-2">
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-origin" className="font-semibold block">{translations[locale].admin.formOrigin}</label>
-                  <select
-                    value={formOrigin}
-                    id="admin-perfume-origin"
-                    name="perfume-origin"
-                    onChange={e => setFormOrigin(e.target.value as any)}
-                    className="w-full p-2 bg-white border border-hairline"
-                  >
+                  <label htmlFor="admin-perfume-origin" className="block font-semibold">{translations[locale].admin.formOrigin}</label>
+                  <select value={formOrigin} id="admin-perfume-origin" name="perfume-origin" onChange={e => setFormOrigin(e.target.value as any)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
                     <option value="ID">{translations[locale].admin.formOriginLocal}</option>
                     <option value="INT">{translations[locale].admin.formOriginIntl}</option>
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-tier" className="font-semibold block">Market tier *</label>
-                  <select
-                    value={formMarketTier}
-                    id="admin-perfume-tier"
-                    name="perfume-tier"
-                    onChange={e => setFormMarketTier(e.target.value)}
-                    className="w-full p-2 bg-white border border-hairline"
-                  >
+                  <label htmlFor="admin-perfume-tier" className="block font-semibold">Market tier *</label>
+                  <select value={formMarketTier} id="admin-perfume-tier" name="perfume-tier" onChange={e => setFormMarketTier(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
                     <option value="">— pilih —</option>
-                    {['mass', 'designer', 'niche', 'indie'].map(t => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
+                    {['mass', 'designer', 'niche', 'indie'].map(t => <option key={t} value={t}>{t}</option>)}
                   </select>
-                  {formErrors.market_tier && <p className="text-error text-[11px]">{formErrors.market_tier}</p>}
+                  {formErrors.market_tier && <p className="text-[11px] text-error">{formErrors.market_tier}</p>}
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-year" className="font-semibold block">Tahun rilis</label>
-                  <input
-                    type="number"
-                    value={formReleaseYear}
-                    id="admin-perfume-year"
-                    name="perfume-year"
-                    onChange={e => setFormReleaseYear(e.target.value)}
-                    placeholder="kosong bila belum tahu"
-                    className="w-full p-2 bg-white border border-hairline font-mono"
-                  />
+                  <label htmlFor="admin-perfume-year" className="block font-semibold">Tahun rilis</label>
+                  <input type="number" value={formReleaseYear} id="admin-perfume-year" name="perfume-year" onChange={e => setFormReleaseYear(e.target.value)} placeholder="kosong bila belum tahu" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-price" className="font-semibold block">{translations[locale].admin.formPrice}</label>
-                  <input
-                    type="number"
-                    value={formPrice}
-                    id="admin-perfume-price"
-                    name="perfume-price"
-                    onChange={e => setFormPrice(e.target.value)}
-                    placeholder="kosong = Rp0 (harga belum terverifikasi)"
-                    className="w-full p-2 bg-white border border-hairline font-mono"
-                  />
+                  <label htmlFor="admin-perfume-price" className="block font-semibold">{translations[locale].admin.formPrice}</label>
+                  <input type="number" value={formPrice} id="admin-perfume-price" name="perfume-price" onChange={e => setFormPrice(e.target.value)} placeholder="kosong = Rp0 (harga belum terverifikasi)" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-size" className="font-semibold block">{translations[locale].admin.formSize}</label>
-                  <input
-                    type="number"
-                    value={formSize}
-                    id="admin-perfume-size"
-                    name="perfume-size"
-                    onChange={e => setFormSize(e.target.value)}
-                    placeholder="ml — kosong bila belum ada"
-                    className="w-full p-2 bg-white border border-hairline font-mono"
-                  />
+                  <label htmlFor="admin-perfume-size" className="block font-semibold">{translations[locale].admin.formSize}</label>
+                  <input type="number" value={formSize} id="admin-perfume-size" name="perfume-size" onChange={e => setFormSize(e.target.value)} placeholder="ml — kosong bila belum ada" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                 </div>
               </div>
-
               <div className="space-y-1">
-                <label htmlFor="admin-perfume-perfumer" className="font-semibold block">Perfumer</label>
-                <input
-                  type="text"
-                  value={formPerfumer}
-                  id="admin-perfume-perfumer"
-                  name="perfume-perfumer"
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={e => setFormPerfumer(e.target.value)}
-                  placeholder="kosong bila belum terverifikasi dari sumber resmi"
-                  className="w-full p-2 bg-white border border-hairline"
-                />
+                <label htmlFor="admin-perfume-perfumer" className="block font-semibold">Perfumer</label>
+                <input type="text" value={formPerfumer} id="admin-perfume-perfumer" name="perfume-perfumer" autoComplete="off" spellCheck={false} onChange={e => setFormPerfumer(e.target.value)} placeholder="kosong bila belum terverifikasi dari sumber resmi" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
               </div>
-
-              <div className="space-y-2 pt-1 border-t border-hairline">
-                <label className="font-semibold block">{translations[locale].admin.formNotes}</label>
-                <input
-                  type="text"
-                  value={formTopNotes}
-                  aria-label={translations[locale].admin.formNotesTopExample}
-                  name="notes-top"
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={e => setFormTopNotes(e.target.value)}
-                  placeholder={translations[locale].admin.formNotesTopExample}
-                  className="w-full p-2 bg-white border border-hairline"
-                />
-                <input
-                  type="text"
-                  value={formHeartNotes}
-                  aria-label={translations[locale].admin.formNotesHeartExample}
-                  name="notes-heart"
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={e => setFormHeartNotes(e.target.value)}
-                  placeholder={translations[locale].admin.formNotesHeartExample}
-                  className="w-full p-2 bg-white border border-hairline"
-                />
-                <input
-                  type="text"
-                  value={formBaseNotes}
-                  aria-label={translations[locale].admin.formNotesBaseExample}
-                  name="notes-base"
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={e => setFormBaseNotes(e.target.value)}
-                  placeholder={translations[locale].admin.formNotesBaseExample}
-                  className="w-full p-2 bg-white border border-hairline"
-                />
-                <p className="text-[11px] text-secondary">Notes + family + sumber resmi wajib terisi sebelum Publish.</p>
+              <div className="space-y-2 border-t border-gray-200 pt-1">
+                <label className="block font-semibold">{translations[locale].admin.formNotes}</label>
+                <input type="text" value={formTopNotes} aria-label={translations[locale].admin.formNotesTopExample} name="notes-top" autoComplete="off" spellCheck={false} onChange={e => setFormTopNotes(e.target.value)} placeholder={translations[locale].admin.formNotesTopExample} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                <input type="text" value={formHeartNotes} aria-label={translations[locale].admin.formNotesHeartExample} name="notes-heart" autoComplete="off" spellCheck={false} onChange={e => setFormHeartNotes(e.target.value)} placeholder={translations[locale].admin.formNotesHeartExample} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                <input type="text" value={formBaseNotes} aria-label={translations[locale].admin.formNotesBaseExample} name="notes-base" autoComplete="off" spellCheck={false} onChange={e => setFormBaseNotes(e.target.value)} placeholder={translations[locale].admin.formNotesBaseExample} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                <p className="text-[11px] text-muted">Notes + family + sumber resmi wajib terisi sebelum Publish.</p>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-heat" className="font-semibold block">Kecocokan iklim panas (1–5)</label>
-                  <select
-                    value={formHeatSuitability}
-                    id="admin-perfume-heat"
-                    name="perfume-heat"
-                    onChange={e => setFormHeatSuitability(e.target.value)}
-                    className="w-full p-2 bg-white border border-hairline"
-                  >
+                  <label htmlFor="admin-perfume-heat" className="block font-semibold">Kecocokan iklim panas (1–5)</label>
+                  <select value={formHeatSuitability} id="admin-perfume-heat" name="perfume-heat" onChange={e => setFormHeatSuitability(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
                     <option value="">— belum ada data —</option>
-                    {[1, 2, 3, 4, 5].map(n => (
-                      <option key={n} value={n}>{n}</option>
-                    ))}
+                    {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-projection" className="font-semibold block">Projection / Sillage (1–4)</label>
-                  <select
-                    value={formProjection}
-                    id="admin-perfume-projection"
-                    name="perfume-projection"
-                    onChange={e => setFormProjection(e.target.value)}
-                    className="w-full p-2 bg-white border border-hairline"
-                  >
+                  <label htmlFor="admin-perfume-projection" className="block font-semibold">Projection / Sillage (1–4)</label>
+                  <select value={formProjection} id="admin-perfume-projection" name="perfume-projection" onChange={e => setFormProjection(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2">
                     <option value="">— belum ada data —</option>
-                    {[1, 2, 3, 4].map(n => (
-                      <option key={n} value={n}>{n}</option>
-                    ))}
+                    {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </div>
               </div>
-
-              <div className="space-y-2 pt-1 border-t border-hairline">
-                <span className="font-semibold block">Occasion</span>
+              <div className="space-y-2 border-t border-gray-200 pt-1">
+                <span className="block font-semibold">Occasion</span>
                 <div className="flex flex-wrap gap-2">
                   {OCCASION_OPTIONS.map(o => (
-                    <label key={o.id} className="flex items-center gap-1.5 border border-hairline px-2 py-1 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formOccasionTags.includes(o.id)}
-                        onChange={e => setFormOccasionTags(prev =>
-                          e.target.checked ? [...prev, o.id] : prev.filter(t => t !== o.id),
-                        )}
-                      />
+                    <label key={o.id} className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 px-2 py-1">
+                      <input type="checkbox" checked={formOccasionTags.includes(o.id)} onChange={e => setFormOccasionTags(prev => e.target.checked ? [...prev, o.id] : prev.filter(t => t !== o.id))} />
                       {o.label}
                     </label>
                   ))}
                 </div>
               </div>
-
-              <div className="space-y-2 pt-1 border-t border-hairline">
+              <div className="space-y-2 border-t border-gray-200 pt-1">
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-desc-id" className="font-semibold block">Deskripsi (ID) — asli, bukan template</label>
-                  <textarea
-                    value={formDescriptionId}
-                    id="admin-perfume-desc-id"
-                    name="perfume-desc-id"
-                    rows={2}
-                    onChange={e => setFormDescriptionId(e.target.value)}
-                    placeholder="Tulis deskripsi sendiri, atau kosongkan bila belum ada."
-                    className="w-full p-2 bg-white border border-hairline"
-                  />
+                  <label htmlFor="admin-perfume-desc-id" className="block font-semibold">Deskripsi (ID) — asli, bukan template</label>
+                  <textarea value={formDescriptionId} id="admin-perfume-desc-id" name="perfume-desc-id" rows={2} onChange={e => setFormDescriptionId(e.target.value)} placeholder="Tulis deskripsi sendiri, atau kosongkan bila belum ada." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-desc-en" className="font-semibold block">Deskripsi (EN) — asli, bukan template</label>
-                  <textarea
-                    value={formDescriptionEn}
-                    id="admin-perfume-desc-en"
-                    name="perfume-desc-en"
-                    rows={2}
-                    onChange={e => setFormDescriptionEn(e.target.value)}
-                    placeholder="Write the description yourself, or leave empty."
-                    className="w-full p-2 bg-white border border-hairline"
-                  />
+                  <label htmlFor="admin-perfume-desc-en" className="block font-semibold">Deskripsi (EN) — asli, bukan template</label>
+                  <textarea value={formDescriptionEn} id="admin-perfume-desc-en" name="perfume-desc-en" rows={2} onChange={e => setFormDescriptionEn(e.target.value)} placeholder="Write the description yourself, or leave empty." className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-claims" className="font-semibold block">Klaim brand (hanya bila terverifikasi)</label>
-                  <input
-                    type="text"
-                    value={formBrandClaims}
-                    id="admin-perfume-claims"
-                    name="perfume-claims"
-                    autoComplete="off"
-                    onChange={e => setFormBrandClaims(e.target.value)}
-                    placeholder="kosong bila tidak ada klaim terverifikasi"
-                    className="w-full p-2 bg-white border border-hairline"
-                  />
+                  <label htmlFor="admin-perfume-claims" className="block font-semibold">Klaim brand (hanya bila terverifikasi)</label>
+                  <input type="text" value={formBrandClaims} id="admin-perfume-claims" name="perfume-claims" autoComplete="off" onChange={e => setFormBrandClaims(e.target.value)} placeholder="kosong bila tidak ada klaim terverifikasi" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                 </div>
               </div>
-
-              <div className="space-y-2 pt-1 border-t border-hairline">
-                <span className="font-semibold block">Sumber resmi &amp; verifikasi</span>
+              <div className="space-y-2 border-t border-gray-200 pt-1">
+                <span className="block font-semibold">Sumber resmi &amp; verifikasi</span>
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-source-url" className="font-semibold block">URL sumber resmi * (wajib sebelum Publish)</label>
-                  <input
-                    type="url"
-                    value={formSourceUrl}
-                    id="admin-perfume-source-url"
-                    name="perfume-source-url"
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={e => setFormSourceUrl(e.target.value)}
-                    placeholder="https://situs-resmi-brand.com/produk"
-                    className="w-full p-2 bg-white border border-hairline"
-                  />
+                  <label htmlFor="admin-perfume-source-url" className="block font-semibold">URL sumber resmi * (wajib sebelum Publish)</label>
+                  <input type="url" value={formSourceUrl} id="admin-perfume-source-url" name="perfume-source-url" autoComplete="off" spellCheck={false} onChange={e => setFormSourceUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/produk" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label htmlFor="admin-perfume-source-date" className="font-semibold block">Tanggal cek sumber</label>
-                    <input
-                      type="date"
-                      value={formSourceDate}
-                      id="admin-perfume-source-date"
-                      name="perfume-source-date"
-                      onChange={e => setFormSourceDate(e.target.value)}
-                      className="w-full p-2 bg-white border border-hairline"
-                    />
+                    <label htmlFor="admin-perfume-source-date" className="block font-semibold">Tanggal cek sumber</label>
+                    <input type="date" value={formSourceDate} id="admin-perfume-source-date" name="perfume-source-date" onChange={e => setFormSourceDate(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                   </div>
                   <div className="space-y-1">
-                    <span className="font-semibold block">Diverifikasi oleh</span>
-                    <p className="p-2 bg-surface border border-hairline text-secondary">
-                      {editingPerfume?.verified_by
-                        ? `${editingPerfume.verified_by} (diperbarui saat Publish berikutnya)`
-                        : 'Belum diverifikasi — dicatat saat Publish.'}
+                    <span className="block font-semibold">Diverifikasi oleh</span>
+                    <p className="rounded-lg border border-gray-200 bg-gray-100 p-2 text-secondary">
+                      {editingPerfume?.verified_by ? `${editingPerfume.verified_by} (diperbarui saat Publish berikutnya)` : 'Belum diverifikasi — dicatat saat Publish.'}
                     </p>
                   </div>
                 </div>
               </div>
-
-              <div className="space-y-2 pt-1 border-t border-hairline">
-                <span className="font-semibold block">Foto produk</span>
+              <div className="space-y-2 border-t border-gray-200 pt-1">
+                <span className="block font-semibold">Foto produk</span>
                 {(formPhotoUrl.trim() || editingPerfume?.image_url) ? (
-                  <div className="flex gap-3 items-start">
-                    <div className="w-20 h-20 shrink-0 bg-white rounded-[22px] overflow-hidden border border-hairline">
-                      <img
-                        src={formPhotoUrl.trim() || editingPerfume?.image_url || ''}
-                        alt={`Foto ${formName || editingPerfume?.name || 'parfum'}`}
-                        className="h-full w-full object-cover"
-                        onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                      />
+                  <div className="flex items-start gap-3">
+                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[22px] border border-gray-200 bg-white">
+                      <img src={formPhotoUrl.trim() || editingPerfume?.image_url || ''} alt={`Foto ${formName || editingPerfume?.name || 'parfum'}`} className="h-full w-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     </div>
-                    <p className="text-[11px] text-secondary leading-relaxed">
-                      Pratinjau panel 1:1, latar putih, rounded 22px, object-cover — sama seperti katalog publik.
-                    </p>
+                    <p className="text-[11px] leading-relaxed text-muted">Pratinjau panel 1:1, latar putih, rounded 22px, object-cover — sama seperti katalog publik.</p>
                   </div>
-                ) : (
-                  <p className="text-[11px] text-secondary">Foto belum ada — katalog menampilkan ilustrasi Botol, bukan foto.</p>
-                )}
+                ) : <p className="text-[11px] text-muted">Foto belum ada — katalog menampilkan ilustrasi Botol, bukan foto.</p>}
                 <div className="space-y-1">
-                  <label htmlFor="admin-perfume-photo-url" className="font-semibold block">URL foto (bukan hasil pencarian/marketplace)</label>
-                  <input
-                    type="url"
-                    value={formPhotoUrl}
-                    id="admin-perfume-photo-url"
-                    name="perfume-photo-url"
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={e => setFormPhotoUrl(e.target.value)}
-                    placeholder="https://situs-resmi-brand.com/foto-produk.jpg"
-                    className="w-full p-2 bg-white border border-hairline"
-                  />
-                  <p className="text-[11px] text-secondary">Upload file ditunda sampai keputusan Blaze — v1 hanya foto via URL + checklist verifikasi.</p>
+                  <label htmlFor="admin-perfume-photo-url" className="block font-semibold">URL foto (bukan hasil pencarian/marketplace)</label>
+                  <input type="url" value={formPhotoUrl} id="admin-perfume-photo-url" name="perfume-photo-url" autoComplete="off" spellCheck={false} onChange={e => setFormPhotoUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/foto-produk.jpg" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                  <p className="text-[11px] text-muted">Upload file ditunda sampai keputusan Blaze — v1 hanya foto via URL + checklist verifikasi.</p>
                 </div>
                 <div className="space-y-1">
-                  <span className="font-semibold block">Checklist verifikasi foto (semua wajib dicentang agar foto ditandai terverifikasi)</span>
+                  <span className="block font-semibold">Checklist verifikasi foto (semua wajib dicentang agar foto ditandai terverifikasi)</span>
                   {([
                     { key: 'ratio', label: 'Rasio 1:1' },
                     { key: 'background', label: 'Latar putih penuh' },
                     { key: 'rounded', label: 'Sudut rounded 22px' },
                     { key: 'cover', label: 'Foto mengisi panel (object-cover)' },
                   ] as const).map(item => (
-                    <label key={item.key} className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formPhotoChecklist[item.key]}
-                        onChange={e => setFormPhotoChecklist(prev => ({ ...prev, [item.key]: e.target.checked }))}
-                      />
+                    <label key={item.key} className="flex cursor-pointer items-center gap-2">
+                      <input type="checkbox" checked={formPhotoChecklist[item.key]} onChange={e => setFormPhotoChecklist(prev => ({ ...prev, [item.key]: e.target.checked }))} />
                       {item.label}
                     </label>
                   ))}
                 </div>
               </div>
-
-              <label className="flex items-center gap-2 cursor-pointer pt-1 border-t border-hairline">
-                <input
-                  type="checkbox"
-                  checked={formSampleCandidate}
-                  onChange={e => setFormSampleCandidate(e.target.checked)}
-                />
+              <label className="flex cursor-pointer items-center gap-2 border-t border-gray-200 pt-1">
+                <input type="checkbox" checked={formSampleCandidate} onChange={e => setFormSampleCandidate(e.target.checked)} />
                 Kandidat sample (Try It First)
               </label>
-
               {formSaveError && (
-                <div className="p-3 border border-error bg-white text-error text-xs leading-relaxed" role="alert">
-                  {formSaveError}
-                </div>
+                <div className="rounded-xl border border-error bg-white p-3 text-xs leading-relaxed text-error" role="alert">{formSaveError}</div>
               )}
-
-              <div className="pt-2 flex justify-end gap-2 border-t border-hairline">
-                <button
-                  type="button"
-                  onClick={() => setIsAddPerfumeOpen(false)}
-                  className="px-4 py-2 border border-hairline hover:bg-surface"
-                >
+              <div className="flex justify-end gap-2 border-t border-gray-200 pt-2">
+                <button type="button" onClick={() => setIsAddPerfumeOpen(false)} className="rounded-lg border border-gray-200 bg-white px-4 py-2 transition hover:bg-gray-100">
                   {translations[locale].review.batal}
                 </button>
-                <button
-                  type="submit"
-                  disabled={savingPerfume}
-                  className="px-6 py-2 bg-bar hover:bg-ink text-paper font-semibold disabled:opacity-50"
-                >
+                <button type="submit" disabled={savingPerfume} className="rounded-lg bg-bar px-6 py-2 font-semibold text-paper transition hover:bg-ink disabled:opacity-50">
                   {savingPerfume ? 'Menyimpan…' : editingPerfume ? translations[locale].admin.formSave : translations[locale].admin.formAdd}
                 </button>
               </div>
@@ -1826,9 +1511,6 @@ export function AdminDashboardView({
         </div>
       )}
 
-      {/* Fase N10 (W-20): hapus parfum/ulasan minta konfirmasi dulu.
-          Tombol hapus di tabel hanya membuka dialog ini; penghapusan
-          terjadi di onConfirm, tidak di klik pertama. */}
       <BottomSheetOrModal
         isOpen={pendingDelete !== null}
         onClose={() => setPendingDelete(null)}
@@ -1855,9 +1537,6 @@ export function AdminDashboardView({
             onClick={async () => {
               if (!pendingDelete) return;
               if (pendingDelete.kind === 'perfume') {
-                // P1: hapus = soft-delete ke server; modal hanya ditutup
-                // setelah server mengonfirmasi. Gagal = keadaan dipulihkan
-                // (baris tetap ada) + pesan di tab katalog + bisa coba lagi.
                 const id = pendingDelete.id;
                 setPendingDelete(null);
                 try {
@@ -1876,7 +1555,6 @@ export function AdminDashboardView({
           </button>
         </div>
       </BottomSheetOrModal>
-
     </div>
   );
 }

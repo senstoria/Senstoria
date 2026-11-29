@@ -454,6 +454,28 @@ export interface Translations {
     cancelOrderButton: string;
     trackingPlaceholder: string;
     trackingSaved: string;
+    // Admin Surge shell (work/admin-surge): navigasi sidebar + Products.
+    navDashboard: string;
+    navCatalog: string;
+    navProducts: string;
+    navReviews: string;
+    navWaitlist: string;
+    navOrders: string;
+    navShared: string;
+    navFlags: string;
+    navMenuOpen: string;
+    navMenuClose: string;
+    sidebarRole: string;
+    productsComingSoon: string;
+    productsTitle: string;
+    productsSubtitle: string;
+    productsDummyNotice: string;
+    productsRealStatus: string;
+    productsEmpty: string;
+    productsThProduct: string;
+    productsThSize: string;
+    productsThStatus: string;
+    productsThPreview: string;
   };
   stateViews: {
     loadingLabel: string;
@@ -2173,6 +2195,27 @@ export const translations: Record<Locale, Translations> = {
       cancelOrderButton: 'Batalkan',
       trackingPlaceholder: 'No. resi',
       trackingSaved: 'No. resi disimpan.',
+      navDashboard: 'Dashboard',
+      navCatalog: 'Katalog',
+      navProducts: 'Produk',
+      navReviews: 'Moderasi Ulasan',
+      navWaitlist: 'Waitlist',
+      navOrders: 'Pesanan',
+      navShared: 'Cerita Dibagikan',
+      navFlags: 'Feature Flags',
+      navMenuOpen: 'Buka menu',
+      navMenuClose: 'Tutup menu',
+      sidebarRole: 'Super Admin',
+      productsComingSoon: 'Bagian Produk sedang dibangun — daftar decant Try It First akan tampil di sini.',
+      productsTitle: 'Produk Decant (Try It First)',
+      productsSubtitle: 'Produk decant yang dijual Senstoria sendiri. Saat ini hanya Waitlist / Coming Soon.',
+      productsDummyNotice: 'Data dummy / pratinjau — bukan stok, harga, atau penawaran nyata. Daftar ini hanya untuk melihat tampilan produk decant; produk decant asli masih berstatus Waitlist / Coming Soon.',
+      productsRealStatus: 'Waitlist / Coming Soon',
+      productsEmpty: 'Belum ada produk decant pratinjau.',
+      productsThProduct: 'Produk',
+      productsThSize: 'Ukuran',
+      productsThStatus: 'Status',
+      productsThPreview: 'Status pratinjau (dummy)',
       statClicks: 'Total Klik Afiliasi (Counted)',
       statReviews: 'Ulasan Komunitas',
       statPendingReviews: '{0} Menunggu Moderasi',
@@ -4297,6 +4340,27 @@ export const translations: Record<Locale, Translations> = {
       cancelOrderButton: 'Cancel',
       trackingPlaceholder: 'Tracking no.',
       trackingSaved: 'Tracking number saved.',
+      navDashboard: 'Dashboard',
+      navCatalog: 'Catalog',
+      navProducts: 'Products',
+      navReviews: 'Review Moderation',
+      navWaitlist: 'Waitlist',
+      navOrders: 'Orders',
+      navShared: 'Shared Stories',
+      navFlags: 'Feature Flags',
+      navMenuOpen: 'Open menu',
+      navMenuClose: 'Close menu',
+      sidebarRole: 'Super Admin',
+      productsComingSoon: 'The Products section is being built — the Try It First decant list will appear here.',
+      productsTitle: 'Decant Products (Try It First)',
+      productsSubtitle: 'Decant products sold by Senstoria itself. Currently Waitlist / Coming Soon only.',
+      productsDummyNotice: 'Dummy / preview data — not real stock, prices, or offers. This list only previews how decant products look; real decant products are still Waitlist / Coming Soon.',
+      productsRealStatus: 'Waitlist / Coming Soon',
+      productsEmpty: 'No decant preview products yet.',
+      productsThProduct: 'Product',
+      productsThSize: 'Size',
+      productsThStatus: 'Status',
+      productsThPreview: 'Preview status (dummy)',
       statClicks: 'Total Affiliate Clicks (Counted)',
       statReviews: 'Community Reviews',
       statPendingReviews: '{0} Pending Moderation',
