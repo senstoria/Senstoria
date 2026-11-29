@@ -1092,6 +1092,17 @@ export interface Translations {
     shortcutsLabel: string;
     backToHome: string;
   };
+  username: {
+    label: string;
+    set: string;
+    invalid: string;
+    checking: string;
+    available: string;
+    taken: string;
+    checkFailed: string;
+    saveFailed: string;
+    race: string;
+  };
   editProfileView: {
     title: string;
     changePhoto: string;
@@ -3001,6 +3012,17 @@ export const translations: Record<Locale, Translations> = {
       aboutSub: 'Versi aplikasi & lisensi',
       shortcutsLabel: 'Jalan pintas profil',
       backToHome: 'Kembali ke Beranda',
+    },
+    username: {
+      label: "Username",
+      set: "Atur username",
+      invalid: "Gunakan 3–20 karakter. Awali dengan huruf a–z, lalu gunakan huruf a–z, angka, atau garis bawah.",
+      checking: "Memeriksa ketersediaan…",
+      available: "Tersedia",
+      taken: "Sudah dipakai",
+      checkFailed: "Ketersediaan gagal diperiksa. Coba lagi.",
+      saveFailed: "Username gagal disimpan. Coba lagi.",
+      race: "Username baru saja dipakai. Pilih yang lain.",
     },
     editProfileView: {
       title: 'Edit Profil',
@@ -5301,6 +5323,17 @@ export const translations: Record<Locale, Translations> = {
       aboutSub: 'App version & licence',
       shortcutsLabel: 'Profile shortcuts',
       backToHome: 'Back to Home',
+    },
+    username: {
+      label: "Username",
+      set: "Set username",
+      invalid: "Use 3–20 characters. Start with a letter a–z, then use letters a–z, digits, or underscores.",
+      checking: "Checking availability…",
+      available: "Available",
+      taken: "Taken",
+      checkFailed: "Could not check availability. Try again.",
+      saveFailed: "Could not save username. Try again.",
+      race: "This username was just taken. Choose another.",
     },
     editProfileView: {
       title: 'Edit Profile',

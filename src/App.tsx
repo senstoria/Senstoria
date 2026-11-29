@@ -353,7 +353,7 @@ const DEMO_WISHLIST_IDS = ['prf_013', 'prf_014'];
 const DEMO_COMPARE_IDS = ['prf_013', 'prf_014'];
 
 export default function App() {
-  const { user, isDemoMode, backendConfigured, login, signup, signInWithProvider, logout, resetPassword, updateDisplayName, markOnboardingSeen, resendVerification, enableDemoMode, disableDemoMode } = useAuth();
+  const { user, isDemoMode, backendConfigured, login, signup, signInWithProvider, logout, resetPassword, updateDisplayName, updateUsername, checkUsername, demoUsername, markOnboardingSeen, resendVerification, enableDemoMode, disableDemoMode } = useAuth();
   
   // Sprint 7: locale persists across reloads (was React state only, so a
   // reload always reverted EN→ID). Stored value is validated on read; a
@@ -2209,6 +2209,7 @@ export default function App() {
       userId: user.uid,
       visibility: profileVisibility,
       nickname: user.nickname,
+      username: user.username,
       perfumeBrand: perfume?.brand ?? '',
       perfumeName: perfume?.name ?? '',
     });
@@ -3889,6 +3890,8 @@ export default function App() {
             }>
             <ProfileView
               user={user}
+              isDemoMode={isDemoMode}
+              username={isDemoMode ? demoUsername : user?.username}
               visibility={profileVisibility}
               onNavigateToEditProfile={() => setView('editProfile')}
               onNavigateToOrders={() => setView('orders')}
@@ -3912,7 +3915,12 @@ export default function App() {
               </div>
             }>
             <EditProfileView
+              key={isDemoMode ? 'demo' : user?.uid ?? 'guest'}
               user={user}
+              isDemoMode={isDemoMode}
+              username={isDemoMode ? demoUsername : user?.username}
+              onCheckUsername={checkUsername}
+              onSaveUsername={value => updateUsername(value, locale)}
               onSaveName={handleSaveProfileName}
               onBack={() => setView('profile')}
               onSignIn={() => goAuth('signin')}

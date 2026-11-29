@@ -14,8 +14,9 @@ import {
   getAdditionalUserInfo,
   type User as FirebaseUser,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocFromServer, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured, BackendNotConfiguredError } from '../lib/firebase.ts';
+import { isValidUsername, normalizeUsername, stageUsernameChange } from '../lib/username.ts';
 import { translations } from '../lib/i18n.ts';
 
 /**
@@ -45,6 +46,7 @@ export interface UserProfile {
   uid: string;
   email: string;
   nickname: string;
+  username?: string;
   role: UserRole;
   isAdmin: boolean;
   isEmailVerified: boolean;
@@ -128,6 +130,9 @@ interface AuthContextType {
    * tanggal lahir TIDAK ADA (keputusan founder 30 Okt 2026 menghapus
    * semua penanganan tanggal lahir).
    */
+  demoUsername?: string;
+  checkUsername: (username: string) => Promise<boolean>;
+  updateUsername: (username: string, locale?: Locale) => Promise<AuthResult>;
   updateDisplayName: (name: string, locale?: Locale) => Promise<AuthResult>;
   /**
    * Fase N7 (P2): tandai onboarding selesai/dilewati — dokumen Firestore
@@ -160,6 +165,7 @@ async function buildProfile(firebaseUser: FirebaseUser): Promise<UserProfile> {
   }
 
   let nickname: string | undefined;
+  let username: string | undefined;
   let createdAt: string | undefined;
   let onboardingSeen: boolean | undefined;
   if (db) {
@@ -168,6 +174,8 @@ async function buildProfile(firebaseUser: FirebaseUser): Promise<UserProfile> {
       if (snap.exists()) {
         const data = snap.data() as { display_name?: string; created_at?: { toDate?: () => Date } | string; onboarding_seen?: boolean };
         nickname = data.display_name;
+        const storedUsername = snap.get('username');
+        if (typeof storedUsername === 'string' && isValidUsername(storedUsername)) username = storedUsername;
         const created = data.created_at;
         createdAt = typeof created === 'string' ? created : created?.toDate?.()?.toISOString();
         onboardingSeen = data.onboarding_seen === true ? true : undefined;
@@ -183,6 +191,7 @@ async function buildProfile(firebaseUser: FirebaseUser): Promise<UserProfile> {
     uid: firebaseUser.uid,
     email,
     nickname: nickname ?? firebaseUser.displayName ?? email.split('@')[0] ?? 'Kolektor',
+    username,
     role: isAdmin ? 'admin' : 'user',
     isAdmin,
     isEmailVerified: firebaseUser.emailVerified,
@@ -204,6 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return false;
     }
   });
+  const [demoUsername, setDemoUsername] = useState<string>();
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -415,6 +425,65 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const checkUsername = React.useCallback(async (username: string): Promise<boolean> => {
+    if (!isValidUsername(username)) return false;
+    if (isDemoMode) return true;
+    if (!db) throw new BackendNotConfiguredError();
+    const lookup = await getDocFromServer(doc(db, 'usernames', username));
+    return !lookup.exists() || lookup.get('user_id') === auth?.currentUser?.uid;
+  }, [isDemoMode]);
+
+  const updateUsername = async (value: string, locale: Locale = 'id'): Promise<AuthResult> => {
+    const username = normalizeUsername(value);
+    const t = translations[locale].username;
+    if (!isValidUsername(username)) return { success: false, error: t.invalid };
+    if (isDemoMode) {
+      setDemoUsername(username);
+      return { success: true };
+    }
+
+    const firestore = db;
+    const uid = auth?.currentUser?.uid;
+    if (!firestore || !uid) return { success: false, error: t.saveFailed };
+    const profile = doc(firestore, 'users', uid);
+    const lookup = doc(firestore, 'usernames', username);
+    try {
+      const claimed = await runTransaction(firestore, async transaction => {
+        const current = await transaction.get(profile);
+        const previous = current.get('username') as string | undefined;
+        if (previous === username) return true;
+
+        const target = await transaction.get(lookup);
+        if (target.exists() && target.get('user_id') !== uid) return false;
+
+        const oldLookup = previous ? doc(firestore, 'usernames', previous) : undefined;
+        const oldClaim = oldLookup ? await transaction.get(oldLookup) : undefined;
+        stageUsernameChange(username, previous, {
+          claim: () => {
+            if (!target.exists()) transaction.set(lookup, { user_id: uid, created_at: serverTimestamp() });
+          },
+          updateProfile: () => transaction.update(profile, { username }),
+          release: () => {
+            if (oldLookup && oldClaim?.get('user_id') === uid) transaction.delete(oldLookup);
+          },
+        });
+        return true;
+      });
+      if (!claimed) return { success: false, error: t.race };
+      setUser(prev => (prev?.uid === uid ? { ...prev, username } : prev));
+      return { success: true };
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'permission-denied' || code === 'already-exists' || code === 'aborted') {
+        const target = await getDocFromServer(lookup).catch(() => undefined);
+        if (target?.exists() && target.get('user_id') !== uid) {
+          return { success: false, error: t.race };
+        }
+      }
+      return { success: false, error: t.saveFailed };
+    }
+  };
+
   const updateDisplayName = async (name: string, locale: Locale = 'id'): Promise<AuthResult> => {
     const trimmed = name.trim();
     if (!trimmed) {
@@ -489,6 +558,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signInWithProvider,
         logout,
         resetPassword,
+        demoUsername,
+        checkUsername,
+        updateUsername,
         updateDisplayName,
         markOnboardingSeen,
         resendVerification,

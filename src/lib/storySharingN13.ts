@@ -102,8 +102,10 @@ export function isShareableStory(story: StoryState | null | undefined): boolean 
 export function resolveSharedDisplayName(
   visibility: ProfileVisibility,
   nickname: string | null | undefined,
+  username?: string,
 ): string | null {
   if (visibility === 'private') return null;
+  if (username) return `@${username}`;
   const name = (nickname ?? '').trim();
   return name ? name : null;
 }
@@ -138,6 +140,7 @@ export function buildSharedStoryDoc(input: {
   userId: string;
   visibility: ProfileVisibility;
   nickname: string | null | undefined;
+  username?: string;
   perfumeBrand: string;
   perfumeName: string;
   token?: string;
@@ -150,7 +153,7 @@ export function buildSharedStoryDoc(input: {
     token,
     story_id: story.id,
     user_id: userId,
-    display_name: resolveSharedDisplayName(visibility, nickname),
+    display_name: resolveSharedDisplayName(visibility, nickname, input.username),
     title: story.title ?? '',
     body: story.body,
     perfume_id: story.perfume_id,

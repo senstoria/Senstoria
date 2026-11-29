@@ -6,6 +6,8 @@ import type { UserProfile } from '../context/AuthContext.tsx';
 
 interface ProfileViewProps {
   user: UserProfile | null;
+  isDemoMode: boolean;
+  username?: string;
   visibility: ProfileVisibility;
   onNavigateToEditProfile: () => void;
   onNavigateToOrders: () => void;
@@ -32,6 +34,8 @@ interface ProfileViewProps {
  */
 export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
+  isDemoMode,
+  username,
   visibility,
   onNavigateToEditProfile,
   onNavigateToOrders,
@@ -81,6 +85,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <h1 className="text-[24px] leading-[28px] font-extrabold tracking-[-0.02em] text-ink truncate">
             {user ? user.nickname : t.profileView.guestName}
           </h1>
+          {username ? (
+            <p className="text-[16px] font-bold text-ink break-all">@{username}</p>
+          ) : (user || isDemoMode) && (
+            <button
+              type="button"
+              onClick={onNavigateToEditProfile}
+              className="min-h-[44px] text-[14px] font-bold text-ink underline focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              {t.username.set}
+            </button>
+          )}
           {user ? (
             <p className="text-[13px] leading-[18px] text-muted truncate">
               {user.email}
@@ -95,8 +110,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Edit Profil / Masuk (tamu). */}
-      <div>
-        {user ? (
+      <div className="flex flex-wrap gap-2">
+        {(user || (isDemoMode && username)) && (
           <button
             type="button"
             onClick={onNavigateToEditProfile}
@@ -104,7 +119,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           >
             {t.profileView.editProfile}
           </button>
-        ) : (
+        )}
+        {!user && (
           <button
             type="button"
             onClick={onSignIn}
