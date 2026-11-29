@@ -896,17 +896,6 @@ export function AdminDashboardView({
           </>
         )}
       </nav>
-      {!narrow && (
-        <div className="px-3 pb-3">
-          <div className="rounded-xl bg-bar p-4 text-paper">
-            <p className="text-sm font-bold">{admin.promoCardTitle}</p>
-            <p className="pt-1 text-xs leading-relaxed opacity-80">{admin.promoCardBody}</p>
-            <button type="button" onClick={onCloseAdmin} className="mt-3 min-h-[36px] rounded-lg bg-white px-3 text-xs font-bold text-ink transition hover:bg-gray-100">
-              {admin.promoCardButton}
-            </button>
-          </div>
-        </div>
-      )}
       <div className="space-y-3 border-t border-gray-200 p-3">
         <div className={`flex min-w-0 items-center gap-3 ${narrow ? 'justify-center' : ''}`}>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 font-bold text-ink">

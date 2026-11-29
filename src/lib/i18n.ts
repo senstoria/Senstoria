@@ -503,9 +503,6 @@ export interface Translations {
     productsSubAll: string;
     productsSub5: string;
     productsSub10: string;
-    promoCardTitle: string;
-    promoCardBody: string;
-    promoCardButton: string;
     dashWelcome: string;
     dashWelcomeSub: string;
     dashRangeLabel: string;
@@ -2329,9 +2326,6 @@ export const translations: Record<Locale, Translations> = {
       productsSubAll: 'Semua decant',
       productsSub5: 'Decant 5 ml',
       productsSub10: 'Decant 10 ml',
-      promoCardTitle: 'Senstoria — Memory first',
-      promoCardBody: 'Lihat katalog publik seperti yang dilihat pelanggan.',
-      promoCardButton: 'Buka toko',
       dashWelcome: 'Selamat datang di Senstoria',
       dashWelcomeSub: 'Ringkasan toko dan katalog — semua angka dari data yang benar-benar tercatat.',
       dashRangeLabel: 'Rentang tanggal',
@@ -4560,9 +4554,6 @@ export const translations: Record<Locale, Translations> = {
       productsSubAll: 'All decants',
       productsSub5: '5 ml decants',
       productsSub10: '10 ml decants',
-      promoCardTitle: 'Senstoria — Memory first',
-      promoCardBody: 'See the public catalog the way customers see it.',
-      promoCardButton: 'Open store',
       dashWelcome: 'Welcome to Senstoria',
       dashWelcomeSub: 'Store and catalog summary — every number comes from data actually recorded.',
       dashRangeLabel: 'Date range',
