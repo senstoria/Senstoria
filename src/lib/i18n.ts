@@ -534,6 +534,19 @@ export interface Translations {
     paginationNext: string;
     catalogPhotoVerified: string;
     catalogPhotoMissing: string;
+    photoUploadDrive: string;
+    photoUploadDriveNote: string;
+    photoUploadDriveSetupMissing: string;
+    photoUploadDriveUploading: string;
+    photoUploadDriveSuccess: string;
+    photoUploadDriveErrorNotImage: string;
+    photoUploadDriveErrorPopupBlocked: string;
+    photoUploadDriveErrorPopupClosed: string;
+    photoUploadDriveErrorAccessDenied: string;
+    photoUploadDriveErrorUpload: string;
+    photoUploadDriveErrorPermission: string;
+    photoUploadDriveErrorGis: string;
+    photoUploadDriveErrorToken: string;
     productsTabAll: string;
     productsTab5: string;
     productsTab10: string;
@@ -2440,6 +2453,19 @@ export const translations: Record<Locale, Translations> = {
       paginationNext: 'Berikutnya',
       catalogPhotoVerified: 'Foto terverifikasi',
       catalogPhotoMissing: 'Foto belum ada',
+      photoUploadDrive: 'Upload via Drive',
+      photoUploadDriveNote: 'Atau unggah ke Google Drive — foto disimpan di Drive kamu dan dibagikan publik agar bisa tampil di katalog. Upload langsung ke Firebase Storage masih ditunda sampai keputusan Blaze.',
+      photoUploadDriveSetupMissing: 'Upload Drive belum disiapkan — isi VITE_GOOGLE_DRIVE_CLIENT_ID di environment.',
+      photoUploadDriveUploading: 'Mengunggah ke Drive…',
+      photoUploadDriveSuccess: 'Foto terunggah ke Drive.',
+      photoUploadDriveErrorNotImage: 'Pilih file gambar (JPG, PNG, atau WebP).',
+      photoUploadDriveErrorPopupBlocked: 'Popup Google diblokir — izinkan popup untuk situs ini lalu coba lagi.',
+      photoUploadDriveErrorPopupClosed: 'Jendela Google ditutup sebelum selesai.',
+      photoUploadDriveErrorAccessDenied: 'Akses Drive ditolak — coba lagi dan izinkan akses saat diminta.',
+      photoUploadDriveErrorUpload: 'Gagal mengunggah ke Drive — periksa koneksi lalu coba lagi.',
+      photoUploadDriveErrorPermission: 'Foto terunggah, tapi gagal dibagikan publik — tautannya mungkin tidak bisa dibuka pengunjung.',
+      photoUploadDriveErrorGis: 'Gagal memuat layanan login Google — periksa koneksi lalu coba lagi.',
+      photoUploadDriveErrorToken: 'Gagal mendapatkan izin Drive — coba lagi.',
       productsTabAll: 'Semua ({0})',
       productsTab5: '5 ml ({0})',
       productsTab10: '10 ml ({0})',
@@ -4751,6 +4777,19 @@ export const translations: Record<Locale, Translations> = {
       paginationNext: 'Next',
       catalogPhotoVerified: 'Photo verified',
       catalogPhotoMissing: 'No photo yet',
+      photoUploadDrive: 'Upload via Drive',
+      photoUploadDriveNote: 'Or upload to Google Drive — the photo is stored in your Drive and shared publicly so it can appear in the catalog. Direct upload to Firebase Storage is still postponed until the Blaze decision.',
+      photoUploadDriveSetupMissing: 'Drive upload is not set up — set VITE_GOOGLE_DRIVE_CLIENT_ID in the environment.',
+      photoUploadDriveUploading: 'Uploading to Drive…',
+      photoUploadDriveSuccess: 'Photo uploaded to Drive.',
+      photoUploadDriveErrorNotImage: 'Choose an image file (JPG, PNG, or WebP).',
+      photoUploadDriveErrorPopupBlocked: 'The Google popup was blocked — allow popups for this site and try again.',
+      photoUploadDriveErrorPopupClosed: 'The Google window was closed before finishing.',
+      photoUploadDriveErrorAccessDenied: 'Drive access was denied — try again and allow access when asked.',
+      photoUploadDriveErrorUpload: 'Failed to upload to Drive — check your connection and try again.',
+      photoUploadDriveErrorPermission: 'The photo uploaded, but sharing it publicly failed — visitors may not be able to open the link.',
+      photoUploadDriveErrorGis: 'Failed to load Google sign-in — check your connection and try again.',
+      photoUploadDriveErrorToken: 'Failed to get Drive permission — try again.',
       productsTabAll: 'All ({0})',
       productsTab5: '5 ml ({0})',
       productsTab10: '10 ml ({0})',
