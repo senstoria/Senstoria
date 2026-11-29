@@ -398,6 +398,11 @@ export interface Translations {
     formBrand: string;
     formBrandExample: string;
     formFamily: string;
+    formErrorNameRequired: string;
+    formErrorBrandRequired: string;
+    formErrorSourceUrlRequired: string;
+    formErrorSummary: string;
+    formSourceUrlLabel: string;
     formOrigin: string;
     formOriginLocal: string;
     formOriginIntl: string;
@@ -2357,6 +2362,11 @@ export const translations: Record<Locale, Translations> = {
       formBrand: 'Brand:',
       formBrandExample: 'Contoh: Oullu',
       formFamily: 'Keluarga Aroma:',
+      formErrorNameRequired: 'Nama parfum wajib diisi.',
+      formErrorBrandRequired: 'Brand wajib diisi.',
+      formErrorSourceUrlRequired: 'URL sumber resmi wajib diisi.',
+      formErrorSummary: 'Lengkapi field wajib berikut sebelum menyimpan:',
+      formSourceUrlLabel: 'URL sumber resmi',
       formOrigin: 'Asal Brand:',
       formOriginLocal: 'Lokal Indonesia',
       formOriginIntl: 'Internasional',
@@ -4715,6 +4725,11 @@ export const translations: Record<Locale, Translations> = {
       formBrand: 'Brand:',
       formBrandExample: 'Example: Oullu',
       formFamily: 'Fragrance Family:',
+      formErrorNameRequired: 'Perfume name is required.',
+      formErrorBrandRequired: 'Brand is required.',
+      formErrorSourceUrlRequired: 'Official source URL is required.',
+      formErrorSummary: 'Complete the following required fields before saving:',
+      formSourceUrlLabel: 'Official source URL',
       formOrigin: 'Brand Origin:',
       formOriginLocal: 'Indonesian Local',
       formOriginIntl: 'International',

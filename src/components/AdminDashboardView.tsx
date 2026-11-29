@@ -643,6 +643,12 @@ export function AdminDashboardView({
     setIsAddPerfumeOpen(true);
   };
 
+  const FORM_ERROR_FIELD_LABELS: Record<'name' | 'brand' | 'source_official_url', string> = {
+    name: translations[locale].admin.formName.replace(/:$/, ''),
+    brand: translations[locale].admin.formBrand.replace(/:$/, ''),
+    source_official_url: translations[locale].admin.formSourceUrlLabel,
+  };
+
   const handleSavePerfumeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingPerfume) return;
@@ -714,9 +720,21 @@ export function AdminDashboardView({
     } as PerfumeDoc;
 
     const reasons = validatePerfumeForSave(doc);
-    if (reasons.length > 0) {
-      const errors: Record<string, string> = {};
-      for (const r of reasons) errors[r.field] = r.message;
+    const errors: Record<string, string> = {};
+    const FORM_ERROR_MESSAGE_KEYS: Record<string, string> = {
+      name: 'formErrorNameRequired',
+      brand: 'formErrorBrandRequired',
+    };
+    for (const r of reasons) {
+      const key = FORM_ERROR_MESSAGE_KEYS[r.field];
+      // Field tanpa kunci i18n (mis. format URL sumber, link affiliate)
+      // memakai pesan dari validatePerfumeForSave supaya tetap tampil.
+      errors[r.field] = key ? (admin as Record<string, string>)[key] : r.message;
+    }
+    if (!doc.source_official_url || !doc.source_official_url.trim()) {
+      errors.source_official_url = admin.formErrorSourceUrlRequired;
+    }
+    if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
       return;
     }
@@ -2689,14 +2707,26 @@ export function AdminDashboardView({
                 menampilkan pesan inline — tanpa ini, validasi native
                 browser memblokir submit sebelum handler jalan sehingga
                 pesan inline tidak pernah tampil. */}
-            <form noValidate onSubmit={handleSavePerfumeSubmit} className="grid gap-4 lg:grid-cols-[1fr_300px]">
+            <form onSubmit={handleSavePerfumeSubmit} noValidate className="grid gap-4 lg:grid-cols-[1fr_300px]">
+              {Object.keys(formErrors).length > 0 && (
+                <div className="rounded-xl border border-error bg-white p-3 text-xs leading-relaxed text-error lg:col-span-2" role="alert">
+                  <p className="font-semibold">{admin.formErrorSummary}</p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {(['name', 'brand', 'source_official_url'] as const)
+                      .filter((f) => formErrors[f])
+                      .map((f) => (
+                        <li key={f}>{FORM_ERROR_FIELD_LABELS[f]}</li>
+                      ))}
+                  </ul>
+                </div>
+              )}
               <div className="space-y-4">
                 <section className="space-y-3 rounded-xl border border-gray-200 p-4">
                   <h5 className="font-sans text-sm font-bold text-ink">{admin.formSectionGeneral}</h5>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label htmlFor="admin-perfume-name" className="block font-semibold">{translations[locale].admin.formName} *</label>
-                      <input type="text" required value={formName} id="admin-perfume-name" name="perfume-name" autoComplete="off" spellCheck={false} onChange={e => setFormName(e.target.value)} placeholder={translations[locale].admin.formNameExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
+                      <input type="text" required value={formName} id="admin-perfume-name" name="perfume-name" autoComplete="off" spellCheck={false} onChange={e => { setFormName(e.target.value); if (formErrors.name) setFormErrors(prev => { const next = { ...prev }; delete next.name; return next; }); }} placeholder={translations[locale].admin.formNameExample} className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus" />
                       {formErrors.name && <p className="text-[11px] text-error">{formErrors.name}</p>}
                     </div>
                     <div className="space-y-1">
@@ -2707,7 +2737,7 @@ export function AdminDashboardView({
                         id="admin-perfume-brand"
                         name="perfume-brand"
                         disabled={brands.length === 0 && !(editingPerfume && formBrand)}
-                        onChange={e => setFormBrand(e.target.value)}
+                        onChange={e => { setFormBrand(e.target.value); if (formErrors.brand) setFormErrors(prev => { const next = { ...prev }; delete next.brand; return next; }); }}
                         className="w-full rounded-lg border border-gray-200 bg-white p-2 focus:border-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <option value="">— pilih —</option>
@@ -2972,7 +3002,7 @@ export function AdminDashboardView({
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="admin-perfume-source-url" className="block font-semibold">URL sumber resmi * (wajib sebelum Publish)</label>
-                    <input type="url" value={formSourceUrl} id="admin-perfume-source-url" name="perfume-source-url" autoComplete="off" spellCheck={false} onChange={e => setFormSourceUrl(e.target.value)} placeholder="https://situs-resmi-brand.com/produk" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
+                    <input type="url" value={formSourceUrl} id="admin-perfume-source-url" name="perfume-source-url" autoComplete="off" spellCheck={false} onChange={e => { setFormSourceUrl(e.target.value); if (formErrors.source_official_url) setFormErrors(prev => { const next = { ...prev }; delete next.source_official_url; return next; }); }} placeholder="https://situs-resmi-brand.com/produk" className="w-full rounded-lg border border-gray-200 bg-white p-2" />
                     {formErrors.source_official_url && <p className="text-[11px] text-error">{formErrors.source_official_url}</p>}
                   </div>
                   <div className="space-y-1">
