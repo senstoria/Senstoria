@@ -207,7 +207,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  const shareText = `Temukan aroma ini di Senstoria: ${perfume.name} oleh ${perfume.brand} (${perfume.concentration})
+  const shareText = `Temukan aroma ini di Senstoria: ${perfume.name} oleh ${perfume.brand}${perfume.concentration ? ` (${perfume.concentration})` : ''}
 Top Notes: ${perfume.top_notes}
 Heart Notes: ${perfume.heart_notes}
 Base Notes: ${perfume.base_notes}
@@ -396,7 +396,7 @@ Ulasan & Piramida Aroma di Senstoria:`;
               </p>
             )}
             <p className="font-mono text-[14px] text-secondary tabular-nums">
-              {perfume.concentration} · {perfume.reference_price_size_ml} ml
+              {perfume.concentration ? `${perfume.concentration} · ` : ''}{perfume.reference_price_size_ml} ml
             </p>
 
             <div className="flex items-center justify-between gap-2">
@@ -645,10 +645,12 @@ Ulasan & Piramida Aroma di Senstoria:`;
             </button>
             {isDetailsOpen && (
               <dl id="detail-product-details-panel" className="border-t border-hairline px-5 py-4 space-y-3 text-[14px] leading-[22px]">
+                {perfume.concentration && (
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
                   <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowConcentration}</dt>
                   <dd className="text-ink font-medium sm:text-right">{perfume.concentration}</dd>
                 </div>
+                )}
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
                   <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowSize}</dt>
                   <dd className="text-ink font-medium sm:text-right tabular-nums">{perfume.reference_price_size_ml} ml</dd>
@@ -670,10 +672,12 @@ Ulasan & Piramida Aroma di Senstoria:`;
                     <dd className="text-ink font-medium sm:text-right">{perfume.primary_family}</dd>
                   </div>
                 )}
+                {perfume.origin && (
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
                   <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowOrigin}</dt>
                   <dd className="text-ink font-medium sm:text-right">{perfume.origin === 'ID' ? 'Lokal Indonesia' : 'Global / Internasional'}</dd>
                 </div>
+                )}
                 {perfume.release_year && (
                   <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
                     <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowYear}</dt>
@@ -863,7 +867,7 @@ Ulasan & Piramida Aroma di Senstoria:`;
             </button>
           </div>
           <div className="w-full flex items-center justify-between text-[12px] font-mono uppercase bg-paper px-3 py-1.5 border border-hairline text-secondary">
-            <span>{perfume.origin === 'ID' ? 'Lokal Indonesia' : 'Global / Internasional'}</span>
+            {perfume.origin && <span>{perfume.origin === 'ID' ? 'Lokal Indonesia' : 'Global / Internasional'}</span>}
             {perfume.release_year && <span className="tabular-nums">{perfume.release_year}</span>}
             <span>{perfume.market_tier}</span>
           </div>
@@ -1238,7 +1242,7 @@ Ulasan & Piramida Aroma di Senstoria:`;
                     <p className="text-[12px] text-secondary line-clamp-1">{rel.top_notes}</p>
                   </div>
                   <div className="pt-3 flex justify-between items-baseline text-[12px] font-mono border-t border-hairline">
-                    <span className="text-secondary">{rel.origin === 'ID' ? 'Lokal' : 'Global'}</span>
+                    {rel.origin && <span className="text-secondary">{rel.origin === 'ID' ? 'Lokal' : 'Global'}</span>}
                     <span className="font-medium text-ink tabular-nums">{formatCurrency(rel.reference_price_idr, locale)}</span>
                   </div>
                 </div>

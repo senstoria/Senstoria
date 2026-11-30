@@ -329,9 +329,9 @@ export function computeCatalogFacetCounts(
     brand: string;
     primary_family?: string;
     secondary_family?: string;
-    origin: string;
-    market_tier: string;
-    concentration: string;
+    origin?: string;
+    market_tier?: string;
+    concentration?: string;
   }[]
 ): CatalogFacetCounts {
   const familyCounts: Record<string, number> = {};
@@ -394,7 +394,7 @@ export function computeScentDna(
     heart_notes: string;
     base_notes: string;
     heat_suitability?: number;
-    concentration: string;
+    concentration?: string;
   }[],
   wearLogs: WearLogState[] = []
 ): ScentDnaProfile {
@@ -438,9 +438,10 @@ export function computeScentDna(
     const pct = calculateRemainingPercentage(bottle);
     if (pct !== null) totalRemainingPct += pct;
 
-    // Concentrations
-    const conc = perfume.concentration || 'EDP';
-    concentrationCounts[conc] = (concentrationCounts[conc] || 0) + 1;
+    // Concentrations — parfum tanpa concentration TIDAK dihitung sebagai
+    // 'EDP' (kosong = unknown, bukan default tebakan).
+    const conc = perfume.concentration;
+    if (conc) concentrationCounts[conc] = (concentrationCounts[conc] || 0) + 1;
 
     // Family matching
     const primary = (perfume.primary_family || '').toLowerCase();
@@ -577,7 +578,7 @@ export function computeSharedBottleStats(
     heart_notes: string;
     base_notes: string;
     heat_suitability?: number;
-    concentration: string;
+    concentration?: string;
     origin?: string;
     market_tier?: string;
   }[] = [],

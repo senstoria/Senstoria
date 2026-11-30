@@ -814,9 +814,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         if (!selectedFamilies.some(fam => perfumeMatchesFamily(perfume, fam))) return false;
       }
 
-      // 5. Concentration
+      // 5. Concentration — a perfume with no concentration never matches a selected filter.
       if (selectedConcentrations.length > 0) {
-        if (!selectedConcentrations.includes(perfume.concentration)) return false;
+        if (!perfume.concentration || !selectedConcentrations.includes(perfume.concentration)) return false;
       }
 
       // 6. Specific Brand (multi-select checkboxes)
@@ -991,7 +991,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               {newestPerfume.brand} {newestPerfume.name}
             </h3>
             <p className="text-sm text-secondary">
-              {newestPerfume.concentration} · {newestPerfume.reference_price_size_ml} ml
+              {newestPerfume.concentration ? `${newestPerfume.concentration} · ` : ''}{newestPerfume.reference_price_size_ml} ml
             </p>
             <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-2">
               <button

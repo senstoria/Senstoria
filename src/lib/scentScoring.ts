@@ -1,4 +1,5 @@
 import { SeedPerfume } from '../data/seedPerfumes.ts';
+import { normalizeFamilyTokens } from './sfpFamilies.ts';
 
 export type ScoredDimensionKey = 'notesFamily' | 'climate' | 'occasion' | 'longevity' | 'gender' | 'budget';
 
@@ -182,12 +183,13 @@ export function calculateMatchScore(
       citationEn: 'Open scent family preference without constraints.'
     };
   } else {
-    const primFamily = (perfume.primary_family || '').toLowerCase();
+    const primTokens = normalizeFamilyTokens(perfume.primary_family);
+    const secTokens = normalizeFamilyTokens(perfume.secondary_family);
     const secFamily = (perfume.secondary_family || '').toLowerCase();
     const allNotesLower = `${perfume.top_notes} ${perfume.heart_notes} ${perfume.base_notes}`.toLowerCase();
 
-    const matchesPrim = answers.preferredFamilies.some(f => primFamily.includes(f.toLowerCase()));
-    const matchesSec = secFamily.length > 0 && answers.preferredFamilies.some(f => secFamily.includes(f.toLowerCase()));
+    const matchesPrim = answers.preferredFamilies.some(f => primTokens.has(f.toLowerCase()));
+    const matchesSec = secFamily.length > 0 && answers.preferredFamilies.some(f => secTokens.has(f.toLowerCase()));
     
     // Check note overlap
     let noteOverlap = false;
@@ -239,6 +241,22 @@ export function calculateMatchScore(
         isNoData: false,
         citationId: `Memiliki irisan notes piramida (${perfume.top_notes.split(',')[0]}) yang berdekatan dengan seleramu.`,
         citationEn: `Shares note pyramid facets (${perfume.top_notes.split(',')[0]}) close to your preference.`
+      };
+    } else if (
+      primTokens.size === 0 &&
+      secTokens.size === 0 &&
+      ((perfume.primary_family ?? '') !== '' || (perfume.secondary_family ?? '') !== '')
+    ) {
+      // Family tercatat tapi belum dipetakan ke kosakata preferensi (mis.
+      // 'Leather', 'Chypre'): dimensinya NETRAL — skor keluarga tidak
+      // dihitung, bukan mismatch. Bila TIDAK ADA family sama sekali, cabang
+      // mismatch 0.20 di bawah tetap berlaku.
+      const unmappedFamily = perfume.primary_family ?? perfume.secondary_family;
+      dimensionFits.notesFamily = {
+        fit: null,
+        isNoData: true,
+        citationId: `Keluarga aroma (${unmappedFamily}) belum dipetakan ke preferensi — skor keluarga tidak dihitung.`,
+        citationEn: `Scent family (${unmappedFamily}) is not mapped to preferences yet — family score not counted.`
       };
     } else {
       fit = 0.20;
@@ -674,7 +692,7 @@ export function calculateMatchScore(
     // Produces a realistic calibrated baseline score (average ~78; all estimates capped at 0.85 per D-06)
     const heatVersatility = perfume.heat_suitability === 4 ? 0.86 : perfume.heat_suitability === 3 ? 0.82 : perfume.heat_suitability === 5 ? 0.78 : 0.65;
     const longVersatility = perfume.longevity_expected_band === '6-8h' ? 0.86 : perfume.longevity_expected_band === '4-6h' ? 0.80 : perfume.longevity_expected_band === '8h+' ? 0.82 : 0.62;
-    const famVersatility = ['fresh', 'woody', 'floral', 'aromatic'].some(f => (perfume.primary_family || '').toLowerCase().includes(f)) ? 0.84 : 0.76;
+    const famVersatility = ['fresh', 'woody', 'floral', 'aromatic'].some(f => normalizeFamilyTokens(perfume.primary_family).has(f)) ? 0.84 : 0.76;
     const occVersatility = perfume.projection_expected === 2 || perfume.projection_expected === 3 ? 0.84 : 0.72;
     const genVersatility = perfume.gender_label === 'unisex' ? 0.86 : 0.78;
     const budVersatility = perfume.reference_price_idr <= 400000 ? 0.86 : perfume.reference_price_idr <= 700000 ? 0.80 : 0.70;
@@ -839,8 +857,14 @@ export function calculateMatchScore(
       possibleMismatchEn = `Heat suitability is rated ${perfume.heat_suitability ?? '–'}/5; ${(perfume.heat_suitability ?? 3) <= 2 ? 'may feel heavy in outdoor midday heat without AC.' : 'wears better in cooler breezes or evening settings.'}`;
       break;
     case 'occasion':
-      possibleMismatchId = `Karakter konsentrasi ${perfume.concentration} dan profil sillage (${perfume.projection_expected}/4) lebih condong ke situasi ${(perfume.heat_suitability ?? 3) >= 4 ? 'santai luar ruangan' : 'malam dan momen spesial'} daripada kebutuhan utamamu.`;
-      possibleMismatchEn = `Concentration ${perfume.concentration} and projection (${perfume.projection_expected}/4) lean towards different occasions than your targeted setting.`;
+      // Konsentrasi opsional: bila tidak ada, klausa konsentrasi dihilangkan
+      // (jangan pernah merender kata "undefined").
+      possibleMismatchId = perfume.concentration
+        ? `Karakter konsentrasi ${perfume.concentration} dan profil sillage (${perfume.projection_expected}/4) lebih condong ke situasi ${(perfume.heat_suitability ?? 3) >= 4 ? 'santai luar ruangan' : 'malam dan momen spesial'} daripada kebutuhan utamamu.`
+        : `Profil sillage (${perfume.projection_expected}/4) lebih condong ke situasi ${(perfume.heat_suitability ?? 3) >= 4 ? 'santai luar ruangan' : 'malam dan momen spesial'} daripada kebutuhan utamamu.`;
+      possibleMismatchEn = perfume.concentration
+        ? `Concentration ${perfume.concentration} and projection (${perfume.projection_expected}/4) lean towards different occasions than your targeted setting.`
+        : `Projection (${perfume.projection_expected}/4) leans towards different occasions than your targeted setting.`;
       break;
     case 'longevity':
       possibleMismatchId = `Estimasi ketahanan berada di rentang ${perfume.longevity_expected_band}; disarankan membawa travel decant untuk semprot ulang sore hari.`;

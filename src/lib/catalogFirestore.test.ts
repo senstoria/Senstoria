@@ -16,6 +16,8 @@ import {
   validatePublish,
   PublishValidationError,
   parsePerfumeDoc,
+  normalizeVariants,
+  variantLegacyFields,
   type PerfumeDoc,
 } from './catalog.ts';
 import { buildMigrationPlan } from '../../scripts/migrate-seed-to-firestore.mjs';
@@ -45,7 +47,10 @@ const makeDoc = (overrides: Partial<PerfumeDoc> & { id: string }): PerfumeDoc =>
   shopee_url: '',
   tokopedia_url: '',
   data_status: overrides.data_status ?? 'draft',
-  source_official_url: overrides.source_official_url,
+  variants: overrides.variants,
+  affiliate_shopee_url: overrides.affiliate_shopee_url,
+  affiliate_tokopedia_url: overrides.affiliate_tokopedia_url,
+  source_official_url: 'source_official_url' in overrides ? overrides.source_official_url : 'https://brand.example/perfume',
   source_checked_date: overrides.source_checked_date,
   verified_by: overrides.verified_by,
   photo_url: overrides.photo_url,
@@ -96,6 +101,28 @@ describe('P1 katalog — pemetaan seed → dokumen (migrasi)', () => {
     assert.strictEqual(toSeedPerfume(makeDoc({ id: 'prf_z', data_status: 'published' })).data_status, 'published');
   });
 
+  it('toSeedPerfume membuang field khusus PerfumeDoc (variants + affiliate); konsentrasi/origin yang tidak ada tetap tidak ada', () => {
+    const doc: PerfumeDoc = {
+      ...makeDoc({ id: 'strip' }),
+      concentration: undefined,
+      origin: undefined,
+      variants: [
+        { price_idr: 500000, size_ml: 100 },
+        { price_idr: 250000, size_ml: 50 },
+      ],
+      affiliate_shopee_url: 'https://shopee.co.id/product-x',
+      affiliate_tokopedia_url: 'https://tokopedia.com/product-x',
+    };
+    const seed = toSeedPerfume(doc);
+    assert.strictEqual('variants' in seed, false);
+    assert.strictEqual('affiliate_shopee_url' in seed, false);
+    assert.strictEqual('affiliate_tokopedia_url' in seed, false);
+    assert.strictEqual(seed.concentration, undefined);
+    assert.strictEqual(seed.origin, undefined);
+    // Field lama tetap tersinkron dari varian pertama lewat form (bukan di sini).
+    assert.strictEqual(seed.reference_price_idr, 100000);
+  });
+
   it('mergeCatalogDocs: Firestore menang per id, seed mengisi yang belum termigrasi', () => {
     const seedDocs = [makeDoc({ id: 'a', name: 'Seed A' }), makeDoc({ id: 'b', name: 'Seed B' })];
     const fsDocs = [makeDoc({ id: 'b', name: 'Firestore B', data_status: 'published' })];
@@ -115,7 +142,7 @@ describe('P1 katalog — pemetaan seed → dokumen (migrasi)', () => {
     assert.strictEqual(isMigrationComplete(seedDocs, []), false);
   });
 
-  it('parsePerfumeDoc menolak dokumen rusak (tanpa nama/brand/konsentrasi)', () => {
+  it('parsePerfumeDoc menolak dokumen rusak (tanpa nama/brand); konsentrasi/origin boleh tidak ada, tapi tidak boleh di luar kosakata', () => {
     assert.strictEqual(parsePerfumeDoc('x', null), null);
     assert.strictEqual(parsePerfumeDoc('x', { name: 'A' }), null);
     assert.strictEqual(parsePerfumeDoc('x', { name: 'A', brand: 'B', concentration: 'EDT' })?.id, 'x');
@@ -123,6 +150,17 @@ describe('P1 katalog — pemetaan seed → dokumen (migrasi)', () => {
       parsePerfumeDoc('x', { name: 'A', brand: 'B', concentration: 'Eau' }),
       null,
     );
+    // Konsentrasi/origin yang tidak ada berarti unknown — dokumen diterima.
+    const noConc = parsePerfumeDoc('x', { name: 'A', brand: 'B' });
+    assert.ok(noConc);
+    assert.strictEqual(noConc.concentration, undefined);
+    assert.strictEqual(noConc.origin, undefined);
+    const noOrigin = parsePerfumeDoc('x', { name: 'A', brand: 'B', concentration: 'EDP' });
+    assert.ok(noOrigin);
+    assert.strictEqual(noOrigin.origin, undefined);
+    // Origin yang ada tapi di luar kosakata ditolak.
+    assert.strictEqual(parsePerfumeDoc('x', { name: 'A', brand: 'B', origin: 'XX' }), null);
+    assert.strictEqual(parsePerfumeDoc('x', { name: 'A', brand: 'B', origin: 'ID' })?.origin, 'ID');
   });
 });
 
@@ -141,26 +179,105 @@ describe('P1 katalog — rencana migrasi (idempotent)', () => {
 });
 
 describe('P1 katalog — validasi simpan', () => {
-  it('nama, brand, konsentrasi, market_tier wajib — alasan per field', () => {
+  it('nama, brand, URL sumber resmi wajib — alasan per field', () => {
     const reasons = validatePerfumeForSave({});
     const fields = reasons.map(r => r.field);
     assert.ok(fields.includes('name'));
     assert.ok(fields.includes('brand'));
-    assert.ok(fields.includes('concentration'));
-    assert.ok(fields.includes('market_tier'));
-    assert.strictEqual(reasons.length, 4);
+    assert.ok(fields.includes('source_official_url'));
+    assert.strictEqual(reasons.length, 3);
   });
 
   it('dokumen lengkap lolos validasi simpan; field kosong yang jujur (unknown/0) diizinkan', () => {
     const doc = makeDoc({ id: 'ok', gender_label: 'unknown', projection_expected: 0 });
     assert.deepStrictEqual(validatePerfumeForSave(doc), []);
+    // Konsentrasi dan market_tier boleh tidak ada — kosong = unknown, bukan ditebak.
+    const noConcTier = { ...makeDoc({ id: 'ok2' }), concentration: undefined, market_tier: undefined };
+    assert.deepStrictEqual(validatePerfumeForSave(noConcTier), []);
   });
 
-  it('konsentrasi di luar kosakata ditolak', () => {
-    const reasons = validatePerfumeForSave(
-      makeDoc({ id: 'bad', concentration: 'Eau' as PerfumeDoc['concentration'] }),
+  it('URL sumber bukan http(s) ditolak; link afiliasi hanya divalidasi bila diisi', () => {
+    const badSource = makeDoc({ id: 'bad-src', source_official_url: 'shopee.co.id/search?keyword=x' });
+    const reasons = validatePerfumeForSave(badSource);
+    assert.strictEqual(reasons.length, 1);
+    assert.strictEqual(reasons[0].field, 'source_official_url');
+    assert.match(reasons[0].message, /http\(s\)/);
+
+    const badShopee = makeDoc({ id: 'bad-sh', affiliate_shopee_url: 'bukan-url' });
+    const shopeeReasons = validatePerfumeForSave(badShopee);
+    assert.strictEqual(shopeeReasons.length, 1);
+    assert.strictEqual(shopeeReasons[0].field, 'affiliate_shopee_url');
+    assert.match(shopeeReasons[0].message, /Link Shopee/);
+
+    const badTokopedia = makeDoc({ id: 'bad-tok', affiliate_tokopedia_url: 'ftp://tokopedia.com/x' });
+    const tokopediaReasons = validatePerfumeForSave(badTokopedia);
+    assert.strictEqual(tokopediaReasons.length, 1);
+    assert.strictEqual(tokopediaReasons[0].field, 'affiliate_tokopedia_url');
+    assert.match(tokopediaReasons[0].message, /Link Tokopedia/);
+
+    // Link afiliasi kosong → tidak ada alasan; link valid → tidak ada alasan.
+    const emptyAffiliate = makeDoc({ id: 'no-aff', affiliate_shopee_url: '', affiliate_tokopedia_url: '' });
+    assert.deepStrictEqual(validatePerfumeForSave(emptyAffiliate), []);
+    const validAffiliate = makeDoc({
+      id: 'ok-aff',
+      affiliate_shopee_url: 'https://shopee.co.id/product-x',
+      affiliate_tokopedia_url: 'https://tokopedia.com/product-x',
+    });
+    assert.deepStrictEqual(validatePerfumeForSave(validAffiliate), []);
+  });
+});
+
+describe('P1 katalog — varian harga/ukuran', () => {
+  it('normalizeVariants: baris kosong dibuang, maksimal 3, NaN/negatif jadi 0', () => {
+    assert.deepStrictEqual(normalizeVariants([]), []);
+    assert.deepStrictEqual(normalizeVariants([{ price_idr: 0, size_ml: 0 }]), []);
+    assert.deepStrictEqual(
+      normalizeVariants([
+        { price_idr: 500000, size_ml: 100 },
+        { price_idr: 0, size_ml: 0 },
+        { price_idr: 250000, size_ml: 50 },
+      ]),
+      [
+        { price_idr: 500000, size_ml: 100 },
+        { price_idr: 250000, size_ml: 50 },
+      ],
     );
-    assert.ok(reasons.some(r => r.field === 'concentration'));
+    assert.deepStrictEqual(
+      normalizeVariants([
+        { price_idr: 100, size_ml: 10 },
+        { price_idr: 200, size_ml: 20 },
+        { price_idr: 300, size_ml: 30 },
+        { price_idr: 400, size_ml: 40 },
+      ]),
+      [
+        { price_idr: 100, size_ml: 10 },
+        { price_idr: 200, size_ml: 20 },
+        { price_idr: 300, size_ml: 30 },
+      ],
+    );
+    assert.deepStrictEqual(
+      normalizeVariants([{ price_idr: Number.NaN, size_ml: -5 }, { price_idr: 100, size_ml: 10 }]),
+      [{ price_idr: 100, size_ml: 10 }],
+    );
+    // Baris dengan hanya harga (ukuran 0) dipertahankan — ukuran 0 berarti belum diisi, bukan kosong.
+    assert.deepStrictEqual(
+      normalizeVariants([{ price_idr: 100, size_ml: 0 }]),
+      [{ price_idr: 100, size_ml: 0 }],
+    );
+  });
+
+  it('variantLegacyFields: varian pertama menyinkronkan field lama; kosong → 0/0', () => {
+    assert.deepStrictEqual(
+      variantLegacyFields([
+        { price_idr: 500000, size_ml: 100 },
+        { price_idr: 250000, size_ml: 50 },
+      ]),
+      { reference_price_idr: 500000, reference_price_size_ml: 100 },
+    );
+    assert.deepStrictEqual(variantLegacyFields([]), {
+      reference_price_idr: 0,
+      reference_price_size_ml: 0,
+    });
   });
 });
 
@@ -197,7 +314,8 @@ describe('P1 katalog — validasi publish (alasan PER FIELD)', () => {
     assert.ok(fields.includes('base_notes'));
     assert.ok(fields.includes('primary_family'));
     assert.ok(fields.includes('source_official_url'));
-    // Alasan simpan (nama/brand/konsentrasi/tier) tidak muncul untuk dokumen lengkap.
+    // Alasan simpan (nama/brand) tidak muncul untuk dokumen lengkap —
+    // konsentrasi/tier bukan lagi alasan simpan.
     assert.ok(!fields.includes('name'));
     assert.ok(!fields.includes('brand'));
   });

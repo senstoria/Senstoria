@@ -7,7 +7,11 @@ export interface SeedPerfume {
   slug: string;
   name: string;
   brand: string;
-  concentration: 'EDC' | 'EDT' | 'EDP' | 'Parfum' | 'Extrait';
+  // Concentration is OPTIONAL (founder decision 29 Nov 2026 — it would be a
+  // bias): absent means unknown, never guessed. Same for origin: origin now
+  // lives on the brand record (see src/lib/brands.ts); a perfume whose brand
+  // is not in the brands collection has unknown origin.
+  concentration?: 'EDC' | 'EDT' | 'EDP' | 'Parfum' | 'Extrait';
   release_year?: number;
   // Verified catalog publication date, independent of the fragrance release year.
   published_at?: string;
@@ -17,7 +21,7 @@ export interface SeedPerfume {
   // UI hides the family line (never a placeholder, never guessed).
   primary_family?: string;
   secondary_family?: string;
-  origin: 'ID' | 'INT';
+  origin?: 'ID' | 'INT';
   // Verified brand country (canonical brands.country). Present only when
   // verified from an official brand source; absent means "not verified yet"
   // and the perfume must NOT match any Brand Origin filter selection.
