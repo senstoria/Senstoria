@@ -178,7 +178,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                           {p.name}
                         </h3>
                         <span className="text-[12px] font-mono tabular-nums text-secondary">
-                          {p.concentration} · {p.release_year}
+                          {p.concentration ? `${p.concentration} · ` : ''}{p.release_year}
                         </span>
                       </div>
                       <button
@@ -216,7 +216,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 </td>
                 {selectedPerfumes.map(p => (
                   <td key={p.id} className="p-4 capitalize text-ink">
-                    {p.origin === 'ID' ? 'Lokal Indonesia' : 'Global / Internasional'} · {p.market_tier}
+                    {p.origin ? `${p.origin === 'ID' ? 'Lokal Indonesia' : 'Global / Internasional'} · ` : ''}{p.market_tier}
                   </td>
                 ))}
                 {selectedPerfumes.length < 3 && <td></td>}
