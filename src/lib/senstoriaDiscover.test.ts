@@ -109,10 +109,13 @@ test('Discover — Arah A: hero Finder, max-w-2xl, hover/fokus/a11y, tanpa aria-
   assert.ok(!discover.includes('space-y-2 px-1'), 'px-1 header masih ada');
 });
 
-test('Discover — P1-6: padding bawah main mengecil hanya di Discover', () => {
+test('Discover — P1-6 (diubah Des 2026 — footer → Profil): padding bawah main pb-20 seragam', () => {
   const app = readSrc('../App.tsx');
-  assert.ok(app.includes("view === 'discover' ? 'pb-20' : 'pb-36'"), 'pb kondisional Discover hilang');
-  assert.ok(app.includes('pb-36'), 'pb-36 layar lain ikut berubah');
+  // Footer yang membenarkan pb-36 sudah dihapus; pengecualian kondisional
+  // Discover tidak lagi diperlukan — semua layar memakai pb-20.
+  assert.ok(!app.includes("view === 'discover' ? 'pb-20' : 'pb-36'"), 'pb kondisional Discover masih ada');
+  assert.ok(!app.includes("'pb-36'"), 'pb-36 masih dipakai di className main');
+  assert.ok(app.includes('space-y-8 pb-20 lg:pb-12'), 'pb-20 seragam hilang');
 });
 
 test('Discover — P1-7: penunjuk Wishlist di Discover dari Pustaka', () => {

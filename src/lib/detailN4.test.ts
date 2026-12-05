@@ -198,11 +198,13 @@ describe('Fase N4 — Detail (D1–D6, N-02/N-05/N-06, S6/Y5/J-12)', () => {
     assert.ok(detailSrc.includes('h-1.5 bg-gray-100'));
   });
 
-  // Item 6 (N-02): buy-bar pill disembunyikan saat footer terlihat.
-  it('N-02: buy-bar pill bersyarat footer tidak terlihat', () => {
-    assert.ok(detailSrc.includes('isPastMainBuy && !isFooterVisible'));
-    assert.ok(detailSrc.includes("document.querySelector('footer')"));
-    assert.ok(detailSrc.includes('rootMargin'));
+  // Item 6 (N-02, diubah Des 2026 — footer → Profil): footer aplikasi
+  // dihapus, jadi buy-bar pill tidak lagi bersyarat footer. Pill tampil
+  // selama pengguna sudah scroll melewati seksi buy utama.
+  it('N-02: buy-bar pill hanya bersyarat isPastMainBuy (footer dihapus)', () => {
+    assert.ok(detailSrc.includes('{isPastMainBuy && ('), 'kondisi pill berubah');
+    assert.ok(!detailSrc.includes('isFooterVisible'), 'isFooterVisible masih ada di source');
+    assert.ok(!detailSrc.includes("document.querySelector('footer')"), 'observer footer masih ada di source');
   });
 
   // Item 3 (D5): accordion hanya berisi field seed yang ada.

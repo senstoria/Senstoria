@@ -3041,26 +3041,25 @@ export default function App() {
   return (
     <div className={`min-h-screen bg-paper text-bar flex flex-col antialiased selection:bg-bar selection:text-paper ${view === 'admin' ? '' : comparePerfumes.length > 0 ? 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))]' : 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-0'}`}>
       {/* 2 Nov 2026 (founder 15:29 WIB, corrected 15:33 WIB, illustration
-          image-113.png): the target is the EMPTY area below the footer
-          panel that carries the Senstoria logo (logo, links and the
-          integrity-statement text all stay intact) — the page must end
-          at that footer panel, not at an empty area below it. That empty
-          area was the unconditional pb-24 on this wrapper — 96px of bg-paper
-          after the footer, which is the last in-flow child (CompareTray,
-          the mobile bottom nav and the toast are all fixed, so they take
-          no flow space). pb-24 is NOT deleted outright: it is the spacer
-          that lets the footer scroll clear of the fixed overlays. The
-          narrowest fix is to keep it only where an overlay needs it:
-          mobile always (the 64px floating bottom nav + 12px gap,
-          lg:hidden), and on
-          desktop only while the fixed CompareTray is actually open
-          (bottom-0 on lg). When the tray is closed on desktop the page
-          now ends at the footer, with no blank strip below it. The footer
-          itself — including the integrity-statement bar — is untouched.
+          image-113.png): the target is the EMPTY area below the last
+          in-flow content — the page must end at that content, not at an
+          empty area below it. That empty area was the unconditional
+          pb-24 on this wrapper — 96px of bg-paper after the last child
+          (CompareTray, the mobile bottom nav and the toast are all
+          fixed, so they take no flow space). pb-24 is NOT deleted
+          outright: it is the spacer that lets the last content scroll
+          clear of the fixed overlays. The narrowest fix is to keep it
+          only where an overlay needs it: mobile always (the 64px
+          floating bottom nav + 12px gap, lg:hidden), and on desktop
+          only while the fixed CompareTray is actually open (bottom-0 on
+          lg). When the tray is closed on desktop the page now ends at
+          the last content, with no blank strip below it. (Dulu kalimat
+          ini menyebut "footer panel" — footer aplikasi dihapus Des
+          2026, isinya pindah ke Profil.)
           Tahap 0 (26 Nov 2026): pb-24 menjadi
           calc(6rem + safe-area-inset-bottom) — di HP ber-notch, nav
           bawah mengambang menempati 76px + inset (12px celah + 64px
-          tinggi), jadi footer butuh 96px + inset
+          tinggi), jadi konten terakhir butuh 96px + inset
           agar tidak tersembunyi di balik nav; di perangkat tanpa notch
           inset = 0 dan nilainya tetap 96px. */}
       
@@ -3072,11 +3071,12 @@ export default function App() {
           bahasa diganti di layar Bahasa (/language) lewat Profil →
           Pengaturan → Bahasa; tombol bahasa di kedua header dihapus.
           (2) the Data Rights modal entry IS lost as a visible entry point: this bar held the
-          only button opening the LegalModal 'data_rights' tab; the
-          footer still offers privacy/terms/affiliate/contact, but no
-          Data Rights link, so the privacy page's "in-app Data Rights
-          menu" reference would point at nothing visible — OPEN REVIEW
-          QUESTION: add a footer Data Rights link, or accept the loss?
+          only button opening the LegalModal 'data_rights' tab. TERJAWAB
+          bertahap: footer sempat diberi tautan Data Rights, lalu footer
+          dihapus Des 2026 dan tautan itu pindah ke Profil (seksi
+          "Informasi & Legal") — Pengaturan juga sudah punya entri Data
+          Rights sendiri — jadi referensi "in-app Data Rights menu" di
+          halaman privasi tetap menunjuk ke tempat yang terlihat.
           (3) the admin-only "Admin Panel" button in this bar was also
           the only visible entry to the admin view — OPEN REVIEW
           QUESTION: add another admin entry point, or accept that
@@ -3354,15 +3354,13 @@ export default function App() {
         )}
 
         {/* ── MAIN VIEWPORT CONTENT (WCAG 2.1 AA Landmark) ── */}
-        {/* pb bawah main: pb-36 (144px) adalah ruang alir di bawah footer,
-            BUKAN clearance tab bar — clearance itu hidup di wrapper luar
-            (pb-[calc(6rem+safe-area)], 96px + inset, lihat komentar di
-            atas) dan tidak disentuh. Di Discover, halaman hub yang pendek,
-            pb-36 menyisakan pita mati ~180px (audit P1-6, Des 2026), jadi
-            Discover memakai pb-20 (80px, −64px) — hanya Discover, layar
-            lain tetap pb-36. Mengurangi pb main tidak bisa menutupi footer:
-            footer berada di ATAS padding ini. */}
-        <main id="main-content" tabIndex={-1} className={`flex-1 mx-auto w-full ${view === 'admin' ? 'p-0' : `px-4 md:px-6 lg:px-8 ${view === 'home' ? 'pt-3' : 'pt-8'} space-y-8 ${view === 'discover' ? 'pb-20' : 'pb-36'} lg:pb-12`} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus`}>
+        {/* pb bawah main: footer aplikasi dihapus Des 2026 (isi pindah ke
+            Profil), jadi pb-36 (144px, dulu "ruang alir di bawah footer")
+            menjadi pita mati di semua layar — sekarang semua layar memakai
+            pb-20 (80px), sama seperti pengecualian Discover dulu (audit
+            P1-6). Clearance tab bar tetap hidup di wrapper luar
+            (pb-[calc(6rem+safe-area)], 96px + inset) dan tidak disentuh. */}
+        <main id="main-content" tabIndex={-1} className={`flex-1 mx-auto w-full ${view === 'admin' ? 'p-0' : `px-4 md:px-6 lg:px-8 ${view === 'home' ? 'pt-3' : 'pt-8'} space-y-8 pb-20 lg:pb-12`} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus`}>
           {/* Tahap 2 (§4): bar pratinjau `?state=…` + banner offline.
               Di luar container animasi layar supaya tidak ikut beranimasi
               ulang saat pindah tab. Banner tampil saat offline nyata
@@ -3955,6 +3953,12 @@ export default function App() {
               onNavigateToMembership={() => setView('membership')}
               onNavigateToVisibility={() => setView('visibility')}
               onNavigateToAbout={() => setView('about')}
+              onOpenAboutSenstoria={() => goLegal('terms')}
+              onOpenPrivacy={() => goLegal('privacy')}
+              onOpenTerms={() => goLegal('terms')}
+              onOpenAffiliate={() => goLegal('affiliate')}
+              onOpenDataRights={() => handleOpenLegalModal('data_rights')}
+              onOpenContact={() => handleOpenLegalModal('contact')}
               onSignIn={() => goAuth('signin')}
               locale={locale}
             />
@@ -4358,72 +4362,12 @@ export default function App() {
           </div>
         </main>
 
-        {/* ── FOOTER ── */}
-        {/* Fase N13 (P11): halaman publik /s/<token> tanpa footer aplikasi.
-            29 Nov 2026 (Surge full): /admin juga tanpa footer publik —
-            shell admin Surge adalah layout halaman penuh tersendiri. */}
-        {view !== 'sharedStory' && view !== 'admin' && (<footer className="border-t border-hairline bg-surface px-6 py-8 text-xs text-secondary space-y-4">
-          <div className="flex flex-wrap justify-between items-center gap-4">
-            <button 
-              onClick={() => setView('home')} 
-              className="flex items-center gap-2 min-h-[44px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus group"
-              aria-label={translations[locale].app.homeAria}
-            >
-              <img 
-                src="/assets/senstoria-logo.png" 
-                alt="Senstoria" 
-                className="h-6.5 w-auto object-contain opacity-85 hover:opacity-100 transition-opacity"
-              />
-            </button>
-            <div className="flex flex-wrap gap-4 text-xs">
-              <button 
-                type="button"
-                onClick={() => goLegal('terms')} 
-                className="min-h-[24px] inline-flex items-center hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-              >
-                {t.footer.about}
-              </button>
-              <button 
-                type="button"
-                onClick={() => goLegal('privacy')} 
-                className="min-h-[24px] inline-flex items-center hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-              >
-                {t.footer.privacy}
-              </button>
-              <button 
-                type="button"
-                onClick={() => goLegal('terms')} 
-                className="min-h-[24px] inline-flex items-center hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-              >
-                {t.footer.terms}
-              </button>
-              <button 
-                type="button"
-                onClick={() => goLegal('affiliate')} 
-                className="min-h-[24px] inline-flex items-center hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-              >
-                {t.footer.affiliateDisclosure}
-              </button>
-              <button 
-                type="button"
-                onClick={() => handleOpenLegalModal('data_rights')} 
-                className="min-h-[24px] inline-flex items-center hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-              >
-                {t.app.dataRightsButton}
-              </button>
-              <button 
-                type="button"
-                onClick={() => handleOpenLegalModal('contact')} 
-                className="min-h-[24px] inline-flex items-center hover:text-ink focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
-              >
-                {t.footer.contact}
-              </button>
-            </div>
-          </div>
-          <p className="text-[12px] text-secondary leading-relaxed">
-            {t.footer.integrityStatement}
-          </p>
-        </footer>)}
+        {/* ── FOOTER DIHAPUS (Des 2026, perintah founder 5 Des 2026) ──
+            Footer aplikasi (logo + tautan About/Privacy/Terms/Affiliate/
+            Data Rights/Contact + integrity statement) dipindah ke layar
+            Profil (ProfileView, seksi "Informasi & Legal") — footer di
+            sini dihapus seluruhnya. Fase N13 (P11) tetap berlaku:
+            halaman publik /s/<token> dan /admin memang tanpa footer. */}
 
         {/* ── PERSISTENT COMPARE TRAY (CMP-01) ── */}
         <CompareTray

@@ -1101,6 +1101,7 @@ export interface Translations {
     visibility: string;
     about: string;
     aboutSub: string;
+    legalHeading: string;
     shortcutsLabel: string;
     backToHome: string;
   };
@@ -3018,6 +3019,7 @@ export const translations: Record<Locale, Translations> = {
       visibility: 'Visibilitas Profil',
       about: 'Tentang Versi Ini',
       aboutSub: 'Versi aplikasi & lisensi',
+      legalHeading: 'Informasi & Legal',
       shortcutsLabel: 'Jalan pintas profil',
       backToHome: 'Kembali ke Beranda',
     },
@@ -5320,6 +5322,7 @@ export const translations: Record<Locale, Translations> = {
       visibility: 'Profile Visibility',
       about: 'About This Version',
       aboutSub: 'App version & licence',
+      legalHeading: 'Information & Legal',
       shortcutsLabel: 'Profile shortcuts',
       backToHome: 'Back to Home',
     },
