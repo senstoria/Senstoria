@@ -976,6 +976,20 @@ a:active {
   animation: numChange 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Auto-hide mobile chrome on scroll down (YouTube-style). Transform only —
+   no layout shift. Classes are toggled from App.tsx; the elements already
+   carry lg:hidden, so this is mobile-only by construction. */
+.chrome-anim {
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.chrome-hidden-header {
+  transform: translateY(-110%);
+}
+.chrome-hidden-tabbar {
+  transform: translateY(calc(100% + 24px));
+}
+
 /* ══════════════════════════════════════════════════════════════════ */
 /* ACCESSIBILITY: PREFERS-REDUCED-MOTION OVERRIDE                      */
 /* Fase N11 (§3.8): fade pengganti FEEL, BUKAN kill-all global.       */
@@ -1053,5 +1067,10 @@ a:active {
   .animate-pulse {
     animation: none !important;
     opacity: 1 !important;
+  }
+
+  /* Auto-hide chrome: instant show/hide under reduced motion. */
+  .chrome-anim {
+    transition: none !important;
   }
 }
