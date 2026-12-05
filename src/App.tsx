@@ -4635,7 +4635,7 @@ export default function App() {
                 >
                   <Icon
                     aria-hidden="true"
-                    className={`size-5 shrink-0 ${active ? 'fill-current stroke-[2.5]' : 'stroke-[1.75]'}`}
+                    className={`size-5 shrink-0 ${active ? (tab === 'discover' ? 'fill-none stroke-[2.5]' : 'fill-current stroke-[2.5]') : 'stroke-[1.75]'}`}
                   />
                   {active && <span className="text-xs whitespace-nowrap">{t.nav[tab]}</span>}
                 </a>
