@@ -3,7 +3,7 @@ import { ExternalLink, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
 import { SeedPerfume } from '../data/seedPerfumes.ts';
 import { goUrl } from '../lib/dataLayer.ts';
-import { translations, Locale, formatCurrency } from '../lib/i18n.ts';
+import { translations, Locale, formatCurrency, formatPriceOrNoData } from '../lib/i18n.ts';
 
 interface BuyOptionsSheetProps {
   isOpen: boolean;
@@ -60,7 +60,7 @@ export const BuyOptionsSheet: React.FC<BuyOptionsSheetProps> = ({
         {/* Perfume Card Snapshot (repurchase mode only) */}
         {!isCatalog && (
         <div className="bg-surface border border-hairline p-4 space-y-1">
-          <div className="flex items-center justify-between text-[12px] uppercase font-mono tracking-wider text-secondary">
+          <div className="flex items-center justify-between text-[12px] font-sans text-secondary">
             <span>{perfume.origin === 'ID' ? translations[locale].buySheet.originTierLocal : translations[locale].buySheet.originTierGlobal}</span>
             {perfume.concentration && <span>{perfume.concentration}</span>}
           </div>
@@ -73,7 +73,7 @@ export const BuyOptionsSheet: React.FC<BuyOptionsSheetProps> = ({
               </span>
             </span>
             <span className="font-mono tabular-nums text-[14px] font-medium text-ink">
-              {formatCurrency(perfume.reference_price_idr, locale)} ({perfume.reference_price_size_ml} ml)
+              {formatPriceOrNoData(perfume.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}{perfume.reference_price_size_ml != null && perfume.reference_price_size_ml > 0 ? ` (${perfume.reference_price_size_ml} ml)` : ''}
             </span>
           </div>
         </div>
@@ -96,7 +96,7 @@ export const BuyOptionsSheet: React.FC<BuyOptionsSheetProps> = ({
                 <span>{translations[locale].buySheet.addToBag}</span>
               </div>
               <span className="font-mono tabular-nums">
-                {formatCurrency(perfume.reference_price_idr, locale)}
+                {formatPriceOrNoData(perfume.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}
               </span>
             </button>
           )}

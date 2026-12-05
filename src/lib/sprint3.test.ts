@@ -8,7 +8,7 @@ import {
   ScentQuizAnswers
 } from './scentScoring.ts';
 import { SEED_PERFUMES, PUBLISHED_PERFUMES, SeedPerfume } from '../data/seedPerfumes.ts';
-import { formatScoreOutOfFive, translations, fmt } from './i18n.ts';
+import { formatPriceOrNoData, formatScoreOutOfFive, translations, fmt } from './i18n.ts';
 import {
   computeCatalogFacetCounts,
   perfumeMatchesFamily,
@@ -252,19 +252,21 @@ describe('Sprint 3: published-only catalog + facets', () => {
 
   it('facet counts equal filter results for every family (published set)', () => {
     const counts = computeCatalogFacetCounts(PUBLISHED_PERFUMES);
-    for (const fam of ['Fresh', 'Floral', 'Woody', 'Ambery', 'Gourmand', 'Aromatic']) {
+    for (const fam of ['Fresh', 'Floral', 'Woody', 'Amber', 'Aromatic']) {
       const filtered = PUBLISHED_PERFUMES.filter(p => perfumeMatchesFamily(p, fam));
       assert.strictEqual(counts.familyCounts[fam] ?? 0, filtered.length, `family ${fam}`);
     }
     assert.strictEqual(counts.familyCounts['Floral'], 2); // Enchantée + MYSLF (secondary Floral)
-    assert.strictEqual(counts.familyCounts['Woody'], 6); // Elixir, Vulcan Feu, Armaf, Le Parfum, MYSLF (Woody Floral), SWY Intensely (secondary Ambery Woody)
+    assert.strictEqual(counts.familyCounts['Woody'], 8); // Elixir, Vulcan Feu, Armaf, Le Parfum, MYSLF (Woody Floral), SWY Intensely (secondary Ambery Woody), The Perfection (Batch 1 assignment), Supremacy Collector's Edition (Batch 1 assignment)
   });
 
-  it('a family-less published perfume matches no family filter', () => {
-    const perfection = PUBLISHED_PERFUMES.find(p => p.id === 'prf_013')!;
-    assert.strictEqual(perfection.primary_family, undefined);
-    for (const fam of ['Fresh', 'Floral', 'Woody', 'Ambery', 'Gourmand', 'Aromatic']) {
-      assert.strictEqual(perfumeMatchesFamily(perfection, fam), false);
+  it('a family-less perfume matches no family filter', () => {
+    // Batch 1 (§5.2) assigned a family to every seed row, so no published
+    // seed perfume is family-less any more; the matcher contract is now
+    // locked with a synthetic family-less perfume instead of prf_013.
+    const familyLess = makePerfume({ primary_family: undefined, secondary_family: undefined });
+    for (const fam of ['Fresh', 'Floral', 'Woody', 'Amber', 'Aromatic']) {
+      assert.strictEqual(perfumeMatchesFamily(familyLess, fam), false);
     }
   });
 });
@@ -390,6 +392,28 @@ describe('patch: heat suitability display never renders undefined', () => {
   });
 });
 
+// Batch 1 (5 Des 2026): a zero or absent price must never render as "Rp 0"
+// (it reads as "free"). The guard maps it to the NoData label instead.
+describe('batch 1: price honesty guard', () => {
+  it('formatPriceOrNoData maps zero/absence to the label, never "Rp 0"', () => {
+    assert.strictEqual(formatPriceOrNoData(0, 'Harga belum tersedia'), 'Harga belum tersedia');
+    assert.strictEqual(formatPriceOrNoData(undefined, 'Harga belum tersedia'), 'Harga belum tersedia');
+    assert.strictEqual(formatPriceOrNoData(null, 'Price not available', 'en'), 'Price not available');
+    assert.strictEqual(formatPriceOrNoData(-5, 'Harga belum tersedia'), 'Harga belum tersedia');
+    assert.strictEqual(formatPriceOrNoData(NaN, 'Harga belum tersedia'), 'Harga belum tersedia');
+    assert.strictEqual(formatPriceOrNoData(633215, 'Harga belum tersedia'), 'Rp 633.215');
+    assert.strictEqual(formatPriceOrNoData(633215, 'Price not available', 'en'), 'Rp 633,215');
+  });
+
+  it('no seed row renders "Rp 0" through the display rule', () => {
+    for (const p of SEED_PERFUMES) {
+      const out = formatPriceOrNoData(p.reference_price_idr, 'Harga belum tersedia');
+      assert.ok(!out.includes('Rp 0'), `${p.id} rendered ${out}`);
+      assert.ok(!out.includes('NaN'), `${p.id} rendered ${out}`);
+    }
+  });
+});
+
 // Round 2 patch: the two remaining "undefined" renderings proven live on
 // preview 993a3765, plus the third site the sweep caught in the same path.
 describe('patch round 2: no undefined in user-facing copy', () => {
@@ -402,8 +426,8 @@ describe('patch round 2: no undefined in user-facing copy', () => {
     budgetTier: 'flexible',
     avoidNotesOrTraits: ['none']
   };
-  const AMBERY: ScentQuizAnswers = {
-    preferredFamilies: ['Ambery'],
+  const AMBER: ScentQuizAnswers = {
+    preferredFamilies: ['Amber'],
     climateSetting: 'evening_cool',
     occasionSetting: 'casual_dating',
     longevityExpectation: 'light',
@@ -411,8 +435,10 @@ describe('patch round 2: no undefined in user-facing copy', () => {
     budgetTier: 'budget',
     avoidNotesOrTraits: ['none']
   };
-  const GOURMAND: ScentQuizAnswers = {
-    preferredFamilies: ['Gourmand'],
+  // Batch 1: the old GOURMAND answer set is now an Amber preference with the
+  // same formal-evening / masculine / premium dimensions (Gourmand removed).
+  const AMBER_FORMAL: ScentQuizAnswers = {
+    preferredFamilies: ['Amber'],
     climateSetting: 'indoor_ac',
     occasionSetting: 'formal_evening',
     longevityExpectation: 'long',
@@ -434,9 +460,10 @@ describe('patch round 2: no undefined in user-facing copy', () => {
   });
 
   it('family-less fallback bullets are family-neutral, never undefined (Defect B)', () => {
-    const perf = PUBLISHED_PERFUMES.find(p => p.id === 'prf_013')!;
-    assert.strictEqual(perf.primary_family, undefined);
-    for (const answers of [DEFAULT_QUIZ_ANSWERS, FLEXIBLE_ALL, AMBERY]) {
+    // Batch 1 (§5.2): prf_013 now carries Woody → Aromatic, so the
+    // family-less case is locked with a synthetic perfume, not seed data.
+    const perf = makePerfume({ primary_family: undefined, secondary_family: undefined });
+    for (const answers of [DEFAULT_QUIZ_ANSWERS, FLEXIBLE_ALL, AMBER]) {
       const r = calculateMatchScore(perf, answers);
       for (const b of [...r.whyFitsBulletsId, ...r.whyFitsBulletsEn]) assert.ok(!b.includes('undefined'), b);
     }
@@ -446,7 +473,18 @@ describe('patch round 2: no undefined in user-facing copy', () => {
   });
 
   it('family mismatch citation names the unrecorded family, never undefined (sweep site C)', () => {
-    const perf = PUBLISHED_PERFUMES.find(p => p.id === 'prf_013')!;
+    // Batch 1 (§5.2): prf_013 now carries Woody → Aromatic; use a synthetic
+    // family-less perfume for the unrecorded-family citation. Its notes are
+    // the old prf_013 notes (no rose/jasmine/peony) so the Floral preference
+    // in FULL_ANSWERS finds no note overlap and the 0.20 mismatch branch
+    // — the one that names the unrecorded family — is the one exercised.
+    const perf = makePerfume({
+      primary_family: undefined,
+      secondary_family: undefined,
+      top_notes: 'Bergamot, Elemi, Indonesian Clove, Nutmeg',
+      heart_notes: 'Lavender, Tagetes, Lily of the Valley, Green Pear',
+      base_notes: 'Driftwood, Sandalwood, Leather, Musk',
+    });
     const r = calculateMatchScore(perf, FULL_ANSWERS);
     const row = r.breakdownRows.find(x => x.key === 'notesFamily')!;
     assert.ok(!row.citationId.includes('undefined'), row.citationId);
@@ -456,7 +494,7 @@ describe('patch round 2: no undefined in user-facing copy', () => {
   });
 
   it('matrix: no bullet or citation contains undefined for any published row', () => {
-    const sets = [FULL_ANSWERS, DEFAULT_QUIZ_ANSWERS, FLEXIBLE_ALL, AMBERY, GOURMAND];
+    const sets = [FULL_ANSWERS, DEFAULT_QUIZ_ANSWERS, FLEXIBLE_ALL, AMBER, AMBER_FORMAL];
     for (const p of PUBLISHED_PERFUMES) {
       for (const answers of sets) {
         const r = calculateMatchScore(p, answers);

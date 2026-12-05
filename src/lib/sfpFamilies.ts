@@ -80,14 +80,14 @@ export const SFP_MAIN_FAMILIES: SfpMainFamily[] = [
     ],
   },
   {
-    id: 'Amber-Oriental',
-    label: 'Amber-Oriental',
+    id: 'Amber',
+    label: 'Amber',
     subfamilies: [
       'Soft Amber',
       'Floral Spicy Amber',
       'Citrus Amber',
       'Floral Woody Amber',
-      'Floriental',
+      'Floral Amber',
       'Floral Fruity Amber',
     ],
   },
@@ -101,19 +101,26 @@ export const SFP_MAIN_FAMILIES: SfpMainFamily[] = [
 /** Subfamilies of a main family; [] when the main family is unknown/empty. */
 export function getSubfamilies(mainFamily: string): string[] {
   if (!mainFamily) return [];
+  // Legacy alias (Batch 1, §5.3): stored/admin values may still carry the
+  // pre-rename id 'Amber-Oriental'; resolve it to the Amber entry.
+  const normalised =
+    mainFamily.toLowerCase() === 'amber-oriental' ? 'Amber' : mainFamily;
   const found = SFP_MAIN_FAMILIES.find(
-    f => f.id.toLowerCase() === mainFamily.toLowerCase(),
+    f => f.id.toLowerCase() === normalised.toLowerCase(),
   );
   return found ? [...found.subfamilies] : [];
 }
 
 /**
  * Map a stored family string to Finder quiz-vocabulary tokens (lowercase):
- * 'woody', 'floral', 'fresh', 'gourmand', 'ambery', 'aromatic'.
+ * 'woody', 'floral', 'fresh', 'amber', 'aromatic'.
  * A value may map to several tokens ('Floral Woody Citrus' → floral+woody+
  * fresh). Unmapped values ('Leather', 'Chypre') and empty/undefined map to
  * an empty set — the Finder then treats the family dimension as neutral
  * (see scentScoring.ts), never as a mismatch.
+ * Batch 1: the 'gourmand' token is gone with the Gourmand family, and the
+ * 'ambery' token is renamed 'amber' (one name = Amber; substring 'amber'
+ * matches 'Amber' and 'Ambery' stored values alike).
  */
 export function normalizeFamilyTokens(
   family: string | undefined | null,
@@ -124,8 +131,7 @@ export function normalizeFamilyTokens(
   if (lower.includes('woody')) tokens.add('woody');
   if (lower.includes('floral')) tokens.add('floral');
   if (lower.includes('fresh')) tokens.add('fresh');
-  if (lower.includes('gourmand')) tokens.add('gourmand');
-  if (lower.includes('amber')) tokens.add('ambery');
+  if (lower.includes('amber')) tokens.add('amber');
   if (lower.includes('aromatic')) tokens.add('aromatic');
   if (lower.includes('foug')) tokens.add('aromatic');
   if (lower.includes('citrus')) tokens.add('fresh');

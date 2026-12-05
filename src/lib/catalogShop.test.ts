@@ -72,7 +72,7 @@ const enchantee = makePerfume({
 });
 
 const SFP = [
-  { id: 'Amber', label: 'Ambery' },
+  { id: 'Amber', label: 'Amber' },
   { id: 'Chypre', label: 'Chypre' },
   { id: 'Citrus', label: 'Citrus' },
   { id: 'Floral', label: 'Floral' },
@@ -167,7 +167,7 @@ describe('Fase N3: family tiles (C1)', () => {
     );
     assert.deepStrictEqual(
       FAMILY_TILES.map(t => t.label),
-      ['Woody', 'Floral', 'Fresh', 'Oriental']
+      ['Woody', 'Floral', 'Fresh', 'Amber']
     );
     for (const tile of FAMILY_TILES) {
       assert.match(

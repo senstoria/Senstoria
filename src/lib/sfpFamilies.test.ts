@@ -12,7 +12,7 @@ describe('SFP olfactive families', () => {
   it('has 7 main families with the exact SFP labels', () => {
     assert.deepStrictEqual(
       SFP_MAIN_FAMILIES.map(f => f.id),
-      ['Citrus', 'Floral', 'Fougère', 'Chypre', 'Woody', 'Amber-Oriental', 'Leather'],
+      ['Citrus', 'Floral', 'Fougère', 'Chypre', 'Woody', 'Amber', 'Leather'],
     );
     for (const f of SFP_MAIN_FAMILIES) {
       assert.strictEqual(f.id, f.label);
@@ -53,17 +53,25 @@ describe('SFP olfactive families', () => {
     ]);
   });
 
+  it("getSubfamilies resolves the legacy id 'Amber-Oriental' to the Amber entry (Batch 1)", () => {
+    const amber = getSubfamilies('Amber');
+    assert.ok(amber.includes('Floral Amber'), 'Floriental was renamed Floral Amber');
+    assert.ok(!amber.includes('Floriental'));
+    assert.deepStrictEqual(getSubfamilies('Amber-Oriental'), amber);
+    assert.deepStrictEqual(getSubfamilies('amber-oriental'), amber);
+  });
+
   it('normalizeFamilyTokens maps SFP + legacy values to quiz tokens', () => {
     assert.deepStrictEqual([...normalizeFamilyTokens('Fougère')], ['aromatic']);
     assert.deepStrictEqual([...normalizeFamilyTokens('Citrus')], ['fresh']);
-    assert.deepStrictEqual([...normalizeFamilyTokens('Soft Amber')], ['ambery']);
+    assert.deepStrictEqual([...normalizeFamilyTokens('Soft Amber')], ['amber']);
     assert.deepStrictEqual([...normalizeFamilyTokens('Leather')], []);
     assert.deepStrictEqual([...normalizeFamilyTokens('Chypre')], []);
     assert.deepStrictEqual([...normalizeFamilyTokens('woody')], ['woody']);
-    assert.deepStrictEqual([...normalizeFamilyTokens('amber')], ['ambery']);
+    assert.deepStrictEqual([...normalizeFamilyTokens('amber')], ['amber']);
     assert.deepStrictEqual(
       [...normalizeFamilyTokens('Floral Ambery')].sort(),
-      ['ambery', 'floral'],
+      ['amber', 'floral'],
     );
     assert.deepStrictEqual(
       [...normalizeFamilyTokens('Floral Woody Citrus')].sort(),

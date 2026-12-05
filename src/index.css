@@ -65,6 +65,14 @@
      Tailwind adalah 150 ms, token soft adalah 140 ms. Satu sumber. */
   --default-transition-duration: 140ms;
 
+  /* Batch 1 (§5.7, Hallmark 56): tinggi header mobile non-Home
+     (App.tsx:3090 — pt 12px + konten min-h 44px + pb 12px + border 1px
+     = 69px, diverifikasi di 390px; bukan 60px seperti perkiraan awal).
+     Offset untuk shelf nav Library yang sticky di bawah header. Saat
+     hide-on-scroll (work/hide-bars-on-scroll) mendarat, offset ini
+     harus ikut runtuh bersama header atau shelf akan mengambang. */
+  --banner-height: calc(69px + env(safe-area-inset-top, 0px));
+
   /* Token warna Nike v2 (Fase N1, 27 Nov 2026 — rencana §5.5):
      ground putih, kartu/surface netral tetap putih. Nama token
      dipertahankan supaya class pemakai tidak berubah. */
@@ -367,6 +375,7 @@
     line-height: 110%;
     font-weight: 800;
     letter-spacing: -0.03em;
+    overflow-wrap: break-word;
   }
   .display-watermark {
     font-family: 'Archivo', system-ui, -apple-system, sans-serif;
@@ -374,6 +383,7 @@
     line-height: 110%;
     font-weight: 800;
     letter-spacing: -0.03em;
+    overflow-wrap: break-word;
     color: var(--color-stone);
   }
   .display-banner {
@@ -382,6 +392,7 @@
     line-height: 115%;
     font-weight: 800;
     letter-spacing: -0.02em;
+    overflow-wrap: break-word;
   }
   .display-home {
     font-family: 'Archivo', system-ui, -apple-system, sans-serif;
@@ -389,6 +400,7 @@
     line-height: 115%;
     font-weight: 800;
     letter-spacing: -0.02em;
+    overflow-wrap: break-word;
   }
   .display-section {
     font-family: 'Archivo', system-ui, -apple-system, sans-serif;
@@ -396,6 +408,7 @@
     line-height: 120%;
     font-weight: 700;
     letter-spacing: -0.02em;
+    overflow-wrap: break-word;
   }
   .text-card-name {
     font-family: 'Archivo', system-ui, -apple-system, sans-serif;
@@ -582,9 +595,10 @@
 }
 
 /* Fase N11 — View Transitions API: exit + enter berarah yang nyata
-   (halaman lama ikut beranimasi keluar, bukan hilang instan).
-   Arah dibaca dari <html data-nav-direction="forward|back|tab"> yang
-   ditulis App sebelum transisi. Elemen chrome (header, tab bar, toast,
+   (halaman lama HILANG INSTAN, bukan ikut beranimasi keluar — Batch 1:
+   animasi keluar simultan membuat teks halaman lama tembus ke halaman
+   baru, "ghost text"). Arah dibaca dari <html data-nav-direction="forward|back|tab">
+   yang ditulis App sebelum transisi. Elemen chrome (header, tab bar, toast,
    tray) punya view-transition-name sendiri + animation: none supaya
    diam saat konten bergerak (motion-spec §3.5). */
 @keyframes vt-new-forward {
@@ -649,24 +663,19 @@
   }
 }
 
-html[data-nav-direction="forward"]::view-transition-old(root) {
-  animation: vt-old-forward 240ms cubic-bezier(0.4, 0, 1, 1) both;
+html[data-nav-direction="forward"]::view-transition-old(root),
+html[data-nav-direction="back"]::view-transition-old(root),
+html[data-nav-direction="tab"]::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
 }
 
 html[data-nav-direction="forward"]::view-transition-new(root) {
   animation: vt-new-forward 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-html[data-nav-direction="back"]::view-transition-old(root) {
-  animation: vt-old-back 240ms cubic-bezier(0.4, 0, 1, 1) both;
-}
-
 html[data-nav-direction="back"]::view-transition-new(root) {
   animation: vt-new-back 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-html[data-nav-direction="tab"]::view-transition-old(root) {
-  animation: vt-fade-out 240ms cubic-bezier(0, 0, 0.58, 1) both;
 }
 
 html[data-nav-direction="tab"]::view-transition-new(root) {

@@ -47,7 +47,7 @@ import { ReviewState, WaitlistState } from '../lib/derivedCalculations.ts';
 import { db, fetchAllWaitlistEntriesForAdmin, fetchAllSalesOrdersForAdmin, updateSalesOrderStatus, updateSalesOrderTracking, fetchAllSharedStoriesForAdmin, revokeSharedStory, fetchAllUsersForAdmin, fetchAllPromoCodesForAdmin, type AdminUserRow } from '../lib/firebase.ts';
 import { nextAdminStatuses, type SalesOrder, type SalesOrderStatus, type PromoCode } from '../lib/salesN12.ts';
 import type { SharedStoryDoc } from '../lib/storySharingN13.ts';
-import { Locale, formatCurrency, formatScoreOutOfFive, translations, fmt } from '../lib/i18n.ts';
+import { Locale, formatCurrency, formatPriceOrNoData, formatScoreOutOfFive, translations, fmt } from '../lib/i18n.ts';
 import { getDriveClientId, getDriveApiKey, requestDriveAccessToken, uploadImageToDrive, pickImageFromDrive, isDriveUploadError } from '../lib/googleDrive.ts';
 
 interface AdminDashboardViewProps {
@@ -197,7 +197,7 @@ export function AdminDashboardView({
     if (rows.length === 0) return;
     downloadCsv(`senstoria_katalog_${todayStamp()}.csv`,
       ['ID', 'Brand', 'Nama', 'Family', 'Konsentrasi', 'Asal', 'Harga resmi (Rp)', 'Status', 'Foto terverifikasi'],
-      rows.map(p => [p.id, p.brand, p.name, p.primary_family || '', p.concentration ?? '', p.origin ?? '', p.reference_price_idr, p.data_status, p.photo_verified ? 'ya' : 'tidak']));
+      rows.map(p => [p.id, p.brand, p.name, p.primary_family || '', p.concentration ?? '', p.origin ?? '', p.reference_price_idr ?? '', p.data_status, p.photo_verified ? 'ya' : 'tidak']));
   };
 
   const handleExportDashboardCsv = () => {
@@ -1816,7 +1816,7 @@ export function AdminDashboardView({
                           {p.origin === 'ID' ? 'Lokal ID' : 'Global INT'}
                         </span>
                       </td>
-                      <td className="p-3 font-medium">{formatCurrency(p.reference_price_idr, locale)}</td>
+                      <td className="p-3 font-medium">{formatPriceOrNoData(p.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}</td>
                       <td className="p-3">{formatScoreOutOfFive(p.heat_suitability, '–')}</td>
                       <td className="p-3">
                         <span className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase ${
@@ -1996,7 +1996,7 @@ export function AdminDashboardView({
                             </span>
                           </div>
                           <p className="pt-0.5 text-xs text-muted">
-                            {translations[locale].admin.reviewBy} <strong>{r.user_name}</strong> · Rating: <strong>{r.rating}/5</strong> · {translations[locale].admin.reviewLongevity} <strong>{r.longevity_band || '–'}</strong> · Sillage: <strong>{r.sillage || '–'}</strong>
+                            {translations[locale].admin.reviewBy} <strong>{r.user_name}</strong>, Rating: <strong>{r.rating}/5</strong>, {translations[locale].admin.reviewLongevity} <strong>{r.longevity_band || '–'}</strong>, Sillage: <strong>{r.sillage || '–'}</strong>
                           </p>
                         </div>
                         <div className="flex items-center gap-2">

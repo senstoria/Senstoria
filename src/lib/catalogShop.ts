@@ -43,10 +43,9 @@ export const SFP_FAMILY_IDS = [
 ] as const;
 
 // Broad Shop-category families (C1 tiles). The tile keys are the SFP
-// match keys, except Oriental, which maps to the SFP 'Amber' key
-// (substring 'amber' matches 'Ambery' — the mapping note already in
-// CatalogView). Fresh has no SFP equivalent (same note); it matches the
-// stored family string 'Fresh' directly.
+// match keys; 'Amber' is the SFP key (substring 'amber' matches 'Amber'
+// and 'Ambery' family strings alike). Fresh has no SFP equivalent; it
+// matches the stored family string 'Fresh' directly.
 export const TILE_FAMILY_IDS = ['Woody', 'Floral', 'Fresh', 'Amber'] as const;
 
 export const GENDER_VALUES = ['masculine', 'feminine', 'unisex'] as const;
@@ -193,7 +192,7 @@ export interface FamilyTile {
   /** Label shown on the tile (Nike Shop category name). */
   label: string;
   /** N1 family tint class — never a new palette value (T4). Woody and
-   *  Oriental share Sand per the documented 15-key → 5-tint mapping. */
+   *  Amber share Sand per the documented 15-key → 5-tint mapping. */
   tintClass: string;
 }
 
@@ -201,7 +200,7 @@ export const FAMILY_TILES: FamilyTile[] = [
   { key: 'Woody', label: 'Woody', tintClass: 'bg-family-sand' },
   { key: 'Floral', label: 'Floral', tintClass: 'bg-family-blush' },
   { key: 'Fresh', label: 'Fresh', tintClass: 'bg-family-mist' },
-  { key: 'Amber', label: 'Oriental', tintClass: 'bg-family-sand' },
+  { key: 'Amber', label: 'Amber', tintClass: 'bg-family-sand' },
 ];
 
 export interface SearchSuggestion {

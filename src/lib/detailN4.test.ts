@@ -33,15 +33,16 @@ describe('Fase N4 — Detail (D1–D6, N-02/N-05/N-06, S6/Y5/J-12)', () => {
   // Publish 12 internasional (28 Nov 2026, perintah founder "publish
   // semuanya, Rp0 tampil di Detail"): invarian ketat harga > 0 + tanggal
   // cek 2026-10-30 + brand_claims kini hanya berlaku untuk prf_013/014.
-  // Ke-12 baris baru terbit APA ADANYA dengan reference_price_idr 0
-  // (placeholder yang diputuskan founder — tidak ada harga IDR resmi),
+  // Ke-12 baris baru terbit APA ADANYA tanpa field reference_price_idr
+  // (harga tidak diketahui — Batch 1, 5 Des 2026, menggantikan konvensi
+  // lama "Rp0 placeholder": 0 yang dirender terbaca sebagai "gratis"),
   // tanpa price_checked_date dan tanpa brand_claims; verified_by diisi
   // nama founder. Tes ini mengunci keadaan itu supaya tidak ada yang
   // diam-diam mengarang harga/tanggal/klaim untuk baris-baris ini.
-  it('seed: 2 parfum terbit lama punya harga + tanggal cek 2026-10-30; 12 internasional terbit dengan Rp0 placeholder', () => {
+  it('seed: 2 parfum terbit lama punya harga + tanggal cek 2026-10-30; 12 internasional terbit tanpa harga (field absen)', () => {
     assert.equal(PUBLISHED_PERFUMES.length, 14);
     for (const p of PUBLISHED_PERFUMES.filter(p => ['prf_013', 'prf_014'].includes(p.id))) {
-      assert.ok(p.reference_price_idr > 0, p.id);
+      assert.ok(p.reference_price_idr != null && p.reference_price_idr > 0, p.id);
       assert.equal(p.price_checked_date, '2026-10-30');
       assert.ok(p.top_notes && p.heart_notes && p.base_notes, p.id);
       assert.ok(p.brand_claims, p.id);
@@ -51,7 +52,7 @@ describe('Fase N4 — Detail (D1–D6, N-02/N-05/N-06, S6/Y5/J-12)', () => {
     for (const p of published12) {
       assert.strictEqual(p.data_status, 'published', p.id);
       assert.strictEqual(p.verified_by, 'Ja\'far Assegaff', p.id);
-      assert.strictEqual(p.reference_price_idr, 0, `${p.id} harga Rp0 placeholder (keputusan founder)`);
+      assert.strictEqual(p.reference_price_idr, undefined, `${p.id} harga tidak diketahui (field absen — Batch 1, bukan Rp0)`);
       assert.strictEqual(p.price_checked_date, undefined, `${p.id} tanpa tanggal cek harga`);
       assert.strictEqual(p.brand_claims, '', `${p.id} tanpa brand_claims`);
       assert.ok(p.top_notes && p.heart_notes && p.base_notes, p.id);
@@ -61,34 +62,37 @@ describe('Fase N4 — Detail (D1–D6, N-02/N-05/N-06, S6/Y5/J-12)', () => {
     const enchantee = PUBLISHED_PERFUMES.find(p => p.id === 'prf_014')!;
     assert.equal(perfection.reference_price_idr, 633215);
     assert.equal(perfection.reference_price_size_ml, 100);
-    assert.equal(perfection.primary_family, undefined);
+    assert.equal(perfection.primary_family, 'Woody');
+    assert.equal(perfection.secondary_family, 'Aromatic');
     assert.equal(perfection.release_year, undefined);
     assert.equal(enchantee.reference_price_idr, 279000);
     assert.equal(enchantee.reference_price_size_ml, 30);
     assert.equal(enchantee.primary_family, 'Floral');
   });
 
-  // D1 (diperbarui 28 Nov 2026, Opsi A + publish 12 internasional):
+  // D1 (diperbarui 28 Nov 2026, Opsi A + publish 12 internasional;
+  // diubah Batch 1, 5 Des 2026: ukuran 0 dihapus dari seed — field absen
+  // berarti belum tahu):
   // invarian ukuran referensi katalog (30/50/100 ml) GUGUR sebagai
   // himpunan tertutup — 12 baris yang diterbitkan 28 Nov 2026 membawa
-  // ukuran terverifikasi 40/60/200 ml, dan 3 di antaranya membawa 0 =
-  // ukuran belum tahu (Elixir prf_027, Vulcan Feu prf_028, Le Male Le
+  // ukuran terverifikasi 40/60/200 ml, dan 3 di antaranya tidak membawa
+  // ukuran (Elixir prf_027, Vulcan Feu prf_028, Le Male Le
   // Parfum prf_032). Yang dikunci sekarang: (a) ukuran published
-  // hanyalah 0 atau ukuran positif terverifikasi — himpunan persisnya
+  // hanyalah ukuran positif terverifikasi — himpunan persisnya
   // di bawah ini adalah ground truth, perbarui bila batch baru terbit;
-  // (b) ukuran 0 TIDAK BOLEH menjadi pilihan ukuran — availableSizes di
+  // (b) ukuran yang tidak diketahui TIDAK BOLEH menjadi pilihan ukuran — availableSizes di
   // ProductDetailView menyaringnya keluar dari size sheet.
-  it('seed: ukuran referensi published adalah ukuran terverifikasi atau 0 (belum tahu); 0 bukan pilihan ukuran (D1)', () => {
-    const sizes = [...new Set(PUBLISHED_PERFUMES.map(p => p.reference_price_size_ml))].sort((a, b) => a - b);
-    assert.deepEqual(sizes, [0, 30, 40, 50, 60, 100, 200]);
+  it('seed: ukuran referensi published adalah ukuran terverifikasi; yang belum tahu tidak masuk size sheet (D1)', () => {
+    const sizes = [...new Set(PUBLISHED_PERFUMES.map(p => p.reference_price_size_ml).filter((s): s is number => s != null))].sort((a, b) => a - b);
+    assert.deepEqual(sizes, [30, 40, 50, 60, 100, 200]);
     assert.ok(sizes.every(s => s >= 0), 'ukuran negatif tidak boleh ada');
     const sheetBlock = detailSrc.slice(
       detailSrc.indexOf('const availableSizes = useMemo('),
       detailSrc.indexOf('const availableSizes = useMemo(') + 900
     );
     assert.ok(
-      sheetBlock.includes('.filter(s => s > 0)'),
-      'availableSizes harus menyaring ukuran 0 keluar dari size sheet'
+      sheetBlock.includes('s != null && s > 0'),
+      'availableSizes harus menyaring ukuran yang tidak diketahui keluar dari size sheet'
     );
     const sheetSizes = sizes.filter(s => s > 0);
     assert.ok(!sheetSizes.includes(0), 'size sheet tidak boleh berisi 0 ml');

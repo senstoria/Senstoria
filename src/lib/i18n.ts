@@ -148,6 +148,7 @@ export interface Translations {
     buyOfficialTokopedia: string;
     affiliateDisclosure: string;
     wantToTry: string;
+    hampirHabis: string;
   };
   finder: {
     stepOf: string;
@@ -1232,7 +1233,7 @@ export interface Translations {
     q2Woody: string;
     q2Floral: string;
     q2Fresh: string;
-    q2Oriental: string;
+    q2Amber: string;
     q2Rainy: string;
     q2Night: string;
     doneTitle: string;
@@ -1372,6 +1373,7 @@ export interface Translations {
     klaimResmiBrand: string;
     sumberMateriPeluncuranResmiBrand: string;
     helpfulCount: string;
+    hargaBelumTersedia: string;
     dataPemakaiSenstoria: string;
     ulasanKomunitas: string;
     ketahananNyataKulit: string;
@@ -1519,7 +1521,6 @@ export interface Translations {
     catatSemprotan1TapOtomatisMengurangi: string;
     tulisCerita: string;
     tulisUlasanBaru: string;
-    helpfulCount: string;
     botolAktifDiLemari: string;
     pujianDiterima: string;
     pencatatanSpontan: string;
@@ -2111,7 +2112,8 @@ export const translations: Record<Locale, Translations> = {
       buyOfficialShopee: 'Beli di Shopee Mall',
       buyOfficialTokopedia: 'Beli di Tokopedia',
       affiliateDisclosure: 'Kami dapat memperoleh komisi jika kamu membeli melalui tautan di atas. Komisi tidak pernah memengaruhi Match Score atau peringkat rekomendasi kami.',
-      wantToTry: 'Ingin Coba (Waitlist)'
+      wantToTry: 'Ingin Coba (Waitlist)',
+      hampirHabis: 'Hampir habis'
     },
     finder: {
       stepOf: 'Pertanyaan {current} dari {total}',
@@ -2226,8 +2228,8 @@ export const translations: Record<Locale, Translations> = {
       idId: "id-ID",
       memoriAromaPadaHariIni: "MEMORI AROMA · PADA HARI INI",
       bacaDiBukuHarian: "Baca di Buku Harian →",
-      rotasiHarian: "ROTASI HARIAN",
-      mulaiPerjalananOlfaktif: "MULAI PERJALANAN OLFAKTIF",
+      rotasiHarian: "Rotasi harian",
+      mulaiPerjalananOlfaktif: "Mulai perjalanan olfaktif",
       n3LangkahMemulaiSenstoria: "3 Langkah Memulai Senstoria",
       bangunLemariAromaPersonalDanTemukanW: "Bangun lemari aroma personal dan temukan wewangian khas yang sesungguhnya.",
       n1TemukanSignatureScentLewatScentFind: "1. Temukan Signature Scent lewat Scent Finder",
@@ -2840,7 +2842,7 @@ export const translations: Record<Locale, Translations> = {
       addToBag: 'Masukkan ke Bag',
     },
     catalogView: {
-      katalogTerkurasi: "KATALOG TERKURASI",
+      katalogTerkurasi: "Katalog terkurasi",
       eksplorasiKoleksiParfum: "Eksplorasi Koleksi Parfum",
       menampilkan0DariTotal1Parfum: "Menampilkan {0} dari total {1} parfum",
       cariNamaParfumBrandAtauNotesCthBerg: "Cari nama, brand, atau notes",
@@ -2980,7 +2982,7 @@ export const translations: Record<Locale, Translations> = {
       perBottleSize: 'Per botol {0}ml',
     },
     libraryView: {
-      koleksiPribadi: "KOLEKSI PRIBADI",
+      koleksiPribadi: "Koleksi pribadi",
       lemariWewangianScentDna: "Lemari Wewangian & Scent DNA",
       botolAktif: "botol aktif",
       favorit: "favorit",
@@ -3204,7 +3206,7 @@ export const translations: Record<Locale, Translations> = {
       q2Woody: 'Woody',
       q2Floral: 'Floral',
       q2Fresh: 'Fresh',
-      q2Oriental: 'Oriental',
+      q2Amber: 'Amber',
       q2Rainy: 'Untuk hujan',
       q2Night: 'Untuk malam hari',
       doneTitle: 'Kamu sudah siap!',
@@ -3336,12 +3338,13 @@ export const translations: Record<Locale, Translations> = {
     productDetail: {
       kembaliKeKatalog: "Kembali ke Katalog",
       kurasiIndependenSenstoria: "Kurasi Independen Senstoria",
-      piramidaAroma: "PIRAMIDA AROMA",
+      piramidaAroma: "Piramida aroma",
       strukturKomposisiNotesTigaBaris: "Struktur Komposisi Notes Tiga Baris",
-      validasiKomunitas: "VALIDASI KOMUNITAS",
+      validasiKomunitas: "Validasi komunitas",
       ulasanPemakaiNyataVsKlaimResmiBrand: "Ulasan Pemakai Nyata vs Klaim Resmi Brand",
       klaimResmiBrand: "Klaim Resmi Brand",
       helpfulCount: "{0} orang terbantu",
+      hargaBelumTersedia: "Harga belum tersedia",
       sumberMateriPeluncuranResmiBrand: "Sumber: Materi peluncuran resmi brand",
       dataPemakaiSenstoria: "Data Pemakai Senstoria",
       ulasanKomunitas: "ulasan komunitas",
@@ -3350,7 +3353,7 @@ export const translations: Record<Locale, Translations> = {
       bersediaMembeliBotolPenuhKembali: "bersedia membeli botol penuh kembali",
       belumCukupUlasan: "Belum cukup ulasan",
       memerlukanMinimal5UlasanTerpublikasiU: "Memerlukan minimal 5 ulasan terpublikasi untuk menampilkan agregat konsensus komunitas.",
-      evaluasiKomunitasIndependen: "EVALUASI KOMUNITAS INDEPENDEN",
+      evaluasiKomunitasIndependen: "Evaluasi komunitas independen",
       ulasanMultiKriteriaCeritaAroma: "Ulasan Multi-Kriteria & Cerita Aroma",
       dataKetahananNyataKulitJejakAromaDan: "Data ketahanan nyata kulit, jejak aroma, dan nilai beli dari anggota komunitas Senstoria.",
       tulisCerita: "Tulis Cerita",
@@ -3411,7 +3414,7 @@ export const translations: Record<Locale, Translations> = {
       reviewSillageLabel: 'Sillage:',
       addToBag: 'Masukkan ke Bag',
       addedToBag: 'Ditambahkan ke Bag.',
-      furtherExploration: 'EKSPLORASI LANJUTAN',
+      furtherExploration: 'Eksplorasi lanjutan',
       bottleStatusLabel: 'Status Botol',
       linkCopied: 'Tautan Tersalin!',
       linkCopyFailed: 'Gagal menyalin tautan. Periksa izin clipboard lalu coba lagi.',
@@ -3485,16 +3488,15 @@ export const translations: Record<Locale, Translations> = {
       bukuHarianSemprotCeritaAroma: "Buku Harian Semprot & Cerita Aroma",
       catatSemprotan1TapOtomatisMengurangi: "Catat semprotan 1-tap otomatis mengurangi sisa cairan botol, rangkai cerita aroma yang terikat kenangan dengan autosave draft, dan bagikan ulasan multi-kriteria jujur.",
       tulisCerita: "Tulis Cerita",
-      helpfulCount: "Membantu ({0})",
       tulisUlasanBaru: "Tulis Ulasan Baru",
       botolAktifDiLemari: "botol aktif di lemari",
       pujianDiterima: "Pujian Diterima",
       pencatatanSpontan: "Pencatatan spontan",
       rotasiTeratas: "Rotasi Teratas",
       ceritaTersimpan: "Cerita Tersimpan",
-      n1LogPemakaianHarian: "1. Log Pemakaian Harian",
-      n2CeritaAromaMemori: "2. Cerita Aroma & Memori",
-      n3UlasanMultiKriteria: "3. Ulasan Multi-Kriteria",
+      n1LogPemakaianHarian: "Log harian",
+      n2CeritaAromaMemori: "Cerita",
+      n3UlasanMultiKriteria: "Ulasan",
       cariDiBukuHarianCerita: "Cari di buku harian & cerita...",
       semuaParfum: "Semua Parfum",
       aksiCepatPemakaian: "Aksi Cepat Pemakaian",
@@ -3938,13 +3940,8 @@ export const translations: Record<Locale, Translations> = {
               "desc": "Mawar, melati, peony, anggun, romantis & ramah."
             },
             {
-              "id": "Gourmand",
-              "label": "Gourmand (Manis Lezat)",
-              "desc": "Vanila, karamel, kopi, almond, lezat & menggoda."
-            },
-            {
-              "id": "Ambery",
-              "label": "Ambery / Oriental Rempah",
+              "id": "Amber",
+              "label": "Amber Rempah",
               "desc": "Resin ambery, kapulaga, kayu manis, hangat & eksotis."
             },
             {
@@ -4094,7 +4091,7 @@ export const translations: Record<Locale, Translations> = {
           "options": [
             {
               "id": "overly_sweet",
-              "label": "Terlalu Manis / Gourmand Enék",
+              "label": "Terlalu Manis / Enék",
               "desc": "Hindari aroma karamel atau gula tebal yang membuat pusing di cuaca panas."
             },
             {
@@ -4474,7 +4471,8 @@ export const translations: Record<Locale, Translations> = {
       buyOfficialShopee: 'Buy on Shopee Mall',
       buyOfficialTokopedia: 'Buy on Tokopedia',
       affiliateDisclosure: 'We may earn a commission if you purchase through these links. It never changes your Match Score or recommendation ranking.',
-      wantToTry: 'Want to Try (Waitlist)'
+      wantToTry: 'Want to Try (Waitlist)',
+      hampirHabis: 'Almost empty'
     },
     finder: {
       stepOf: 'Question {current} of {total}',
@@ -4589,8 +4587,8 @@ export const translations: Record<Locale, Translations> = {
       idId: "en-US",
       memoriAromaPadaHariIni: "SCENT STORY · ON THIS DAY",
       bacaDiBukuHarian: "Read in Scent Diary →",
-      rotasiHarian: "DAILY ROTATION",
-      mulaiPerjalananOlfaktif: "GETTING STARTED",
+      rotasiHarian: "Daily rotation",
+      mulaiPerjalananOlfaktif: "Getting started",
       n3LangkahMemulaiSenstoria: "3 Steps to Begin Senstoria",
       bangunLemariAromaPersonalDanTemukanW: "Build your fragrance wardrobe and uncover your true olfactory signature.",
       n1TemukanSignatureScentLewatScentFind: "1. Discover Signature Scent via Finder",
@@ -5203,7 +5201,7 @@ export const translations: Record<Locale, Translations> = {
       addToBag: 'Add to Bag',
     },
     catalogView: {
-      katalogTerkurasi: "CURATED CATALOG",
+      katalogTerkurasi: "Curated catalog",
       eksplorasiKoleksiParfum: "Explore Fragrance Database",
       menampilkan0DariTotal1Parfum: "Showing {0} of {1} fragrances",
       cariNamaParfumBrandAtauNotesCthBerg: "Search name, brand, or notes",
@@ -5343,7 +5341,7 @@ export const translations: Record<Locale, Translations> = {
       perBottleSize: 'Per {0}ml bottle',
     },
     libraryView: {
-      koleksiPribadi: "PERSONAL SHELF & WARDROBE",
+      koleksiPribadi: "Personal shelf & wardrobe",
       lemariWewangianScentDna: "Fragrance Library & Scent DNA",
       botolAktif: "active bottles",
       favorit: "favorites",
@@ -5567,7 +5565,7 @@ export const translations: Record<Locale, Translations> = {
       q2Woody: 'Woody',
       q2Floral: 'Floral',
       q2Fresh: 'Fresh',
-      q2Oriental: 'Oriental',
+      q2Amber: 'Amber',
       q2Rainy: 'For rainy days',
       q2Night: 'For evenings',
       doneTitle: 'You’re all set!',
@@ -5699,12 +5697,13 @@ export const translations: Record<Locale, Translations> = {
     productDetail: {
       kembaliKeKatalog: "Back to Catalog",
       kurasiIndependenSenstoria: "Independent Senstoria Curation",
-      piramidaAroma: "SCENT PYRAMID",
+      piramidaAroma: "Scent pyramid",
       strukturKomposisiNotesTigaBaris: "Three-Row Composition Structure",
-      validasiKomunitas: "COMMUNITY VALIDATION",
+      validasiKomunitas: "Community validation",
       ulasanPemakaiNyataVsKlaimResmiBrand: "Real Wearers vs Official Claims",
       klaimResmiBrand: "Official Brand Claims",
       helpfulCount: "{0} people found this helpful",
+      hargaBelumTersedia: "Price not available",
       sumberMateriPeluncuranResmiBrand: "Source: Official brand launch material",
       dataPemakaiSenstoria: "Senstoria Wearer Data",
       ulasanKomunitas: "community reviews",
@@ -5713,7 +5712,7 @@ export const translations: Record<Locale, Translations> = {
       bersediaMembeliBotolPenuhKembali: "would repurchase full bottle",
       belumCukupUlasan: "Not enough reviews yet",
       memerlukanMinimal5UlasanTerpublikasiU: "Requires at least 5 published reviews to calculate community consensus aggregates.",
-      evaluasiKomunitasIndependen: "COMMUNITY EVALUATION",
+      evaluasiKomunitasIndependen: "Community evaluation",
       ulasanMultiKriteriaCeritaAroma: "Community Reviews & Scent Stories",
       dataKetahananNyataKulitJejakAromaDan: "Real skin wear, longevity consensus, and repurchase data from Senstoria community wearers.",
       tulisCerita: "Write Story",
@@ -5774,7 +5773,7 @@ export const translations: Record<Locale, Translations> = {
       reviewSillageLabel: 'Sillage:',
       addToBag: 'Add to Bag',
       addedToBag: 'Added to Bag.',
-      furtherExploration: 'FURTHER EXPLORATION',
+      furtherExploration: 'Further exploration',
       bottleStatusLabel: 'Bottle Status',
       linkCopied: 'Link Copied!',
       linkCopyFailed: 'Could not copy the link. Check clipboard permission and try again.',
@@ -5848,16 +5847,15 @@ export const translations: Record<Locale, Translations> = {
       bukuHarianSemprotCeritaAroma: "Scent Diary & Memory Stories",
       catatSemprotan1TapOtomatisMengurangi: "Log daily wears with 1-tap auto volume decrement, craft scent memories with draft autosaving, and contribute honest multi-criteria evaluations.",
       tulisCerita: "Pen Story",
-      helpfulCount: "Helpful ({0})",
       tulisUlasanBaru: "Write Review",
       botolAktifDiLemari: "active bottles",
       pujianDiterima: "Compliments",
       pencatatanSpontan: "Spontaneous compliments",
       rotasiTeratas: "Top Signature",
       ceritaTersimpan: "Stories Penned",
-      n1LogPemakaianHarian: "1. Daily Wear Logs",
-      n2CeritaAromaMemori: "2. Scent Stories & Memories",
-      n3UlasanMultiKriteria: "3. Multi-Criteria Reviews",
+      n1LogPemakaianHarian: "Daily wear",
+      n2CeritaAromaMemori: "Stories",
+      n3UlasanMultiKriteria: "Reviews",
       cariDiBukuHarianCerita: "Search diary and stories...",
       semuaParfum: "All Fragrances",
       aksiCepatPemakaian: "Quick Wear Logger",
@@ -5953,7 +5951,7 @@ export const translations: Record<Locale, Translations> = {
       kamuMemilikiHidungYangAdaptifDanSiap: "You possess an adaptable nose ready to explore across different olfactive families without prejudice.",
       penjelajahHutanHujanAlamSegar: "The Verdant & Forest Voyager",
       keseimbanganAntaraKesegaranSitrusYang: "Invigorating citrus freshness grounded in peaceful cedarwood and vetiver depths.",
-      pencintaKehangatanSenjaNuansaManis: "The Twilight & Gourmand Connoisseur",
+      pencintaKehangatanSenjaNuansaManis: "The Twilight & Amber Connoisseur",
       aromaVanilaRempahEksotisDanResinHang: "Rich vanilla, comforting spices, and warm ambery resins grant you an inviting and magnetic presence.",
       pencintaHarmoniBotaniRomansaElegan: "The Botanical & Floral Romantic",
       kelopakMawarMelatiLembutDanPeonyMemb: "Sophisticated florals like tea roses, night jasmine, and peonies provide a timelessly graceful aura.",
@@ -6300,13 +6298,8 @@ export const translations: Record<Locale, Translations> = {
               "desc": "Rose, jasmine, peony, graceful, romantic & friendly."
             },
             {
-              "id": "Gourmand",
-              "label": "Gourmand (Sweet & Delicious)",
-              "desc": "Vanilla, caramel, coffee, almond, delicious & tempting."
-            },
-            {
-              "id": "Ambery",
-              "label": "Ambery / Spiced Oriental",
+              "id": "Amber",
+              "label": "Spiced Amber",
               "desc": "Ambery resins, cardamom, cinnamon, warm & exotic."
             },
             {
@@ -6456,7 +6449,7 @@ export const translations: Record<Locale, Translations> = {
           "options": [
             {
               "id": "overly_sweet",
-              "label": "Overly Sweet / Cloying Gourmand",
+              "label": "Overly Sweet / Cloying",
               "desc": "Avoid thick caramel or sugary scents that feel dizzying in hot weather."
             },
             {
@@ -6714,6 +6707,21 @@ export function formatCurrency(amount: number, locale: Locale = 'id'): string {
  */
 export function formatScoreOutOfFive(value: number | undefined | null, noDataLabel: string): string {
   return value != null ? `${value}/5` : noDataLabel;
+}
+
+/**
+ * Render a reference price or an honest NoData label when the price is
+ * absent, zero, or not finite. A zero price must never render as "Rp 0"
+ * (it reads as "free"); use the same NoData convention as
+ * formatScoreOutOfFive.
+ */
+export function formatPriceOrNoData(
+  amount: number | undefined | null,
+  noDataLabel: string,
+  locale: Locale = 'id',
+): string {
+  if (amount == null || !Number.isFinite(amount) || amount <= 0) return noDataLabel;
+  return formatCurrency(amount, locale);
 }
 
 export function formatDate(date: string | Date, locale: Locale): string {

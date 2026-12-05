@@ -78,7 +78,7 @@ export function BagView({
   const t = translations[locale].bagView;
   const resolved = resolveSalesBagPerfumes(bag, PUBLISHED_PERFUMES);
   const totals = computeSalesTotals(
-    resolved.map(({ item, perfume }) => ({ unitPriceIdr: perfume.reference_price_idr, quantity: item.quantity })),
+    resolved.map(({ item, perfume }) => ({ unitPriceIdr: perfume.reference_price_idr ?? 0, quantity: item.quantity })),
     shippingQuote?.costIdr ?? null,
     promo,
   );
@@ -180,9 +180,9 @@ export function BagView({
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="text-[14px] leading-[20px] text-ink">{perfume.brand}</p>
                   <p className="text-[16px] leading-[22px] font-bold text-ink">{perfume.name}</p>
-                  <p className="text-sm text-secondary">{t.sizeLabel.replace('{0}', String(perfume.reference_price_size_ml))}</p>
+                  <p className="text-sm text-secondary">{t.sizeLabel.replace('{0}', perfume.reference_price_size_ml != null ? String(perfume.reference_price_size_ml) : '–')}</p>
                   <p className="text-[14px] leading-[20px] font-bold text-ink">
-                    {formatCurrency(perfume.reference_price_idr * item.quantity, locale)}
+                    {formatCurrency((perfume.reference_price_idr ?? 0) * item.quantity, locale)}
                   </p>
                   <div className="flex items-center gap-3 pt-1">
                     <button

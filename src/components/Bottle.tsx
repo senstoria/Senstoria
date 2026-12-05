@@ -5,15 +5,18 @@ export type BottleSilhouette = 'round' | 'rectangular' | 'slim' | 'dropper' | 'a
 
 interface BottleProps {
   fragranceId?: string;
+  // name/brand are accepted for call-site compatibility; the SVG no longer
+  // renders text (Batch 1) — brand and name are rendered as real text by
+  // every caller next to the SVG, so nothing can clip.
   name?: string;
   brand?: string;
-  concentrationLabel?: string;
   family?: string;
   silhouette?: BottleSilhouette;
   imageUrl?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   fillPercentage?: number; // 0 - 100
   showFill?: boolean; // used ONLY on Currently Wearing cards and Home wear rotation
+  lowFillLabel?: string; // shown instead of the fill rect when fill < 10% (Batch 1 honesty: a 4% bottle is not 10% full)
   interactive?: boolean;
   className?: string;
 }
@@ -37,13 +40,11 @@ function getSilhouetteFromId(id: string): BottleSilhouette {
  */
 export const Bottle: React.FC<BottleProps> = ({
   fragranceId = 'senstoria-perfume',
-  name = 'Parfum',
-  brand = 'SENSTORIA',
-  concentrationLabel,
   silhouette,
   size = 'md',
   fillPercentage = 80,
   showFill = false,
+  lowFillLabel,
   interactive = false,
   className = ''
 }) => {
@@ -59,6 +60,10 @@ export const Bottle: React.FC<BottleProps> = ({
 
   const dim = sizeDimensions[size];
   const clampedFill = Math.max(10, Math.min(95, fillPercentage));
+  // A nearly-empty bottle must not be drawn as 10% full: hide the fill rect
+  // and label it in words instead (Batch 1). The 10% threshold matches the
+  // old clamp floor, so no other behaviour changes.
+  const isLowFill = showFill && fillPercentage < 10;
 
   return (
     <div className={`relative flex flex-col items-center justify-center select-none ${interactive ? 'cursor-pointer' : ''} ${className}`}>
@@ -68,6 +73,7 @@ export const Bottle: React.FC<BottleProps> = ({
         viewBox="0 0 160 240"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
         className="transition-transform duration-200"
       >
         {/* 1. RECTANGULAR FLACON */}
@@ -81,7 +87,7 @@ export const Bottle: React.FC<BottleProps> = ({
             <rect x="38" y="60" width="84" height="152" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="2" />
             
             {/* Liquid Fill (Only if showFill is true) */}
-            {showFill && (
+            {showFill && !isLowFill && (
               <rect 
                 x="42" 
                 y="64" 
@@ -96,16 +102,6 @@ export const Bottle: React.FC<BottleProps> = ({
 
             {/* Inner Dip Tube */}
             <line x1="80" y1="60" x2="80" y2="208" stroke={showFill ? PALETTE.paper : PALETTE.border} strokeWidth="1.5" strokeDasharray="3 2" />
-            
-            {/* Minimalist Editorial Label */}
-            <rect x="48" y="114" width="64" height="44" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="1" />
-            <text x="80" y="130" textAnchor="middle" fill={PALETTE.ink} fontSize="12" fontFamily="'Archivo', sans-serif" fontWeight="700" letterSpacing="0.8">
-              {brand.length > 8 ? brand.slice(0, 8).toUpperCase() : brand.toUpperCase()}
-            </text>
-            <line x1="56" y1="136" x2="104" y2="136" stroke={PALETTE.hairline} strokeWidth="1" />
-            <text x="80" y="148" textAnchor="middle" fill={PALETTE.secondary} fontSize="12" fontFamily="'Archivo', sans-serif">
-              {name.length > 10 ? name.slice(0, 9) + '..' : name}
-            </text>
           </g>
         )}
 
@@ -119,7 +115,7 @@ export const Bottle: React.FC<BottleProps> = ({
             <circle cx="80" cy="138" r="66" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="2" />
             
             {/* Liquid Fill Clip */}
-            {showFill && (
+            {showFill && !isLowFill && (
               <>
                 <clipPath id={`roundClip-${fragranceId}`}>
                   <circle cx="80" cy="138" r="64" />
@@ -141,15 +137,6 @@ export const Bottle: React.FC<BottleProps> = ({
 
             {/* Dip tube */}
             <line x1="80" y1="54" x2="80" y2="200" stroke={showFill ? PALETTE.paper : PALETTE.border} strokeWidth="1.5" strokeDasharray="3 2" />
-
-            {/* Center Label */}
-            <circle cx="80" cy="138" r="26" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="1" />
-            <text x="80" y="137" textAnchor="middle" fill={PALETTE.ink} fontSize="12" fontFamily="'Archivo', sans-serif" fontWeight="700">
-              {brand.slice(0, 7).toUpperCase()}
-            </text>
-            <text x="80" y="148" textAnchor="middle" fill={PALETTE.secondary} fontSize="12" fontFamily="'Archivo', sans-serif">
-              PARFUM
-            </text>
           </g>
         )}
 
@@ -162,7 +149,7 @@ export const Bottle: React.FC<BottleProps> = ({
             {/* Column Body */}
             <rect x="52" y="58" width="56" height="162" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="2" />
             
-            {showFill && (
+            {showFill && !isLowFill && (
               <rect 
                 x="56" 
                 y="62" 
@@ -176,15 +163,6 @@ export const Bottle: React.FC<BottleProps> = ({
             )}
 
             <line x1="80" y1="58" x2="80" y2="216" stroke={showFill ? PALETTE.paper : PALETTE.border} strokeWidth="1.5" strokeDasharray="3 2" />
-
-            {/* Vertical Label */}
-            <rect x="58" y="106" width="44" height="56" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="1" />
-            <text x="80" y="128" textAnchor="middle" fill={PALETTE.ink} fontSize="12" fontFamily="'Archivo', sans-serif" fontWeight="700" letterSpacing="0.8">
-              {brand.slice(0, 6).toUpperCase()}
-            </text>
-            <text x="80" y="146" textAnchor="middle" fill={PALETTE.secondary} fontSize="12" fontFamily="'Archivo', sans-serif">
-              EDP
-            </text>
           </g>
         )}
 
@@ -197,7 +175,7 @@ export const Bottle: React.FC<BottleProps> = ({
             {/* Glass Bottle Body */}
             <rect x="48" y="48" width="64" height="168" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="2" />
 
-            {showFill && (
+            {showFill && !isLowFill && (
               <rect 
                 x="52" 
                 y="52" 
@@ -211,17 +189,6 @@ export const Bottle: React.FC<BottleProps> = ({
             )}
 
             <line x1="80" y1="48" x2="80" y2="212" stroke={showFill ? PALETTE.paper : PALETTE.border} strokeWidth="1.5" strokeDasharray="3 2" />
-
-            {/* Apothecary Label */}
-            <rect x="56" y="112" width="48" height="46" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="1" />
-            <text x="80" y="130" textAnchor="middle" fill={PALETTE.ink} fontSize="12" fontFamily="'Archivo', sans-serif" fontWeight="700">
-              {brand.slice(0, 6).toUpperCase()}
-            </text>
-            {concentrationLabel && (
-              <text x="80" y="146" textAnchor="middle" fill={PALETTE.secondary} fontSize="12" fontFamily="'Archivo', sans-serif">
-                {concentrationLabel.toUpperCase()}
-              </text>
-            )}
           </g>
         )}
 
@@ -232,7 +199,7 @@ export const Bottle: React.FC<BottleProps> = ({
             <rect x="66" y="40" width="28" height="10" fill={PALETTE.surface} stroke={PALETTE.bar} strokeWidth="1.5" />
             <rect x="44" y="50" width="72" height="162" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="2" />
 
-            {showFill && (
+            {showFill && !isLowFill && (
               <rect 
                 x="48" 
                 y="54" 
@@ -246,14 +213,6 @@ export const Bottle: React.FC<BottleProps> = ({
             )}
 
             <line x1="80" y1="50" x2="80" y2="208" stroke={showFill ? PALETTE.paper : PALETTE.border} strokeWidth="1.5" strokeDasharray="3 2" />
-
-            <rect x="52" y="110" width="56" height="46" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="1" />
-            <text x="80" y="128" textAnchor="middle" fill={PALETTE.ink} fontSize="12" fontFamily="'Archivo', sans-serif" fontWeight="700">
-              {brand.slice(0, 7).toUpperCase()}
-            </text>
-            <text x="80" y="144" textAnchor="middle" fill={PALETTE.secondary} fontSize="12" fontFamily="'Archivo', sans-serif">
-              SENSTORIA
-            </text>
           </g>
         )}
 
@@ -263,7 +222,7 @@ export const Bottle: React.FC<BottleProps> = ({
             <rect x="58" y="20" width="44" height="28" fill={PALETTE.bar} stroke={PALETTE.bar} strokeWidth="1.5" />
             <rect x="54" y="48" width="52" height="166" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="2" />
 
-            {showFill && (
+            {showFill && !isLowFill && (
               <rect 
                 x="58" 
                 y="52" 
@@ -277,19 +236,12 @@ export const Bottle: React.FC<BottleProps> = ({
             )}
 
             <line x1="80" y1="48" x2="80" y2="210" stroke={showFill ? PALETTE.paper : PALETTE.border} strokeWidth="1.5" strokeDasharray="3 2" />
-
-            <rect x="60" y="112" width="40" height="46" fill={PALETTE.paper} stroke={PALETTE.bar} strokeWidth="1" />
-            <text x="80" y="130" textAnchor="middle" fill={PALETTE.ink} fontSize="12" fontFamily="'Archivo', sans-serif" fontWeight="700">
-              {brand.slice(0, 6).toUpperCase()}
-            </text>
-            {concentrationLabel && (
-              <text x="80" y="146" textAnchor="middle" fill={PALETTE.secondary} fontSize="12" fontFamily="'Archivo', sans-serif">
-                {concentrationLabel.toUpperCase()}
-              </text>
-            )}
           </g>
         )}
       </svg>
+      {isLowFill && lowFillLabel ? (
+        <p className="mt-1 text-center text-[12px] font-medium text-secondary">{lowFillLabel}</p>
+      ) : null}
     </div>
   );
 };

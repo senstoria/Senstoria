@@ -170,7 +170,7 @@ export const PALETTE = {
       suhu/rumpun warna; didokumentasikan, bukan ditebak diam-diam):
       Mist (dingin/air): aquatic, fresh. Sage (herbal/hijau):
       green, aromatic. Sand (hangat/tanah/manis): woody, amber,
-      oriental, gourmand, leather, spicy, citrus. Blush (merah
+      leather, spicy, citrus. Blush (merah
       muda/buah): floral, fruity. Lavender (lembut/bubuk): musky,
       powdery. */
   familyMist: '#E2EBF2',

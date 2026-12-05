@@ -318,7 +318,7 @@ export interface CatalogFacetCounts {
   brandCounts: Record<string, number>;
 }
 
-export const CATALOG_FAMILIES = ['Fresh', 'Floral', 'Woody', 'Ambery', 'Gourmand', 'Aromatic'];
+export const CATALOG_FAMILIES = ['Fresh', 'Floral', 'Woody', 'Amber', 'Aromatic'];
 
 /**
  * Computes catalog facet counts derived strictly from the displayed perfume list.
@@ -411,8 +411,7 @@ export function computeScentDna(
     Woody: 0,
     Floral: 0,
     Fresh: 0,
-    Ambery: 0,
-    Gourmand: 0,
+    Amber: 0,
     Aromatic: 0
   };
 
@@ -462,7 +461,7 @@ export function computeScentDna(
     // Climate scores
     if ((perfume.heat_suitability ?? 0) >= 4) tropicalOutdoorScore += wearMultiplier;
     if ((perfume.heat_suitability ?? 0) >= 3) officeAcScore += wearMultiplier;
-    if ((perfume.heat_suitability ?? 0) <= 3 || primary.includes('amber') || primary.includes('gourmand') || primary.includes('wood')) {
+    if ((perfume.heat_suitability ?? 0) <= 3 || primary.includes('amber') || primary.includes('wood')) {
       eveningRainScore += wearMultiplier;
     }
 
@@ -532,7 +531,7 @@ export function computeScentDna(
   } else if (dominantFamily === 'Floral') {
     personaId = 'Kamu memiliki selera romantis dan elegan. Komposisi kelopak bunga segar dengan dasar musk halus memberikan kesan ramah, anggun, dan memikat tanpa berlebihan.';
     personaEn = 'You gravitate toward timeless elegance and romantic grace. Luminous floral bouquets grounded by tender musks evoke approachable charm and enduring poise.';
-  } else if (dominantFamily === 'Ambery' || dominantFamily === 'Gourmand') {
+  } else if (dominantFamily === 'Amber') {
     personaId = 'Koleksimu memancarkan kehangatan intim, manis, dan misterius. Kamu menyukai vanilla kaya, resin ambery, dan rempah yang menciptakan jejak sillage tak terlupakan.';
     personaEn = 'Your scent wardrobe radiates rich intimacy, sweet warmth, and quiet magnetism. You favor indulgent vanilla, golden resins, and spicy undertones that leave a memorable sillage.';
   }

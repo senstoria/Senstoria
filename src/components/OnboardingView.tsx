@@ -53,11 +53,11 @@ const GENDER_OPTIONS: { value: OnboardingGender; labelKey: 'q1All' | 'q1Male' | 
   { value: 'unknown', labelKey: 'q1Unknown' },
 ];
 
-const INTEREST_OPTIONS: { value: OnboardingInterest; labelKey: 'q2Woody' | 'q2Floral' | 'q2Fresh' | 'q2Oriental' | 'q2Rainy' | 'q2Night' }[] = [
+const INTEREST_OPTIONS: { value: OnboardingInterest; labelKey: 'q2Woody' | 'q2Floral' | 'q2Fresh' | 'q2Amber' | 'q2Rainy' | 'q2Night' }[] = [
   { value: 'woody', labelKey: 'q2Woody' },
   { value: 'floral', labelKey: 'q2Floral' },
   { value: 'fresh', labelKey: 'q2Fresh' },
-  { value: 'oriental', labelKey: 'q2Oriental' },
+  { value: 'amber', labelKey: 'q2Amber' },
   { value: 'rainy', labelKey: 'q2Rainy' },
   { value: 'night', labelKey: 'q2Night' },
 ];
@@ -102,7 +102,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ locale, onFinish
           </header>
 
           <div className="relative isolate mx-auto flex min-h-[300px] w-full max-w-lg flex-1 items-center overflow-hidden px-6">
-            <p lang="en" className="display-giant leading-[0.9] max-[359px]:text-[clamp(48px,20vw,72px)]">
+            <p lang="en" className="display-giant max-[359px]:text-[clamp(48px,20vw,72px)]">
               <span className="block whitespace-nowrap">STAND</span>
               <span className="block whitespace-nowrap">OUT.</span>
             </p>

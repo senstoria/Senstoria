@@ -37,16 +37,16 @@ export const FAMILY_DISPLAY_ID: Record<string, { labelId: string; labelEn: strin
     descId: 'Sentuhan kokoh bersahaja dari kayu cendana, nilam, dan akar wangi.'
   },
   amber: {
-    labelId: 'Amber / Oriental',
-    labelEn: 'Amber / Oriental',
+    labelId: 'Amber',
+    labelEn: 'Amber',
     tint: '#FFFFFF',
     mid: '#000000',
     deep: '#000000',
     descId: 'Hangat, sensual, berselimut resin manis dan keanggunan malam.'
   },
   oriental: {
-    labelId: 'Amber / Oriental',
-    labelEn: 'Amber / Oriental',
+    labelId: 'Amber',
+    labelEn: 'Amber',
     tint: '#FFFFFF',
     mid: '#000000',
     deep: '#000000',

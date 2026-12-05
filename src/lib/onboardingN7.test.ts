@@ -17,6 +17,7 @@ import {
   passwordMeetsFirebaseRules,
   readSavedQuizAnswers,
   saveQuizAnswers,
+  type OnboardingInterest,
   type SizeStorageLike,
 } from './onboardingN7';
 
@@ -56,10 +57,15 @@ describe('Fase N7 — Onboarding hitam + kuesioner Finder (A1–A2, A12, A13–A
     assert.deepEqual(next.preferredFamilies, DEFAULT_QUIZ_ANSWERS.preferredFamilies);
   });
 
-  it('Minat kuesioner 2 (A15): keluarga → preferredFamilies; Oriental → Ambery (preseden N3)', () => {
-    const next = applyInterestsToFinder(DEFAULT_QUIZ_ANSWERS, ['woody', 'oriental']);
-    assert.deepEqual(next.preferredFamilies, ['Woody', 'Ambery']);
+  it('Minat kuesioner 2 (A15): keluarga → preferredFamilies; Amber → Amber (Q4, 2022 Edwards)', () => {
+    const next = applyInterestsToFinder(DEFAULT_QUIZ_ANSWERS, ['woody', 'amber']);
+    assert.deepEqual(next.preferredFamilies, ['Woody', 'Amber']);
     assert.equal(next.occasionSetting, 'flexible', 'tanpa suasana malam, occasion tidak berubah');
+  });
+
+  it('Minat kuesioner 2 (A15): jawaban tersimpan lama "oriental" dinormalisasi ke "amber"', () => {
+    const next = applyInterestsToFinder(DEFAULT_QUIZ_ANSWERS, ['oriental' as unknown as OnboardingInterest]);
+    assert.deepEqual(next.preferredFamilies, ['Amber']);
   });
 
   it('Minat: "Untuk malam hari" → formal_evening; "Untuk hujan" tidak dipetakan (jujur, bukan tebakan)', () => {
