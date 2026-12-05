@@ -47,6 +47,7 @@ import {
   toSeedPerfume,
   mergeCatalogDocs,
   isMigrationComplete,
+  affiliateAvailabilityById,
   SEED_FALLBACK_ENABLED,
   type PerfumeDoc,
   type CatalogSource,
@@ -197,6 +198,9 @@ const AdminDashboardView = React.lazy(() => import('./components/AdminDashboardV
 // is the bundle decision for the 1,007 kB raw chunk: splitting the catalog
 // out of the initial chunk instead of recording the 0.7% overage.
 const CatalogView = React.lazy(() => import('./components/CatalogView.tsx').then(m => ({ default: m.CatalogView })));
+// Fragrance Library (Des 2026): halaman afiliasi mandiri — lazy seperti
+// Katalog, supaya tidak menambah chunk awal.
+const FragranceLibraryView = React.lazy(() => import('./components/FragranceLibraryView.tsx').then(m => ({ default: m.FragranceLibraryView })));
 const ProductDetailView = React.lazy(() => import('./components/ProductDetailView.tsx').then(m => ({ default: m.ProductDetailView })));
 const LibraryView = React.lazy(() => import('./components/LibraryView.tsx').then(m => ({ default: m.LibraryView })));
 const WishlistView = React.lazy(() => import('./components/WishlistView.tsx').then(m => ({ default: m.WishlistView })));
@@ -218,7 +222,7 @@ const OrdersView = React.lazy(() => import('./components/ProfileExtrasView.tsx')
 const ScentDnaScreen = React.lazy(() => import('./components/ProfileExtrasView.tsx').then(m => ({ default: m.ScentDnaScreen })));
 
 
-type ScreenView = 'home' | 'library' | 'diary' | 'catalog' | 'discover' | 'tryItFirst' | 'finder' | 'compare' | 'detail' | 'wishlist' | 'curator' | 'admin' | 'legal' | 'auth' | 'profile' | 'editProfile' | 'settings' | 'language' | 'inbox' | 'notifications' | 'visibility' | 'about' | 'membership' | 'orders' | 'scentDna' | 'cart' | 'bag' | 'checkout' | 'sharedStory';
+type ScreenView = 'home' | 'library' | 'diary' | 'catalog' | 'discover' | 'tryItFirst' | 'finder' | 'compare' | 'detail' | 'wishlist' | 'curator' | 'admin' | 'legal' | 'auth' | 'profile' | 'editProfile' | 'settings' | 'language' | 'inbox' | 'notifications' | 'visibility' | 'about' | 'membership' | 'orders' | 'scentDna' | 'cart' | 'bag' | 'checkout' | 'sharedStory' | 'fragranceLibrary';
 
 // Product Detail share meta (26 Nov 2026): Detail overwrites the document
 // title + og/twitter tags with the product; leaving Detail restores the
@@ -294,6 +298,9 @@ const FEATURE_ROUTE_BY_VIEW: Partial<Record<ScreenView, string>> = {
   // /admin — dibuka lewat link saja (senstoria.app/admin), tanpa tombol
   // Admin Panel di Profil atau di mana pun.
   admin: '/admin',
+  // Fragrance Library (Des 2026): rute khusus /fragrancelibrary — dibuka
+  // lewat URL langsung saja, tanpa tautan masuk dari dalam aplikasi.
+  fragranceLibrary: '/fragrancelibrary',
 };
 const FEATURE_VIEW_BY_ROUTE: Record<string, ScreenView> = {
   library: 'library',
@@ -323,6 +330,9 @@ const FEATURE_VIEW_BY_ROUTE: Record<string, ScreenView> = {
   // Track C: /admin → view 'admin' (panel bila isAdmin, halaman
   // penolakan bila bukan — lihat render di bawah).
   admin: 'admin',
+  // Fragrance Library (Des 2026): /fragrancelibrary → view
+  // 'fragranceLibrary' (halaman afiliasi mandiri, tanpa tautan masuk).
+  fragrancelibrary: 'fragranceLibrary',
 };
 
 const INITIAL_USER_BOTTLES: BottleState[] = [
@@ -406,7 +416,7 @@ export default function App() {
       const catalog = pathname.match(/^\/(catalog|katalog)(?:\/([^/]+))?\/?$/);
       if (catalog) return catalog[2] ? 'detail' : 'catalog';
 
-      const feature = pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover)(?:\/.*)?$/);
+      const feature = pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover|fragrancelibrary)(?:\/.*)?$/);
       return feature ? FEATURE_VIEW_BY_ROUTE[feature[1]] : 'home';
     } catch {
       return 'home';
@@ -419,7 +429,7 @@ export default function App() {
   // (crossfade). Satu wrapper — semua 90+ situs setView ikut.
   const VIEW_DEPTH: Record<ScreenView, number> = {
     home: 1, library: 1, diary: 1, catalog: 1, discover: 1, tryItFirst: 1, finder: 1,
-    compare: 1, wishlist: 1, curator: 1, cart: 1, profile: 1,
+    compare: 1, wishlist: 1, curator: 1, cart: 1, profile: 1, fragranceLibrary: 1,
     detail: 2, editProfile: 2, settings: 2, language: 2, inbox: 2,
     notifications: 2, visibility: 2, about: 2, membership: 2, orders: 2,
     scentDna: 2, admin: 2, legal: 2, auth: 2, bag: 2, checkout: 2, sharedStory: 2,
@@ -646,7 +656,7 @@ export default function App() {
       return true;
     };
     const parseFeaturePath = (): ScreenView | null => {
-      const m = window.location.pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover)(?:\/.*)?$/);
+      const m = window.location.pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover|fragrancelibrary)(?:\/.*)?$/);
       return m ? FEATURE_VIEW_BY_ROUTE[m[1]] : null;
     };
     const openFeaturePath = (): boolean => {
@@ -1006,6 +1016,16 @@ export default function App() {
   // Finder, Compare, HomeShowcase, dan hitungan published.
   const publicPerfumes = React.useMemo(
     () => catalogDocs.filter(d => d.data_status === 'published').map(toSeedPerfume),
+    [catalogDocs],
+  );
+
+  // Fragrance Library (Des 2026): ketersediaan tautan afiliasi per produk
+  // terbit, dari dokumen katalog (satu-satunya tempat URL afiliasi hidup
+  // di klien — toSeedPerfume membuangnya, jadi publicPerfumes tidak
+  // membawanya). Dipakai HANYA halaman afiliasi untuk menggerbang tombol
+  // beli: tanpa tautan asli = tanpa tombol.
+  const affiliateLinks = React.useMemo(
+    () => affiliateAvailabilityById(catalogDocs),
     [catalogDocs],
   );
 
@@ -3004,6 +3024,9 @@ export default function App() {
     // Fase N13 (P11): halaman publik /s/<token> tanpa chrome aplikasi
     // sama sekali — tanpa header akun, tanpa tab bar, tanpa footer.
     view !== 'sharedStory' &&
+    // Fragrance Library (Des 2026): halaman afiliasi mandiri — tanpa
+    // chrome aplikasi sama sekali, seperti /s/<token> di atas.
+    view !== 'fragranceLibrary' &&
     // 29 Nov 2026 (Surge full): /admin adalah backoffice terpisah —
     // tab bar publik tidak tampil di sana (render kondisional, bukan
     // CSS hide, supaya ketidakhadirannya di DOM bisa diverifikasi).
@@ -3113,7 +3136,7 @@ export default function App() {
             bahasa diganti di layar Bahasa (/language), bukan lagi dari
             header. */}
         {/* Fase N13 (P11): halaman publik /s/<token> tanpa chrome aplikasi. */}
-        {view !== 'sharedStory' && view !== 'admin' && (<header className={`vt-header-m flex lg:hidden items-center justify-between bg-paper pt-[calc(12px+env(safe-area-inset-top,0px))] ${view === 'home' ? 'px-5 pb-1 sticky top-0 z-30' : 'px-4 pb-3 border-b border-hairline sticky top-0 z-30'} ${barsHidden ? 'chrome-hidden-header' : 'chrome-anim'}`}>
+        {view !== 'sharedStory' && view !== 'admin' && view !== 'fragranceLibrary' && (<header className={`vt-header-m flex lg:hidden items-center justify-between bg-paper pt-[calc(12px+env(safe-area-inset-top,0px))] ${view === 'home' ? 'px-5 pb-1 sticky top-0 z-30' : 'px-4 pb-3 border-b border-hairline sticky top-0 z-30'} ${barsHidden ? 'chrome-hidden-header' : 'chrome-anim'}`}>
           {view === 'home' ? renderHomeHeader() : (<>
           <a
             href="/"
@@ -3187,7 +3210,7 @@ export default function App() {
             ("Browse the catalog / See All"). Detail tidak lagi menebalkan
             item nav mana pun (sebelumnya Katalog).
             Fase N6 (G13): tombol bahasa di header dipindah ke Settings. */}
-        {view !== 'sharedStory' && view !== 'admin' && (<header className="vt-header-d hidden lg:flex items-center justify-between gap-6 px-8 py-5 border-b border-hairline bg-paper sticky top-0 z-30">
+        {view !== 'sharedStory' && view !== 'admin' && view !== 'fragranceLibrary' && (<header className="vt-header-d hidden lg:flex items-center justify-between gap-6 px-8 py-5 border-b border-hairline bg-paper sticky top-0 z-30">
           <div className="flex items-center gap-8">
             <a
               href="/"
@@ -3782,6 +3805,29 @@ export default function App() {
             </React.Suspense>
           )}
 
+          {/* ══════════════ 2A. FRAGRANCE LIBRARY (DES 2026 — HALAMAN AFILIASI MANDIRI) ══════════════ */}
+          {/* Duplikat Katalog sebagai halaman khusus di /fragrancelibrary:
+              daftar yang SAMA dengan Katalog (publicPerfumes — sinkron
+              otomatis), kartu tanpa jalan ke Detail, tombol beli afiliasi
+              hanya bila ada tautan asli. Berdiri sendiri: tanpa tab bar /
+              header / footer (disembunyikan App.tsx untuk view ini) dan
+              tanpa tautan masuk dari dalam aplikasi — hanya URL langsung. */}
+          {view === 'fragranceLibrary' && (
+            <React.Suspense fallback={
+              <div className="h-65 flex items-center justify-center font-mono text-xs text-secondary">
+                {translations[locale].common.loading}
+              </div>
+            }>
+            <FragranceLibraryView
+              perfumes={publicPerfumes}
+              affiliateLinks={affiliateLinks}
+              wishlistIds={wishlistIds}
+              onToggleWishlist={handleToggleWishlist}
+              locale={locale}
+            />
+            </React.Suspense>
+          )}
+
           {/* ══════════════ 2B. DISCOVER (DES 2026 — HUB PENEMUAN) ══════════════ */}
           {/* Tab ke-4 menggantikan Katalog: 4 kartu ke layar yang sudah ada
               (Kurator, Finder, Try it First, Wishlist). Layar tingkat atas —
@@ -4370,6 +4416,12 @@ export default function App() {
             halaman publik /s/<token> dan /admin memang tanpa footer. */}
 
         {/* ── PERSISTENT COMPARE TRAY (CMP-01) ── */}
+        {/* Fragrance Library: tray disembunyikan — tombol "Bandingkan"-nya
+            adalah navigasi ke halaman lain, dan halaman ini tidak punya
+            jalan keluar ke halaman Senstoria mana pun. (compareIds juga
+            tidak bisa tumbuh di sana: toggle Compare disembunyikan dan
+            handler-nya no-op.) */}
+        {view !== 'fragranceLibrary' && (
         <CompareTray
           comparePerfumes={comparePerfumes}
           onRemove={id => handleToggleCompare(id)}
@@ -4380,6 +4432,7 @@ export default function App() {
           onOpenCompare={() => setView('compare')}
           locale={locale}
         />
+        )}
 
         {/* ── GLOBAL UNDO TOAST (C3, BR-02) — Fase N11: durasi 2.200 ms,
             exit fade, role="status", tombol tutup, hover-pause,

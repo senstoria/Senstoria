@@ -232,6 +232,33 @@ export function isMigrationComplete(seedDocs: PerfumeDoc[], firestoreDocs: Perfu
   return seedDocs.every(s => ids.has(s.id));
 }
 
+/** Ketersediaan tautan afiliasi per platform — hanya ADA/TIDAK, bukan URL-nya.
+ * Tombol beli di halaman afiliasi memakai /go (goUrl), yang menyelesaikannya
+ * di sisi server; klien hanya perlu tahu apakah tautan asli ada. */
+export interface AffiliateAvailability {
+  shopee: boolean;
+  tokopedia: boolean;
+}
+
+/**
+ * Fragrance Library (Des 2026): peta id → ketersediaan tautan afiliasi,
+ * dari dokumen katalog apa adanya (seed + Firestore). Hanya baris published
+ * yang masuk — draft/review/deleted tidak pernah menampilkan tombol beli.
+ * URL kosong atau spasi saja dihitung TIDAK ADA; URL tidak pernah ditebak
+ * atau diisi dari seed (shopee_url/tokopedia_url seed selalu kosong).
+ */
+export function affiliateAvailabilityById(docs: PerfumeDoc[]): Record<string, AffiliateAvailability> {
+  const map: Record<string, AffiliateAvailability> = {};
+  for (const d of docs) {
+    if (d.data_status !== 'published') continue;
+    map[d.id] = {
+      shopee: Boolean(d.affiliate_shopee_url?.trim()),
+      tokopedia: Boolean(d.affiliate_tokopedia_url?.trim()),
+    };
+  }
+  return map;
+}
+
 /** Semua baris seed sebagai dokumen (dipakai App sebagai keadaan awal + fallback pra-migrasi). */
 export function seedCatalogDocs(): PerfumeDoc[] {
   return sortDocs(SEED_PERFUMES.map(seedToPerfumeDoc));

@@ -36,6 +36,8 @@ import {
 import { calculateMatchScore, readSavedQuizAnswers } from '../lib/scentScoring.ts';
 import type { StatePreview } from '../lib/statePreview.ts';
 import { ViewError } from './StateViews.tsx';
+import { goUrl } from '../lib/dataLayer.ts';
+import type { AffiliateAvailability } from '../lib/catalog.ts';
 
 interface CatalogViewProps {
   perfumes: SeedPerfume[];
@@ -60,6 +62,14 @@ interface CatalogViewProps {
   // error → panel ViewError; offline/destructive tidak berlaku di sini.
   previewState?: StatePreview | null;
   onClearPreview?: () => void;
+  // Fragrance Library (Des 2026): mode afiliasi mandiri (/fragrancelibrary).
+  // Kartu TIDAK membuka Detail (itu pindah halaman) — sebagai gantinya tiap
+  // kartu menampilkan tombol beli afiliasi, hanya untuk platform yang punya
+  // tautan asli (affiliateLinks). Tanpa tautan = tanpa tombol, tidak pernah
+  // tombol mati/palsu. Mode ini juga menyembunyikan toggle Compare
+  // (Bandingkan adalah navigasi ke halaman lain) dan mengganti judul header.
+  affiliateMode?: boolean;
+  affiliateLinks?: Record<string, AffiliateAvailability>;
 }
 
 export const CatalogView: React.FC<CatalogViewProps> = ({
@@ -77,6 +87,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   reviewAverages,
   previewState = null,
   onClearPreview,
+  affiliateMode = false,
+  affiliateLinks = {},
 }) => {
   // Tahap 2 (§4): `?state=empty` — katalog kosong: data diperlakukan
   // sebagai kosong, sehingga EmptyState alami layar ini yang tampil.
@@ -921,6 +933,42 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   // Fase N3 (C1): target gulir "Lihat Semua" di hero.
   const gridRef = React.useRef<HTMLDivElement | null>(null);
 
+  // Fragrance Library: tombol beli afiliasi untuk satu parfum — hanya
+  // platform yang punya tautan asli (affiliateLinks dari dokumen katalog).
+  // Tanpa tautan = null (tanpa tombol). Tautan memakai /go yang sama dengan
+  // tombol beli Detail (goUrl); rel sponsored + nofollow seperti
+  // BuyOptionsSheet. TANPA harga di kartu (J-12 — harga terlihat di toko).
+  const renderAffiliateButtons = (perfumeId: string) => {
+    const links = affiliateLinks[perfumeId];
+    if (!links || (!links.shopee && !links.tokopedia)) return null;
+    return (
+      <div className="flex flex-col gap-2 shrink-0 w-full sm:w-auto">
+        {links.shopee && (
+          <a
+            href={goUrl(perfumeId, 'shopee', 'fragrance_library')}
+            target="_blank"
+            rel="sponsored nofollow noopener"
+            className="min-h-11 px-4 inline-flex items-center justify-between gap-2 rounded-pill bg-ink text-paper text-xs font-semibold focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
+          >
+            <span>{translations[locale].buySheet.beliResmiDiShopeeMall}</span>
+            <ExternalLink className="w-4 h-4 opacity-80" />
+          </a>
+        )}
+        {links.tokopedia && (
+          <a
+            href={goUrl(perfumeId, 'tokopedia', 'fragrance_library')}
+            target="_blank"
+            rel="sponsored nofollow noopener"
+            className="min-h-11 px-4 inline-flex items-center justify-between gap-2 rounded-pill bg-paper border border-border text-ink text-xs font-semibold focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-hidden"
+          >
+            <span>{translations[locale].buySheet.beliResmiDiTokopediaOfficial}</span>
+            <ExternalLink className="w-4 h-4 opacity-80" />
+          </a>
+        )}
+      </div>
+    );
+  };
+
   // Tahap 2 (§4): keadaan error lewat `?state=error` — panel kata biasa +
   // tombol coba lagi; input yang sudah diisi tidak hilang.
   if (previewState === 'error') {
@@ -933,12 +981,33 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       {/* ── CATALOG HEADER (Standardized Pattern) ── */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
         <div className="space-y-1">
-          <h2 className="font-display text-ink">
-            {translations[locale].catalogView.katalogTerkurasi}
-          </h2>
-          <p className="text-[14px] leading-[20px] text-secondary">
-            {translations[locale].catalogView.eksplorasiKoleksiParfum}
-          </p>
+          {affiliateMode ? (
+            <>
+              {/* Fragrance Library: wordmark sebagai TEKS BIASA (bukan
+                  tautan) + judul halaman — halaman ini berdiri sendiri,
+                  tanpa header/tab bar aplikasi (App.tsx menyembunyikannya)
+                  dan tanpa tautan ke halaman Senstoria lain. */}
+              <p className="text-xs font-bold tracking-widest text-secondary">SENSTORIA</p>
+              <h2 className="font-display text-ink">
+                {translations[locale].fragranceLibrary.title}
+              </h2>
+              <p className="text-sm text-secondary">
+                {translations[locale].fragranceLibrary.subtitle}
+              </p>
+              <p className="text-xs text-secondary">
+                {translations[locale].buySheet.kamiBisaMenerimaKomisiJikaKamuMembel}
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="font-display text-ink">
+                {translations[locale].catalogView.katalogTerkurasi}
+              </h2>
+              <p className="text-[14px] leading-[20px] text-secondary">
+                {translations[locale].catalogView.eksplorasiKoleksiParfum}
+              </p>
+            </>
+          )}
           <p className="text-[14px] leading-[20px] text-secondary font-mono">
             {fmt(translations[locale].catalogView.menampilkan0DariTotal1Parfum, filteredPerfumes.length, displayPerfumes.length)}
             <span className="ml-2 px-1.5 py-0.5 bg-surface border border-hairline text-[12px] whitespace-nowrap">
@@ -985,13 +1054,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               {newestPerfume.concentration ? `${newestPerfume.concentration}, ` : ''}{newestPerfume.reference_price_size_ml != null ? `${newestPerfume.reference_price_size_ml} ml` : ''}
             </p>
             <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => onSelectPerfume(newestPerfume.id)}
-                className="min-h-[44px] px-5 py-2.5 bg-bar text-paper text-sm font-semibold rounded-full cursor-pointer"
-              >
-                {translations[locale].catalogView.heroViewDetail}
-              </button>
+              {affiliateMode ? (
+                renderAffiliateButtons(newestPerfume.id)
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSelectPerfume(newestPerfume.id)}
+                  className="min-h-[44px] px-5 py-2.5 bg-bar text-paper text-sm font-semibold rounded-full cursor-pointer"
+                >
+                  {translations[locale].catalogView.heroViewDetail}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
@@ -1621,6 +1694,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 tidak berubah: full-card toggle, max 3, tray, CompareView).
                 Bar tetap selalu tampil (bukan hanya cold-start) supaya
                 toggle Compare tidak hilang setelah kuis dijawab. */}
+            {/* Fragrance Library: toggle Compare DISEMBUNYIKAN — Bandingkan
+                adalah navigasi ke halaman lain, dan halaman ini tidak
+                punya jalan keluar ke halaman Senstoria mana pun. */}
+            {!affiliateMode && (
             <div className="py-1 text-[12px] text-secondary mb-6 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3 ml-auto">
                 <button
@@ -1635,6 +1712,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 </button>
               </div>
             </div>
+            )}
             {/* Figma ideas (27 Nov 2026): grid masonry 2 kolom foto-led —
                 stagger memberi kesan kurasi (bukan grid seragam); jarak
                 antar-kolom 20px, antar-baris 23px mengikuti referensi.
@@ -1700,24 +1778,29 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         (pop-up), Love (wishlist) and brand (brand
                         filter) never toggle compare. */}
                     <div className="space-y-3">
+                      {/* Fragrance Library: foto BUKAN tombol — tidak ada
+                          jalan ke Detail dari halaman ini. Di Katalog biasa
+                          foto tetap membuka Detail seperti sebelumnya. */}
                       <div
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`${perfume.brand} ${perfume.name}`}
-                        aria-pressed={isCompareMode ? isCompared : undefined}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (isCompareMode) onToggleCompare(perfume.id);
-                          else onSelectPerfume(perfume.id);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
+                        {...(affiliateMode ? {} : {
+                          role: 'button' as const,
+                          tabIndex: 0,
+                          'aria-label': `${perfume.brand} ${perfume.name}`,
+                          'aria-pressed': isCompareMode ? isCompared : undefined,
+                          onClick: (e: React.MouseEvent) => {
+                            e.stopPropagation();
                             if (isCompareMode) onToggleCompare(perfume.id);
                             else onSelectPerfume(perfume.id);
-                          }
-                        }}
-                        className="aspect-square w-full bg-white overflow-hidden rounded-photo flex items-center justify-center relative cursor-pointer group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+                          },
+                          onKeyDown: (e: React.KeyboardEvent) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              if (isCompareMode) onToggleCompare(perfume.id);
+                              else onSelectPerfume(perfume.id);
+                            }
+                          },
+                        })}
+                        className={`aspect-square w-full bg-white overflow-hidden rounded-photo flex items-center justify-center relative group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus ${affiliateMode ? '' : 'cursor-pointer'}`}
                       >
                         {/* Tahap 4: visible selected marker, compare
                             mode only. Koreksi badge (klarifikasi
@@ -1796,32 +1879,44 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             </button>
 
                             <h3 className="text-[20px] leading-[26px] font-bold text-ink line-clamp-2">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (isCompareMode) onToggleCompare(perfume.id);
-                                  else onSelectPerfume(perfume.id);
-                                }}
-                                aria-pressed={isCompareMode ? isCompared : undefined}
-                                className="cursor-pointer hover:underline text-left"
-                              >
-                                {perfume.name}
-                              </button>
+                              {affiliateMode ? (
+                                perfume.name
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (isCompareMode) onToggleCompare(perfume.id);
+                                    else onSelectPerfume(perfume.id);
+                                  }}
+                                  aria-pressed={isCompareMode ? isCompared : undefined}
+                                  className="cursor-pointer hover:underline text-left"
+                                >
+                                  {perfume.name}
+                                </button>
+                              )}
                             </h3>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onSelectPerfume(perfume.id);
-                            }}
-                            aria-label={`${locale === 'id' ? 'Lihat' : 'View'} ${perfume.name}`}
-                            className="flex min-h-11 shrink-0 items-center self-end rounded-pill focus-visible:ring-2 focus-visible:ring-focus cursor-pointer active:scale-[0.97]"
-                          >
-                            <span className="rounded-pill bg-ink px-4 py-1.5 text-xs font-semibold text-paper">{locale === 'id' ? 'Lihat' : 'View'}</span>
-                          </button>
+                          {/* Fragrance Library: pill "Lihat" (jalan ke Detail)
+                              diganti tombol beli afiliasi — hanya platform
+                              yang punya tautan asli; tanpa tautan = tanpa
+                              tombol. TANPA harga (J-12). */}
+                          {affiliateMode ? (
+                            renderAffiliateButtons(perfume.id)
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSelectPerfume(perfume.id);
+                              }}
+                              aria-label={`${locale === 'id' ? 'Lihat' : 'View'} ${perfume.name}`}
+                              className="flex min-h-11 shrink-0 items-center self-end rounded-pill focus-visible:ring-2 focus-visible:ring-focus cursor-pointer active:scale-[0.97]"
+                            >
+                              <span className="rounded-pill bg-ink px-4 py-1.5 text-xs font-semibold text-paper">{locale === 'id' ? 'Lihat' : 'View'}</span>
+                            </button>
+                          )}
                         </div>
 
                           {/* Item 9/32: description and notes are NOT on the
