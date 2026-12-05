@@ -77,6 +77,7 @@ export interface Translations {
     libraryMemoriesTitle: string;
     libraryMemoriesBody: string;
     libraryMemoriesCta: string;
+    libraryDnaProgress: string;
     diaryTitle: string;
     diaryBody: string;
     diaryCtaLog: string;
@@ -1975,15 +1976,16 @@ export const translations: Record<Locale, Translations> = {
     },
     emptyStates: {
       libraryWearingTitle: 'Rak Sedang Dipakai Kosong',
-      libraryWearingBody: 'Rakmu masih kosong. Tambahkan parfum yang sedang kamu pakai.',
+      libraryWearingBody: 'Botol yang sedang kamu pakai tinggal di sini — sisa isinya tercatat, dan kamu diingatkan saat hampir habis.',
       libraryWearingCta: 'Cari Parfum',
       libraryWishlistCta: 'Jelajahi Katalog',
       libraryFavoritesTitle: 'Belum Ada Favorit',
-      libraryFavoritesBody: 'Belum ada parfum favorit. Tandai botol yang kamu sukai dengan hati.',
+      libraryFavoritesBody: 'Tandai botol yang kamu sukai dengan hati, supaya yang paling kamu cinta gampang ditemukan lagi.',
       libraryFavoritesCta: 'Lihat Koleksi',
       libraryMemoriesTitle: 'Belum Ada Botol Habis',
-      libraryMemoriesBody: 'Belum ada botol yang habis. Parfum yang telah selesai akan tersimpan di sini.',
+      libraryMemoriesBody: 'Setiap botol yang habis tersimpan di sini sebagai arsip — lengkap dengan berapa kali kamu memakainya.',
       libraryMemoriesCta: 'Jelajahi Katalog',
+      libraryDnaProgress: '{0} dari 3 parfum',
       diaryTitle: 'Buku Harian Belum Ada Catatan',
       diaryBody: 'Catat semprotan harian atau tulis cerita aromamu. Keduanya membentuk perjalanan wewangianmu.',
       diaryCtaLog: 'Catat Semprotan',
@@ -2903,7 +2905,7 @@ export const translations: Record<Locale, Translations> = {
       habis0Ml: "Habis (0 ml)",
       telahDisemprotSebanyak0KaliSelamaMen: "Telah disemprot sebanyak {0} kali selama menemani aktivitasmu.",
       profilScentDnaMembutuhkanMinimal3Par: "Profil Scent DNA Membutuhkan Minimal 3 Parfum",
-      tambahkanMinimal3ParfumKeLemarimuUnt: "Tambahkan minimal 3 parfum ke lemarimu untuk membentuk profil dan analisis DNA aroma personal.",
+      tambahkanMinimal3ParfumKeLemarimuUnt: "Scent DNA membaca karakter aromamu dari isi lemarimu — makin banyak botol, makin tajam profilnya.",
       lihatWishlistDiDiscover: "Lihat Wishlist di Discover",
       profilDnaAromaPribadi: "Profil DNA Aroma Pribadi",
       karakterUtama0Devotee: "Karakter Utama: {0} Devotee",
@@ -4276,15 +4278,16 @@ export const translations: Record<Locale, Translations> = {
     },
     emptyStates: {
       libraryWearingTitle: 'No bottles in rotation',
-      libraryWearingBody: "Your shelf is empty. Add a perfume you're wearing now.",
+      libraryWearingBody: "Bottles you're wearing now live here — what's left is tracked, and you'll be nudged when one runs low.",
       libraryWearingCta: 'Find a Perfume',
       libraryWishlistCta: 'Browse Catalog',
       libraryFavoritesTitle: 'No favorites yet',
-      libraryFavoritesBody: 'No favorite perfumes yet. Mark bottles you love with a heart.',
+      libraryFavoritesBody: 'Tap the heart on bottles you love, so your favorites are easy to find again.',
       libraryFavoritesCta: 'Explore Collection',
       libraryMemoriesTitle: 'No finished bottles',
-      libraryMemoriesBody: 'No finished bottles recorded yet. Completed perfumes will rest here.',
+      libraryMemoriesBody: 'Every finished bottle is kept here as an archive — with how many times you wore it.',
       libraryMemoriesCta: 'View Catalog',
+      libraryDnaProgress: '{0} of 3 fragrances',
       diaryTitle: 'Your Scent Diary is empty',
       diaryBody: 'Track daily wears or write deeper olfactory memories. Both shape your scent journey.',
       diaryCtaLog: 'Log a wear',
@@ -5204,7 +5207,7 @@ export const translations: Record<Locale, Translations> = {
       habis0Ml: "Empty (0 ml)",
       telahDisemprotSebanyak0KaliSelamaMen: "Worn {0} times throughout your fragrance journey.",
       profilScentDnaMembutuhkanMinimal3Par: "Scent DNA Requires at Least 3 Fragrances",
-      tambahkanMinimal3ParfumKeLemarimuUnt: "Add at least 3 fragrances to your library to generate an accurate personal olfactory taste profile.",
+      tambahkanMinimal3ParfumKeLemarimuUnt: "Scent DNA reads your taste from your library — the more bottles, the sharper your profile.",
       lihatWishlistDiDiscover: "See your Wishlist in Discover",
       profilDnaAromaPribadi: "Personal Scent DNA Profile",
       karakterUtama0Devotee: "Primary Accord: {0} Devotee",

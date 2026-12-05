@@ -1,6 +1,15 @@
 import React from 'react';
 
-export type EmptyStateIconType = 'shelf' | 'diary' | 'compare' | 'bottle' | 'bag';
+export type EmptyStateIconType = 'shelf' | 'diary' | 'compare' | 'bottle' | 'bag' | 'heart';
+
+export interface EmptyStateProgress {
+  /** Filled segments (already capped by the caller, e.g. min(count, total)). */
+  current: number;
+  /** Total segments, e.g. 3 for Scent DNA. */
+  total: number;
+  /** Localised label, e.g. "1 dari 3 parfum" — passed in so the component stays locale-free. */
+  label: string;
+}
 
 interface EmptyStateProps {
   title: string;
@@ -11,6 +20,8 @@ interface EmptyStateProps {
   onSecondaryCtaClick?: () => void;
   iconType?: EmptyStateIconType;
   className?: string;
+  /** Honest progress (Scent DNA only): label + segmented bar from real counts, never fake. */
+  progress?: EmptyStateProgress;
 }
 
 /**
@@ -25,16 +36,20 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   secondaryCtaLabel,
   onSecondaryCtaClick,
   iconType = 'shelf',
-  className = ''
+  className = '',
+  progress
 }) => {
+  const filledSegments = progress
+    ? Math.min(Math.max(progress.current, 0), progress.total)
+    : 0;
   return (
     <div 
-      className={`p-10 md:p-14 text-center bg-paper border border-hairline flex flex-col items-center justify-center space-y-5  ${className}`}
+      className={`p-6 text-center bg-paper border border-hairline flex flex-col items-center justify-center space-y-4  ${className}`}
       role="region"
       aria-label={title}
     >
       {/* Monochrome Line-Art SVG */}
-      <div className="w-20 h-20 flex items-center justify-center text-bar" aria-hidden="true">
+      <div className="w-12 h-12 flex items-center justify-center text-bar" aria-hidden="true">
         {iconType === 'shelf' && (
           <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-full h-full">
             {/* Minimalist shelf line */}
@@ -102,17 +117,39 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <line x1="30" y1="40" x2="50" y2="40" strokeDasharray="2 2" />
           </svg>
         )}
+        {/* Ikon hati untuk empty state Favorit — gaya line-art 1.5 yang sama. */}
+        {iconType === 'heart' && (
+          <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-full h-full">
+            <path d="M40 64C40 64 14 48 14 30C14 20 22 14 30 14C35 14 38 17 40 20C42 17 45 14 50 14C58 14 66 20 66 30C66 48 40 64 40 64Z" />
+            <path d="M40 20V64" strokeDasharray="1 3" opacity="0.5" />
+          </svg>
+        )}
       </div>
 
       {/* Copy */}
-      <div className="space-y-2 max-w-md">
-        <h3 className="font-display text-2xl font-normal text-bar">
+      <div className="space-y-2 max-w-sm">
+        <h3 className="font-display text-[20px] leading-[28px] font-normal text-bar">
           {title}
         </h3>
-        <p className="text-sm md:text-base text-secondary leading-relaxed">
+        <p className="text-sm md:text-base text-secondary leading-[20px]">
           {body}
         </p>
       </div>
+
+      {/* Honest progress (Scent DNA only): real count, segmented bar. */}
+      {progress && (
+        <div className="flex flex-col items-center gap-2" role="status" aria-label={progress.label}>
+          <p className="font-mono text-xs text-ink">{progress.label}</p>
+          <div className="flex gap-1" aria-hidden="true">
+            {Array.from({ length: progress.total }, (_, i) => (
+              <span
+                key={i}
+                className={`h-1 w-6 rounded-sm ${i < filledSegments ? 'bg-ink' : 'bg-photo'}`}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Primary & Secondary Actions (min 44px tap target) */}
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">

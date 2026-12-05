@@ -684,7 +684,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               body={t.emptyStates.libraryFavoritesBody}
               ctaLabel={t.emptyStates.libraryFavoritesCta}
               onCtaClick={() => setActiveShelf('wearing')}
-              iconType="shelf"
+              iconType="heart"
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 desktop:grid-cols-4 gap-6 items-stretch">
@@ -766,7 +766,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               body={t.emptyStates.libraryMemoriesBody}
               ctaLabel={t.emptyStates.libraryMemoriesCta}
               onCtaClick={() => onNavigateToCatalog ? onNavigateToCatalog() : undefined}
-              iconType="shelf"
+              iconType="bottle"
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 desktop:grid-cols-4 gap-6 items-stretch">
@@ -831,6 +831,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               ctaLabel={translations[locale].emptyStates.libraryWishlistCta}
               onCtaClick={() => onNavigateToCatalog ? onNavigateToCatalog() : undefined}
               iconType="shelf"
+              progress={{
+                current: Math.min(profilePerfumesCount, 3),
+                total: 3,
+                label: fmt(translations[locale].emptyStates.libraryDnaProgress, Math.min(profilePerfumesCount, 3))
+              }}
             />
             {/* P1-7: penunjuk Wishlist di Discover — CTA Katalog di atas
                 tidak berubah; tautan ini hanya tambahan. */}
