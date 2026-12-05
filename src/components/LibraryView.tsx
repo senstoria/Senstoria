@@ -125,6 +125,12 @@ const CoverVisual: React.FC<{
   );
 };
 
+// Jurnal pindah ke dalam Pustaka (5 Des 2026, perintah founder) —
+// segmen layar ini, bukan layar terpisah. 'lemari' = rak + Scent DNA,
+// 'jurnal' = seluruh isi ScentDiaryView. Segmen sama dengan view di
+// App: 'library' → 'lemari', 'diary' (/journal) → 'jurnal'.
+export type LibrarySegment = 'lemari' | 'jurnal';
+
 interface LibraryViewProps {
   bottles: BottleState[];
   perfumes: SeedPerfume[];
@@ -147,6 +153,14 @@ interface LibraryViewProps {
   onDeleteBottle: (bottleId: string) => void;
   onNavigateToDiary?: () => void;
   onNavigateToCatalog?: () => void;
+  // Segmen aktif + pengubahnya (dari App — ganti segmen = ganti view,
+  // jadi URL, Back/Forward, dan kembali-dari-Detail ikut benar).
+  segment: LibrarySegment;
+  onSegmentChange: (segment: LibrarySegment) => void;
+  // Konten Jurnal (ScentDiaryView dari App) — dirender apa adanya di
+  // bawah segmen Jurnal; tidak ada fitur Jurnal yang dipindah/dipotong
+  // di sini, semuanya tetap hidup di komponennya sendiri.
+  diaryContent?: React.ReactNode;
   // Arah A Discover (Des 2026, P1-7): Wishlist pindah ke Discover —
   // penunjuk dari Pustaka supaya pengguna lama tetap menemukannya.
   // Opsional agar LibraryView tetap bisa dipakai tanpa aksi ini.
@@ -178,6 +192,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   onNavigateToDiary,
   onNavigateToCatalog,
   onNavigateToDiscover,
+  segment,
+  onSegmentChange,
+  diaryContent,
   wearLogs: wearLogsProp = [],
   stories = [],
   reviews = [],
@@ -381,7 +398,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   // Tahap 2 (§4): keadaan lewat `?state=…`. Diletakkan setelah semua
   // hook di atas, sebelum return, supaya urutan hook tidak berubah.
   if (previewState === 'loading' && showLoadingSkeleton) {
-    return <ViewSkeleton locale={locale} layout="library" />;
+    // Segmen Jurnal memakai skeleton Jurnal (bukan Pustaka) — sama
+    // seperti saat Jurnal masih layar sendiri.
+    return <ViewSkeleton locale={locale} layout={segment === 'jurnal' ? 'diary' : 'library'} />;
   }
   if (previewState === 'error') {
     return <ViewError locale={locale} onRetry={onClearPreview ?? (() => {})} />;
@@ -434,6 +453,39 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* ── SEGMENT: LEMARI | JURNAL (5 Des 2026, perintah founder) ──
+          Jurnal pindah ke dalam Pustaka — tab Diary dihapus dari nav bar.
+          Header di atas (termasuk tombol Catat Semprot) tetap tampil di
+          kedua segmen; hanya konten di bawah yang berganti. Ganti segmen
+          = ganti view di App ('library' ↔ 'diary'), jadi URL (/library ↔
+          /journal), Back/Forward, dan kembali-dari-Detail ikut benar. */}
+      <nav aria-label={t.nav.library} className="flex gap-1.5">
+        <button
+          type="button"
+          onClick={() => onSegmentChange('lemari')}
+          aria-pressed={segment === 'lemari'}
+          className={`min-h-11 px-2 py-2.5 text-sm transition font-medium flex flex-1 min-w-0 items-center justify-center gap-1.5 text-center cursor-pointer ${segment === 'lemari'
+            ? 'bg-bar text-paper'
+            : 'bg-card border border-hairline text-secondary hover:border-ink hover:text-ink'
+          }`}>
+          <Layers className="w-3.5 h-3.5" strokeWidth={2.5} />
+          <span>{t.libraryView.segmentWardrobe}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onSegmentChange('jurnal')}
+          aria-pressed={segment === 'jurnal'}
+          className={`min-h-11 px-2 py-2.5 text-sm transition font-medium flex flex-1 min-w-0 items-center justify-center gap-1.5 text-center cursor-pointer ${segment === 'jurnal'
+            ? 'bg-bar text-paper'
+            : 'bg-card border border-hairline text-secondary hover:border-ink hover:text-ink'
+          }`}>
+          <BookOpen className="w-3.5 h-3.5" strokeWidth={2.5} />
+          <span>{t.libraryView.segmentJournal}</span>
+        </button>
+      </nav>
+
+      {segment === 'lemari' && (<>
 
       {/* Nike Fase 2: hero valuasi Pustaka — bukan lagi kartu biru;
           angka valuasi sebagai Display md Archivo tebal di atas putih;
@@ -1001,6 +1053,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         )}
       </section>
       </div>
+      </>)}
+
+      {segment === 'jurnal' && diaryContent}
 
       {/* ── BOTTOM SHEET / MODAL: TAMBAH BOTOL KE LEMARI (CAB-04 & CUSTOM DUPLICATE GUARD) ── */}
       <BottomSheetOrModal

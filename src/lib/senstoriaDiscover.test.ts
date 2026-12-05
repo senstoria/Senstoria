@@ -1,4 +1,5 @@
-// Discover (Des 2026) — hub penemuan aroma di slot tab ke-4.
+// Discover (Des 2026) — hub penemuan aroma di slot tab ke-3
+// (5 Des 2026: tab Diary dihapus, Jurnal pindah ke dalam Pustaka).
 //
 // Tes logika murni + penjaga source-level untuk wiring yang hanya ada di
 // kode komponen (pola senstoriaN11.test.ts: readFileSync + includes).
@@ -14,16 +15,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const readSrc = (rel: string) => readFileSync(path.join(__dirname, rel), 'utf-8');
 
 // ── Daftar tab nav (satu sumber kebenaran untuk tab bar App.tsx) ──
-test('Discover — tab bar: 5 tab, Discover slot ke-4, tanpa Katalog', () => {
-  assert.equal(NAV_TABS.length, 5);
+test('Discover — tab bar: 4 tab, Discover slot ke-3, tanpa Katalog, tanpa Diary', () => {
+  assert.equal(NAV_TABS.length, 4);
   assert.deepEqual(
     NAV_TABS.map(t => t.view),
-    ['home', 'library', 'diary', 'discover', 'profile'],
+    ['home', 'library', 'discover', 'profile'],
   );
-  assert.equal(NAV_TABS[3].view, 'discover');
-  assert.equal(NAV_TABS[3].href, '/discover');
-  // deepEqual di atas sudah membuktikan tidak ada 'catalog' di daftar view.
+  assert.equal(NAV_TABS[2].view, 'discover');
+  assert.equal(NAV_TABS[2].href, '/discover');
+  // deepEqual di atas sudah membuktikan tidak ada 'catalog'/'diary' di daftar view.
   assert.ok(!NAV_TABS.some(t => t.href === '/catalog'), 'href /catalog masih di daftar tab');
+  assert.ok(!NAV_TABS.some(t => t.href === '/journal'), 'href /journal masih di daftar tab');
   assert.equal(DISCOVER_ROUTE, '/discover');
 });
 

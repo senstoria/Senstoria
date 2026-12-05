@@ -25,7 +25,6 @@ import {
   Compass,
   MessageSquare,
   Home as HomeIcon,
-  BookText,
   ShoppingBag
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext.tsx';
@@ -222,6 +221,13 @@ const OrdersView = React.lazy(() => import('./components/ProfileExtrasView.tsx')
 const ScentDnaScreen = React.lazy(() => import('./components/ProfileExtrasView.tsx').then(m => ({ default: m.ScentDnaScreen })));
 
 
+// 5 Des 2026 (perintah founder): Jurnal pindah ke dalam Pustaka —
+// 'diary' bukan layar terpisah lagi, melainkan alias rute /journal yang
+// me-render layar Pustaka dengan segmen Jurnal aktif (lihat render
+// LibraryView di bawah: segment = view 'diary' ? 'jurnal' : 'lemari').
+// Semua pemakaian setView('diary') lama (Beranda, Detail, Pustaka)
+// tetap berarti "buka Jurnal" tanpa perubahan. Tab Diary dihapus dari
+// NAV_TABS (discoverNav.ts); tab Pustaka aktif juga saat view 'diary'.
 type ScreenView = 'home' | 'library' | 'diary' | 'catalog' | 'discover' | 'tryItFirst' | 'finder' | 'compare' | 'detail' | 'wishlist' | 'curator' | 'admin' | 'legal' | 'auth' | 'profile' | 'editProfile' | 'settings' | 'language' | 'inbox' | 'notifications' | 'visibility' | 'about' | 'membership' | 'orders' | 'scentDna' | 'cart' | 'bag' | 'checkout' | 'sharedStory' | 'fragranceLibrary';
 
 // Product Detail share meta (26 Nov 2026): Detail overwrites the document
@@ -368,10 +374,10 @@ const DEMO_COMPARE_IDS = ['prf_013', 'prf_014'];
 
 // Discover (Des 2026) — ikon tiap tab (daftar tab + href di discoverNav.ts
 // NAV_TABS; ikon tetap di sini karena komponen, bukan data murni).
+// 5 Des 2026: tab Diary dihapus (Jurnal pindah ke dalam Pustaka).
 const TAB_ICONS = {
   home: HomeIcon,
   library: BookOpen,
-  diary: BookText,
   discover: Compass,
   profile: UserIcon,
 } as const;
@@ -3017,7 +3023,8 @@ export default function App() {
     // bar sembunyi; TIDAK ada tab baru (slot tab tidak berubah).
     view !== 'cart' &&
     // Fase N12 (F1): Bag + Checkout juga layar dalam — tab bar sembunyi.
-    // Slot tab tetap 5 (keputusan N0/N6); Bag dibuka dari tombol Bag di
+    // Slot tab jadi 4 (5 Des 2026, perintah founder: Jurnal pindah ke
+    // dalam Pustaka, tab Diary dihapus); Bag dibuka dari tombol Bag di
     // header (dengan badge jumlah) dan dari Detail.
     view !== 'bag' &&
     view !== 'checkout' &&
@@ -3236,16 +3243,9 @@ export default function App() {
               <a
                 href="/library"
                 onClick={e => goViewLink('library', e)}
-                className={`hover:text-ink transition whitespace-nowrap min-h-[44px] flex items-center ${view === 'library' ? 'text-ink font-bold' : 'font-medium'}`}
+                className={`hover:text-ink transition whitespace-nowrap min-h-[44px] flex items-center ${view === 'library' || view === 'diary' ? 'text-ink font-bold' : 'font-medium'}`}
               >
                 {t.nav.library}
-              </a>
-              <a
-                href="/journal"
-                onClick={e => goViewLink('diary', e)}
-                className={`hover:text-ink transition whitespace-nowrap min-h-[44px] flex items-center ${view === 'diary' ? 'text-ink font-bold' : 'font-medium'}`}
-              >
-                {translations[locale].nav.diary}
               </a>
               <a
                 href="/discover"
@@ -3902,8 +3902,12 @@ export default function App() {
             />
           )}
 
-          {/* ══════════════ 5. LIBRARY VIEW ══════════════ */}
-          {view === 'library' && (
+          {/* ══════════════ 5. LIBRARY VIEW (5 Des 2026: + segmen Jurnal) ══════════════ */}
+          {/* Pustaka + Jurnal satu layar: view 'library' → segmen Lemari,
+              view 'diary' (/journal) → segmen Jurnal. Ganti segmen = ganti
+              view, jadi URL, Back/Forward, dan kembali-dari-Detail ikut
+              benar tanpa state segmen terpisah. */}
+          {(view === 'library' || view === 'diary') && (
             <React.Suspense fallback={
               <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
                 {translations[locale].common.loading}
@@ -3930,6 +3934,37 @@ export default function App() {
               onNavigateToDiary={() => setView('diary')}
               onNavigateToCatalog={() => setView('catalog')}
               onNavigateToDiscover={() => setView('discover')}
+              segment={view === 'diary' ? 'jurnal' : 'lemari'}
+              onSegmentChange={(seg) => setView(seg === 'jurnal' ? 'diary' : 'library')}
+              diaryContent={(
+                <ScentDiaryView
+                  bottles={bottles}
+                  perfumes={allActivePerfumes}
+                  wearLogs={wearLogs}
+                  stories={scentStories}
+                  reviews={reviews}
+                  onLogWearDetail={handleLogWearDetail}
+                  onDeleteWearLog={handleDeleteWearLog}
+                  onSaveStory={handleSaveStory}
+                  onDeleteStory={handleDeleteStory}
+                  onOpenReviewModal={handleOpenReviewModal}
+                  onSelectPerfume={(id) => {
+                    setSelectedPerfumeId(id);
+                    setView('detail');
+                  }}
+                  onNavigateToLibrary={() => setView('library')}
+                  currentUserId={user?.uid}
+                  currentUserName={user?.nickname}
+                  locale={locale}
+                  previewState={statePreview}
+                  onClearPreview={clearStatePreview}
+                  sharedByStoryId={sharedByStoryId}
+                  profileVisibility={profileVisibility}
+                  onShareStory={handleShareStory}
+                  onRevokeShare={handleRevokeShare}
+                  onCopyShareLink={handleCopyShareLink}
+                />
+              )}
               locale={locale}
               previewState={statePreview}
               onClearPreview={clearStatePreview}
@@ -4181,43 +4216,6 @@ export default function App() {
               onBack={() => setView('profile')}
               onNavigateToCatalog={() => setView('catalog')}
               locale={locale}
-            />
-            </React.Suspense>
-          )}
-
-          {/* ══════════════ 5B. SCENT DIARY & REVIEWS (PHASE 4 CORE) ══════════════ */}
-          {view === 'diary' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
-            <ScentDiaryView
-              bottles={bottles}
-              perfumes={allActivePerfumes}
-              wearLogs={wearLogs}
-              stories={scentStories}
-              reviews={reviews}
-              onLogWearDetail={handleLogWearDetail}
-              onDeleteWearLog={handleDeleteWearLog}
-              onSaveStory={handleSaveStory}
-              onDeleteStory={handleDeleteStory}
-              onOpenReviewModal={handleOpenReviewModal}
-              onSelectPerfume={(id) => {
-                setSelectedPerfumeId(id);
-                setView('detail');
-              }}
-              onNavigateToLibrary={() => setView('library')}
-              currentUserId={user?.uid}
-              currentUserName={user?.nickname}
-              locale={locale}
-              previewState={statePreview}
-              onClearPreview={clearStatePreview}
-              sharedByStoryId={sharedByStoryId}
-              profileVisibility={profileVisibility}
-              onShareStory={handleShareStory}
-              onRevokeShare={handleRevokeShare}
-              onCopyShareLink={handleCopyShareLink}
             />
             </React.Suspense>
           )}
@@ -4623,11 +4621,13 @@ export default function App() {
             className={`vt-tabbar fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex h-[60px] w-[88%] items-stretch rounded-[30px] bg-ink p-1.5 shadow-sheet lg:hidden ${barsHidden ? 'chrome-hidden-tabbar' : 'chrome-anim'}`}
             aria-label={t.app.mainNavAria}
           >
-            {/* Discover (Des 2026): daftar tab dari discoverNav.ts NAV_TABS —
-                Katalog keluar (sudah ada di Home), slot ke-4 jadi Discover. */}
+            {/* Daftar tab dari discoverNav.ts NAV_TABS — Katalog keluar
+                (sudah ada di Home), Jurnal pindah ke dalam Pustaka
+                (5 Des 2026): tab Pustaka aktif juga saat view 'diary'
+                (/journal), karena layarnya memang Pustaka. */}
             {NAV_TABS.map(({ view: tab, href }) => {
               const Icon = TAB_ICONS[tab];
-              const active = view === tab;
+              const active = view === tab || (tab === 'library' && view === 'diary');
               return (
                 <a
                   key={tab}

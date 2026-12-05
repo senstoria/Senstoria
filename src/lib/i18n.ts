@@ -18,7 +18,6 @@ export interface Translations {
     library: string;
     catalog: string;
     discover: string;
-    diary: string;
     scentFinder: string;
     compare: string;
     tryItFirst: string;
@@ -959,6 +958,8 @@ export interface Translations {
   };
   libraryView: {
     koleksiPribadi: string;
+    segmentWardrobe: string;
+    segmentJournal: string;
     lemariWewangianScentDna: string;
     botolAktif: string;
     favorit: string;
@@ -1929,7 +1930,6 @@ export const translations: Record<Locale, Translations> = {
     nav: {
       home: 'Beranda',
       library: 'Pustaka',
-      diary: 'Jurnal',
       catalog: 'Katalog',
       discover: 'Temukan',
       tryItFirst: 'Coba Dulu',
@@ -2881,6 +2881,8 @@ export const translations: Record<Locale, Translations> = {
     },
     libraryView: {
       koleksiPribadi: "Koleksi pribadi",
+      segmentWardrobe: 'Lemari',
+      segmentJournal: 'Jurnal',
       lemariWewangianScentDna: "Lemari Wewangian & Scent DNA",
       botolAktif: "botol aktif",
       favorit: "favorit",
@@ -4236,7 +4238,6 @@ export const translations: Record<Locale, Translations> = {
     nav: {
       home: 'Home',
       library: 'Library',
-      diary: 'Journal',
       catalog: 'Catalog',
       discover: 'Discover',
       tryItFirst: 'Try it First',
@@ -5188,6 +5189,8 @@ export const translations: Record<Locale, Translations> = {
     },
     libraryView: {
       koleksiPribadi: "Personal shelf & wardrobe",
+      segmentWardrobe: 'Wardrobe',
+      segmentJournal: 'Journal',
       lemariWewangianScentDna: "Fragrance Library & Scent DNA",
       botolAktif: "active bottles",
       favorit: "favorites",

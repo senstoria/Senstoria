@@ -6,18 +6,22 @@
 // Wishlist pindah dari rak Pustaka — hanya jalan masuknya yang pindah,
 // layar /wishlist tetap ada).
 //
+// 5 Des 2026 (perintah founder): Jurnal pindah ke dalam Pustaka — tab
+// Diary dihapus, tab bar jadi 4. Rute /journal tetap hidup sebagai alias
+// yang me-render layar Pustaka dengan segmen Jurnal aktif (lihat App.tsx:
+// view 'diary' adalah alias rute, bukan layar terpisah lagi).
+//
 // Modul murni (tanpa DOM): satu sumber kebenaran untuk tab bar App.tsx
 // dan halaman DiscoverView — dites di senstoriaDiscover.test.ts.
 
-/** Lima tab nav — Katalog TIDAK ada di sini (hanya lewat Home). */
-export type NavTabView = 'home' | 'library' | 'diary' | 'discover' | 'profile';
+/** Empat tab nav — Katalog TIDAK ada di sini (hanya lewat Home); Jurnal TIDAK ada di sini (di dalam Pustaka). */
+export type NavTabView = 'home' | 'library' | 'discover' | 'profile';
 
 export const DISCOVER_ROUTE = '/discover';
 
 export const NAV_TABS: ReadonlyArray<{ view: NavTabView; href: string }> = [
   { view: 'home', href: '/' },
   { view: 'library', href: '/library' },
-  { view: 'diary', href: '/journal' },
   { view: 'discover', href: DISCOVER_ROUTE },
   { view: 'profile', href: '/profile' },
 ];
