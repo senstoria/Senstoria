@@ -4,7 +4,7 @@ import { normalizeFamilyTokens } from './sfpFamilies.ts';
 export type ScoredDimensionKey = 'notesFamily' | 'climate' | 'occasion' | 'longevity' | 'gender' | 'budget';
 
 export interface ScentQuizAnswers {
-  preferredFamilies: string[]; // e.g. ['Woody', 'Fresh', 'Floral', 'Ambery', 'Gourmand', 'Aromatic'] or ['not_sure']
+  preferredFamilies: string[]; // e.g. ['Woody', 'Fresh', 'Floral', 'Amber', 'Aromatic'] or ['not_sure']
   climateSetting: string; // 'outdoor_hot' | 'indoor_ac' | 'evening_cool' | 'flexible'
   occasionSetting: string; // 'daily_office' | 'casual_dating' | 'formal_evening' | 'outdoor_sport' | 'flexible'
   longevityExpectation: string; // 'light' | 'moderate' | 'long' | 'not_sure'
@@ -198,8 +198,7 @@ export function calculateMatchScore(
       if (fl === 'woody' && (allNotesLower.includes('cedar') || allNotesLower.includes('sandalwood') || allNotesLower.includes('vetiver') || allNotesLower.includes('kayu'))) noteOverlap = true;
       if (fl === 'fresh' && (allNotesLower.includes('bergamot') || allNotesLower.includes('citrus') || allNotesLower.includes('lemon') || allNotesLower.includes('mandarin') || allNotesLower.includes('aquatic') || allNotesLower.includes('laut'))) noteOverlap = true;
       if (fl === 'floral' && (allNotesLower.includes('rose') || allNotesLower.includes('jasmine') || allNotesLower.includes('peony') || allNotesLower.includes('bunga') || allNotesLower.includes('mawar'))) noteOverlap = true;
-      if (fl === 'gourmand' && (allNotesLower.includes('vanilla') || allNotesLower.includes('caramel') || allNotesLower.includes('coffee') || allNotesLower.includes('tonka') || allNotesLower.includes('manis'))) noteOverlap = true;
-      if (fl === 'ambery' && (allNotesLower.includes('amber') || allNotesLower.includes('cardamom') || allNotesLower.includes('cinnamon') || allNotesLower.includes('rempah'))) noteOverlap = true;
+      if (fl === 'amber' && (allNotesLower.includes('amber') || allNotesLower.includes('cardamom') || allNotesLower.includes('cinnamon') || allNotesLower.includes('rempah'))) noteOverlap = true;
       if (fl === 'aromatic' && (allNotesLower.includes('lavender') || allNotesLower.includes('sage') || allNotesLower.includes('mint') || allNotesLower.includes('tea') || allNotesLower.includes('teh'))) noteOverlap = true;
     }
 
@@ -567,23 +566,32 @@ export function calculateMatchScore(
     const price = perfume.reference_price_idr;
     let fit = 0.70;
 
-    if (answers.budgetTier === 'budget') { // < 250k
+    // Harga tidak diketahui → dimensi anggaran NoData (bukan ditebak dari
+    // perbandingan undefined, dan bukan penalti diam-diam). Batch 1.
+    if (price == null) {
+      dimensionFits.budget = {
+        fit: null,
+        isNoData: true,
+        citationId: 'Rentang anggaran fleksibel.',
+        citationEn: 'Flexible budget across all tiers.'
+      };
+    } else if (answers.budgetTier === 'budget') { // < 250k
       if (price <= 250000) {
         fit = 0.92;
         dimensionFits.budget = {
           fit,
           isNoData: false,
-          citationId: `Harga referensi Rp ${price.toLocaleString('id-ID')} masuk dalam anggaran hemat (< Rp 250.000).`,
-          citationEn: `Reference price fits within your budget tier (< Rp 250,000).`
+          citationId: `Harga referensi masuk dalam anggaran hemat.`,
+          citationEn: `Reference price fits within your budget tier.`
         };
-        whyFitsBulletsId.push(`Harga resmi sangat terjangkau (di bawah Rp 250.000).`);
-        whyFitsBulletsEn.push(`Official price is friendly and within your budget (< Rp 250,000).`);
+        whyFitsBulletsId.push(`Harga resmi sangat terjangkau untuk anggaranmu.`);
+        whyFitsBulletsEn.push(`Official price is friendly and within your budget.`);
       } else if (price <= 350000) {
         fit = 0.70;
         dimensionFits.budget = { fit, isNoData: false, citationId: 'Sedikit di atas anggaran awal namun memberikan nilai tinggi.', citationEn: 'Slightly above initial budget but offers high value.' };
       } else {
         fit = 0.15; // Conflict rule trigger (< 0.25)
-        dimensionFits.budget = { fit, isNoData: false, citationId: `Harga referensi Rp ${price.toLocaleString('id-ID')} melampaui tier anggaran hematmu.`, citationEn: `Price exceeds your budget threshold.` };
+        dimensionFits.budget = { fit, isNoData: false, citationId: 'Harga referensi melampaui tier anggaran hematmu.', citationEn: 'Price exceeds your budget threshold.' };
       }
     } else if (answers.budgetTier === 'mid') { // 250k - 600k
       if (price >= 200000 && price <= 650000) {
@@ -591,10 +599,10 @@ export function calculateMatchScore(
         dimensionFits.budget = {
           fit,
           isNoData: false,
-          citationId: `Harga referensi Rp ${price.toLocaleString('id-ID')} pas di rentang menengah (Rp 250k–600k).`,
-          citationEn: `Reference price fits squarely in mid-tier range (Rp 250k–600k).`
+          citationId: `Harga referensi pas di rentang menengah.`,
+          citationEn: `Reference price fits squarely in mid-tier range.`
         };
-        whyFitsBulletsId.push(`Harga referensi seimbang di tier menengah (Rp 250.000 – Rp 600.000).`);
+        whyFitsBulletsId.push(`Harga referensi seimbang di tier menengah.`);
         whyFitsBulletsEn.push(`Well-balanced pricing in your targeted mid-tier range.`);
       } else if (price < 200000) {
         fit = 0.85;
@@ -627,7 +635,11 @@ export function calculateMatchScore(
     const allNotesLower = `${perfume.top_notes} ${perfume.heart_notes} ${perfume.base_notes}`.toLowerCase();
     
     if (answers.avoidNotesOrTraits.includes('overly_sweet')) {
-      if ((perfume.primary_family || '').toLowerCase().includes('gourmand') || allNotesLower.includes('caramel') || allNotesLower.includes('sugar') || allNotesLower.includes('vanilla')) {
+      // Batch 1: the old primary_family 'gourmand' check is gone with the
+      // Gourmand family; the sweet-note checks (caramel/sugar/vanilla)
+      // carry the avoidance. The reason copy keeps "gourmand" as note
+      // vocabulary (sweet edible notes), like the scentNotesDict entry.
+      if (allNotesLower.includes('caramel') || allNotesLower.includes('sugar') || allNotesLower.includes('vanilla')) {
         avoidancePenalty += 20;
         avoidanceReasonId = 'Mengandung notes manis gourmand yang ingin kamu hindari.';
         avoidanceReasonEn = 'Contains sweet gourmand notes you prefer to avoid.';
@@ -695,7 +707,10 @@ export function calculateMatchScore(
     const famVersatility = ['fresh', 'woody', 'floral', 'aromatic'].some(f => normalizeFamilyTokens(perfume.primary_family).has(f)) ? 0.84 : 0.76;
     const occVersatility = perfume.projection_expected === 2 || perfume.projection_expected === 3 ? 0.84 : 0.72;
     const genVersatility = perfume.gender_label === 'unisex' ? 0.86 : 0.78;
-    const budVersatility = perfume.reference_price_idr <= 400000 ? 0.86 : perfume.reference_price_idr <= 700000 ? 0.80 : 0.70;
+    // Harga tidak diketahui → titik tengah netral (0.78): tidak dihargai
+    // maupun dihukum. Batch 1 (sebelumnya undefined <= 400000 bernilai false
+    // dan jatuh ke 0.70 — penalti diam-diam).
+    const budVersatility = perfume.reference_price_idr == null ? 0.78 : perfume.reference_price_idr <= 400000 ? 0.86 : perfume.reference_price_idr <= 700000 ? 0.80 : 0.70;
 
     const versatilityFits: Record<ScoredDimensionKey, number> = {
       notesFamily: famVersatility,
@@ -875,8 +890,14 @@ export function calculateMatchScore(
       possibleMismatchEn = `Formulated with a distinctly ${perfume.gender_label} expression, which may differ from your desired personal projection.`;
       break;
     case 'budget':
-      possibleMismatchId = `Harga referensi Rp ${perfume.reference_price_idr.toLocaleString('id-ID')} (${perfume.reference_price_size_ml} ml) berada di luar batas tier anggaran awalmu.`;
-      possibleMismatchEn = `Reference price of Rp ${perfume.reference_price_idr.toLocaleString('en-US')} (${perfume.reference_price_size_ml} ml) falls outside your selected budget tier.`;
+      // Harga tidak diketahui → klausa harga dihilangkan (jangan pernah
+      // merender "Rp undefined"). Batch 1.
+      possibleMismatchId = perfume.reference_price_idr != null
+        ? `Harga referensi berada di luar batas tier anggaran awalmu.`
+        : `Harga referensi parfum ini belum tersedia, sehingga kecocokan anggaran tidak dapat dinilai.`;
+      possibleMismatchEn = perfume.reference_price_idr != null
+        ? `The reference price falls outside your selected budget tier.`
+        : `The reference price for this perfume is not available yet, so budget fit cannot be assessed.`;
       break;
   }
 
@@ -956,16 +977,18 @@ export function findQualifiedAlternatives(
   const otherRanked = allRanked.filter(r => r.perfume.id !== top.id && r.matchScore >= 60);
 
   // 1. Lower budget alternative (cheaper than top result)
-  const lowerBudgetMatch = otherRanked.find(r => r.perfume.reference_price_idr < top.reference_price_idr);
+  // Hanya kandidat ber-harga yang dibandingkan (harga tidak diketahui tidak
+  // boleh menghasilkan diff NaN). Batch 1.
+  const pricedRanked = otherRanked.filter(r => r.perfume.reference_price_idr != null);
+  const lowerBudgetMatch = pricedRanked.find(r => top.reference_price_idr != null && r.perfume.reference_price_idr! < top.reference_price_idr);
   if (lowerBudgetMatch) {
-    const diff = top.reference_price_idr - lowerBudgetMatch.perfume.reference_price_idr;
     alternatives.push({
       type: 'lower_budget',
       badgeLabelId: 'Pilihan Lebih Hemat',
       badgeLabelEn: 'Lower Budget Option',
       recommendation: lowerBudgetMatch,
-      detailNoteId: `Lebih hemat Rp ${diff.toLocaleString('id-ID')} dibanding pilihan utama, tetap dengan skor kecocokan ${lowerBudgetMatch.matchScore}%.`,
-      detailNoteEn: `Saves Rp ${diff.toLocaleString('en-US')} compared to top match with ${lowerBudgetMatch.matchScore}% score.`
+      detailNoteId: `Lebih hemat dibanding pilihan utama, tetap dengan skor kecocokan ${lowerBudgetMatch.matchScore}%.`,
+      detailNoteEn: `Costs less than the top match, with a ${lowerBudgetMatch.matchScore}% match score.`
     });
   }
 
@@ -992,11 +1015,11 @@ export function findQualifiedAlternatives(
   }
 
   // 3. Stretch pick (higher budget or niche craft)
-  const stretchMatch = otherRanked.find(r => 
+  const stretchMatch = otherRanked.find(r =>
     r.perfume.id !== top.id &&
     r.perfume.id !== lowerBudgetMatch?.perfume.id &&
     r.perfume.id !== originMatch?.perfume.id &&
-    (r.perfume.reference_price_idr > top.reference_price_idr || r.perfume.market_tier === 'niche')
+    ((top.reference_price_idr != null && r.perfume.reference_price_idr != null && r.perfume.reference_price_idr > top.reference_price_idr) || r.perfume.market_tier === 'niche')
   );
   if (stretchMatch) {
     alternatives.push({

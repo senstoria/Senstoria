@@ -11,7 +11,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { SeedPerfume } from '../data/seedPerfumes.ts';
-import { Locale, formatCurrency, translations, fmt } from '../lib/i18n.ts';
+import { Locale, formatCurrency, formatPriceOrNoData, translations, fmt } from '../lib/i18n.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
 
@@ -368,13 +368,15 @@ export const CompareView: React.FC<CompareViewProps> = ({
                   </span>
                 </td>
                 {selectedPerfumes.map(p => {
-                  const pricePerMl = Math.round(p.reference_price_idr / p.reference_price_size_ml);
+                  const pricePerMl = p.reference_price_idr != null && p.reference_price_idr > 0 && p.reference_price_size_ml != null && p.reference_price_size_ml > 0
+                    ? Math.round(p.reference_price_idr / p.reference_price_size_ml)
+                    : null;
                   return (
                     <td key={p.id} className="p-4 font-mono tabular-nums">
-                      <p className="font-medium text-[14px] text-ink">{formatCurrency(p.reference_price_idr, locale)}</p>
+                      <p className="font-medium text-[14px] text-ink">{formatPriceOrNoData(p.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}</p>
                       <p className="text-[12px] text-secondary">{fmt(translations[locale].compareView.perBottleSize, p.reference_price_size_ml)}</p>
                       <span className="inline-block mt-1 bg-surface text-ink border border-hairline text-[12px] font-mono px-2 py-0.5">
-                        {formatCurrency(pricePerMl, locale)} / ml
+                        {pricePerMl != null ? <>{formatCurrency(pricePerMl, locale)} / ml</> : translations[locale].productDetail.hargaBelumTersedia}
                       </span>
                     </td>
                   );
@@ -471,12 +473,13 @@ export const CompareView: React.FC<CompareViewProps> = ({
                   className="p-3 min-h-[48px] flex justify-between items-center hover:bg-surface transition"
                 >
                   <div className="pr-2">
-                    <span className="text-[12px] uppercase font-medium text-secondary block tracking-wider">
-                      {p.brand} · {p.primary_family}
+                    <span className="text-[12px] font-medium text-secondary block">
+                      <span className="block">{p.brand}</span>
+                      <span className="block">{p.primary_family}</span>
                     </span>
                     <h4 className="font-sans text-[14px] font-medium text-ink">{p.name}</h4>
                     <span className="text-[12px] font-mono tabular-nums text-secondary">
-                      {formatCurrency(p.reference_price_idr, locale)} ({p.reference_price_size_ml}ml)
+                      {formatPriceOrNoData(p.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}{p.reference_price_size_ml != null && p.reference_price_size_ml > 0 ? ` (${p.reference_price_size_ml}ml)` : ''}
                     </span>
                   </div>
 

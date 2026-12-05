@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { INITIAL_REVIEWS } from '../data/seedDiaryData.ts';
 import { SeedPerfume } from '../data/seedPerfumes.ts';
-import { translations, fmt, Locale, formatCurrency, formatScoreOutOfFive, formatCheckedDate } from '../lib/i18n.ts';
+import { translations, fmt, Locale, formatCurrency, formatPriceOrNoData, formatScoreOutOfFive, formatCheckedDate } from '../lib/i18n.ts';
 import { calculateMatchScore, readSavedQuizAnswers } from '../lib/scentScoring.ts';
 import { 
   ReviewState, 
@@ -151,7 +151,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     // Publish 12 internasional (28 Nov 2026): 3 baris published membawa ukuran
     // 0 = belum tahu (Elixir, Le Parfum, Vulcan Feu). 0 bukan ukuran yang bisa
     // dipilih — saring keluar supaya sheet tidak menawarkan botol 0 ml.
-    const sizes = new Set<number>(published.map(p => p.reference_price_size_ml).filter(s => s > 0));
+    const sizes = new Set<number>(published.map(p => p.reference_price_size_ml).filter((s): s is number => s != null && s > 0));
     return [...sizes].sort((a, b) => a - b);
   }, [allPerfumes, perfume]);
 
@@ -336,7 +336,7 @@ Ulasan & Piramida Aroma di Senstoria:`;
         <div className="min-w-0 space-y-3 md:col-span-5">
           <div data-testid="detail-gallery"
             className="relative isolate grid aspect-square place-items-center overflow-hidden rounded-hero bg-photo max-md:mx-1 md:col-span-5">
-            <span aria-hidden="true" className="display-watermark absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap uppercase">
+            <span aria-hidden="true" className="display-watermark absolute top-0 left-1/2 -translate-x-1/2 whitespace-nowrap uppercase text-[clamp(40px,11vw,72px)]">
               {perfume.primary_family || perfume.name}
             </span>
             <div className="relative flex h-[76%] w-[80%] -rotate-12 items-center justify-center">
@@ -385,7 +385,7 @@ Ulasan & Piramida Aroma di Senstoria:`;
             <div className="flex items-baseline justify-between gap-3">
               <h1 className="text-detail-title min-w-0 break-words text-ink">{perfume.name}</h1>
               <p className="text-price-detail shrink-0 text-right text-ink">
-                {formatCurrency(perfume.reference_price_idr, locale)}
+                {formatPriceOrNoData(perfume.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}
               </p>
             </div>
             {heroReviews.length > 0 && (
@@ -488,12 +488,12 @@ Ulasan & Piramida Aroma di Senstoria:`;
           {/* Notes Pyramid (Top / Heart / Base) - Three-Row Visual (Requirement 7) */}
           <div className="space-y-3">
             <div className="space-y-0.5">
-              <span className="label-caption block">
-                {translations[locale].productDetail.piramidaAroma}
-              </span>
               <h3 className="text-ink">
-                {translations[locale].productDetail.strukturKomposisiNotesTigaBaris}
+                {translations[locale].productDetail.piramidaAroma}
               </h3>
+              <p className="text-[14px] leading-[20px] text-secondary">
+                {translations[locale].productDetail.strukturKomposisiNotesTigaBaris}
+              </p>
             </div>
             
             <div className="space-y-2.5">
@@ -616,10 +616,14 @@ Ulasan & Piramida Aroma di Senstoria:`;
               {/* Nike Fase 3: harga tebal (20px/700, 24px di desktop)
                   ala harga tebal Nike — sebelumnya 16px/medium. */}
               <span className="font-bold text-[20px] md:text-[24px] font-mono tabular-nums text-ink block">
-                {formatCurrency(perfume.reference_price_idr, locale)} <span className="font-normal text-secondary text-[12px]">({perfume.reference_price_size_ml} ml)</span>
+                {formatPriceOrNoData(perfume.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}{perfume.reference_price_size_ml != null && perfume.reference_price_size_ml > 0 ? (
+                  <span className="font-normal text-secondary text-[12px]"> ({perfume.reference_price_size_ml} ml)</span>
+                ) : null}
               </span>
               <span className="text-[12px] text-secondary font-mono tabular-nums block">
-                {formatCurrency(Math.round(perfume.reference_price_idr / perfume.reference_price_size_ml), locale)} / ml
+                {perfume.reference_price_idr != null && perfume.reference_price_idr > 0 && perfume.reference_price_size_ml != null && perfume.reference_price_size_ml > 0
+                  ? <>{formatCurrency(Math.round(perfume.reference_price_idr / perfume.reference_price_size_ml), locale)} / ml</>
+                  : translations[locale].productDetail.hargaBelumTersedia}
               </span>
             </div>
           </div>
@@ -658,7 +662,7 @@ Ulasan & Piramida Aroma di Senstoria:`;
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
                   <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowPrice}</dt>
                   <dd className="text-ink font-medium sm:text-right">
-                    <span className="tabular-nums">{formatCurrency(perfume.reference_price_idr, locale)}</span>
+                    <span className="tabular-nums">{formatPriceOrNoData(perfume.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}</span>
                     {perfume.price_checked_date && (
                       <span className="block text-[12px] font-normal text-secondary">
                         {fmt(translations[locale].common.priceCheckedOn, formatCheckedDate(perfume.price_checked_date, locale))}
@@ -716,16 +720,16 @@ Ulasan & Piramida Aroma di Senstoria:`;
 
           {/* Real Wearers vs Official Claims */}
           <div className="space-y-5 bg-surface p-6 md:p-8 border border-hairline">
-            <span className="label-caption block">
-              {translations[locale].productDetail.validasiKomunitas}
-            </span>
             {/* Fase N4 (Y5): judul seksi satu suara Fraunces — class
                 font-sans di h3 ini menimpa aturan h3 di index.css
                 (Fraunces 24/28.8/800); tanpa override, h3 memakai
                 suara display yang sama dengan h1/h2. */}
             <h3 className="text-ink">
-              {translations[locale].productDetail.ulasanPemakaiNyataVsKlaimResmiBrand}
+              {translations[locale].productDetail.validasiKomunitas}
             </h3>
+            <p className="text-[14px] leading-[20px] text-secondary">
+              {translations[locale].productDetail.ulasanPemakaiNyataVsKlaimResmiBrand}
+            </p>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {perfume.brand_claims ? (
@@ -1203,12 +1207,12 @@ Ulasan & Piramida Aroma di Senstoria:`;
         <div className="border-t border-hairline pt-10 md:pt-12 space-y-6">
           <div className="flex justify-between items-baseline">
             <div className="space-y-0.5">
-              <span className="label-caption block">
-                {translations[locale].productDetail.furtherExploration}
-              </span>
               <h2 className="font-display text-ink">
-                {fmt(translations[locale].productDetail.aromaSerupaDalamKeluarga0, perfume.primary_family ?? '')}
+                {translations[locale].productDetail.furtherExploration}
               </h2>
+              <p className="text-[14px] leading-[20px] text-secondary">
+                {fmt(translations[locale].productDetail.aromaSerupaDalamKeluarga0, perfume.primary_family ?? '')}
+              </p>
             </div>
             <button
               onClick={() => onFilterByFamily(perfume.primary_family ?? '')}
@@ -1243,7 +1247,7 @@ Ulasan & Piramida Aroma di Senstoria:`;
                   </div>
                   <div className="pt-3 flex justify-between items-baseline text-[12px] font-mono border-t border-hairline">
                     {rel.origin && <span className="text-secondary">{rel.origin === 'ID' ? 'Lokal' : 'Global'}</span>}
-                    <span className="font-medium text-ink tabular-nums">{formatCurrency(rel.reference_price_idr, locale)}</span>
+                    <span className="font-medium text-ink tabular-nums">{formatPriceOrNoData(rel.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}</span>
                   </div>
                 </div>
               ))}

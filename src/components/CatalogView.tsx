@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { SeedPerfume, CanonicalOccasionTag } from '../data/seedPerfumes.ts';
 import { translations, fmt, Locale, formatCurrency } from '../lib/i18n.ts';
-import { Bottle } from './Bottle.tsx';
+import { PerfumeTypePlaceholder } from './PerfumeTypePlaceholder.tsx';
 import { FilterRightDrawer } from './FilterRightDrawer.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { perfumeMatchesFamily } from '../lib/derivedCalculations.ts';
@@ -700,21 +700,23 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   // label is what the filter shows. Ordering/label correction
   // (founder 31 Oct 2026 22:24 WIB): the SFP A-G letter prefixes are
   // dropped from the labels, and the families are ordered by the
-  // first letter of each family name (Ambery, Chypre, Citrus, Floral,
+  // first letter of each family name (Amber, Chypre, Citrus, Floral,
   // Fougere, Leather, Woody). Only labels and order change here --
   // the ids (match keys) are unchanged, so filtering behaves exactly
-  // as before, and family F is still shown as 'Ambery' per
-  // correction 8.
+  // as before. Batch 1 (Q4, 2022 Edwards change + founder rename):
+  // family F is 'Amber' — one name for the family, in the key and in
+  // the label; substring 'amber' still matches stored 'Ambery' values.
   // Honest mapping from the old catalog families (see PR report):
   // Floral -> Floral, Woody -> Woody, Ambery -> Amber (substring
   // 'amber' matches 'Ambery'); Citrus, Fougere, Chypre and Leather
   // match only perfumes whose family field already contains that
-  // word. Old families Fresh, Aromatic and Gourmand have NO SFP
-  // equivalent assigned here: a perfume with only those families
-  // matches no SFP filter, pending a founder decision -- never
-  // silently re-labelled.
+  // word. Old families Fresh and Aromatic have NO SFP equivalent
+  // assigned here: a perfume with only those families matches no SFP
+  // filter, pending a founder decision -- never silently re-labelled.
+  // Gourmand was removed entirely in Batch 1 (absent from the Michael
+  // Edwards Fragrance Wheel); its one seed row was remapped to Amber.
   const SFP_FAMILIES = [
-    { id: 'Amber', label: 'Ambery' },
+    { id: 'Amber', label: 'Amber' },
     { id: 'Chypre', label: 'Chypre' },
     { id: 'Citrus', label: 'Citrus' },
     { id: 'Floral', label: 'Floral' },
@@ -785,8 +787,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         const matchBrand = perfume.brand.toLowerCase().includes(q);
         const matchNotes = (perfume.top_notes + ' ' + perfume.heart_notes + ' ' + perfume.base_notes).toLowerCase().includes(q);
         // Fase N3 (C3): pencarian juga cocok dengan keluarga aroma
-        // (nama keluarga + label Shop: "oriental" cocok dengan Ambery
-        // lewat label tampilannya).
+        // (nama keluarga + label Shop: "amber" cocok dengan keluarga Amber
+        // lewat id maupun label tampilannya).
         const matchFamily = SFP_FAMILIES.some(f => {
           const label = sfpLabel(f.id);
           return perfumeMatchesFamily(perfume, f.id) &&
@@ -852,6 +854,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       // typed max still match while the max input is empty.
       if (isPriceFilterActive) {
         const p = perfume.reference_price_idr;
+        // Harga tidak diketahui tidak pernah cocok dengan band harga. Batch 1.
+        if (p == null) return false;
         if (p < priceMin) return false;
         if (priceMax !== null && p > priceMax) return false;
       }
@@ -870,8 +874,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       if (sortBy === 'brand-asc') return a.brand.localeCompare(b.brand);
       if (sortBy === 'name-asc') return a.name.localeCompare(b.name);
       if (sortBy === 'name-desc') return b.name.localeCompare(a.name);
-      if (sortBy === 'price-asc') return a.reference_price_idr - b.reference_price_idr;
-      if (sortBy === 'price-desc') return b.reference_price_idr - a.reference_price_idr;
+      if (sortBy === 'price-asc') return (a.reference_price_idr ?? Infinity) - (b.reference_price_idr ?? Infinity);
+      if (sortBy === 'price-desc') return (b.reference_price_idr ?? -Infinity) - (a.reference_price_idr ?? -Infinity);
       if (sortBy === 'year-desc') return (b.release_year ?? 0) - (a.release_year ?? 0);
       return 0;
     });
@@ -936,12 +940,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       {/* ── CATALOG HEADER (Standardized Pattern) ── */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
         <div className="space-y-1">
-          <span className="label-caption block">
-            {translations[locale].catalogView.katalogTerkurasi}
-          </span>
           <h2 className="font-display text-ink">
-            {translations[locale].catalogView.eksplorasiKoleksiParfum}
+            {translations[locale].catalogView.katalogTerkurasi}
           </h2>
+          <p className="text-[14px] leading-[20px] text-secondary">
+            {translations[locale].catalogView.eksplorasiKoleksiParfum}
+          </p>
           <p className="text-[14px] leading-[20px] text-secondary font-mono">
             {fmt(translations[locale].catalogView.menampilkan0DariTotal1Parfum, filteredPerfumes.length, displayPerfumes.length)}
             <span className="ml-2 px-1.5 py-0.5 bg-surface border border-hairline text-[12px] whitespace-nowrap">
@@ -966,7 +970,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           kartu — tidak pernah disajikan sebagai foto asli. */}
       {isLanding && newestPerfume && (
         <section aria-label={translations[locale].catalogView.heroEyebrow} className="bg-surface border border-hairline p-5 md:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-          <div className="shrink-0 mx-auto sm:mx-0 w-[120px] h-[120px] flex items-center justify-center">
+          <div className="shrink-0 mx-auto sm:mx-0 w-[120px] h-[120px] flex items-center justify-center overflow-hidden">
             {newestPerfume.image_url ? (
               <img
                 src={newestPerfume.image_url}
@@ -974,24 +978,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <Bottle
-                fragranceId={newestPerfume.id}
-                name={newestPerfume.name}
-                brand={newestPerfume.brand}
-                size="lg"
-                showFill={false}
-              />
+              <PerfumeTypePlaceholder brand={newestPerfume.brand} name={newestPerfume.name} />
             )}
           </div>
           <div className="flex-1 space-y-1 text-center sm:text-left">
-            <span className="label-caption block">
+            <p className="text-[14px] leading-[20px] text-secondary">
               {translations[locale].catalogView.heroEyebrow}
-            </span>
+            </p>
             <h3 className="font-display text-[24px] leading-[28px] text-ink">
               {newestPerfume.brand} {newestPerfume.name}
             </h3>
             <p className="text-sm text-secondary">
-              {newestPerfume.concentration ? `${newestPerfume.concentration} · ` : ''}{newestPerfume.reference_price_size_ml} ml
+              {newestPerfume.concentration ? `${newestPerfume.concentration}, ` : ''}{newestPerfume.reference_price_size_ml != null ? `${newestPerfume.reference_price_size_ml} ml` : ''}
             </p>
             <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-2">
               <button
@@ -1015,11 +1013,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
       {/* Fase N3 (C1): ubin keluarga aroma — latar mengikuti tint
           keluarga N1 (palette.ts); TIDAK ada palet baru. Hitungan adalah
-          jumlah parfum TERBIT per keluarga (Woody 0, Floral 1, Fresh 0,
-          Oriental 0 dengan data saat ini). Ubin adalah jalan pintas:
+          jumlah parfum TERBIT per keluarga. Ubin adalah jalan pintas:
           mengetuknya memilih satu keluarga; mengetuk lagi membatalkan.
-          Keluarga kosong tetap ditampilkan dengan hitungan 0 dan
-          empty state jujur saat diketuk — bukan parfum karangan. */}
+          Keluarga kosong disembunyikan (Batch 1: tidak ada "X 0 parfum"
+          di mana pun) — ubin yang tampil selalu punya isi. */}
       {isLanding && (
         <section aria-label={translations[locale].catalogView.tilesTitle} className="space-y-3">
           <h3 className="font-display text-[20px] leading-[24px] text-ink">
@@ -1028,6 +1025,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {FAMILY_TILES.map(tile => {
               const count = displayPerfumes.filter(p => perfumeMatchesFamily(p, tile.key)).length;
+              // Batch 1 (§5.2): never render a 0-count family — no "X 0 parfum".
+              if (count === 0) return null;
               const isActive = singleTileFamily === tile.key;
               return (
                 <button
@@ -1386,13 +1385,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
           {/* Fase N3 (C7): Keluarga aroma — pill multi-select (SFP 7),
               hitungan parfum TERBIT. Label tampil sama seperti ubin
-              (Ambery, bukan Amber) supaya tidak ada dua nama untuk
-              satu keluarga. */}
+              (Amber — satu nama untuk satu keluarga, Batch 1). */}
           <FilterSection id="family" title={translations[locale].catalogView.tilesTitle} className="space-y-2.5 pt-3 border-t border-hairline">
             <div className="flex flex-wrap gap-2">
               {allFamilies.map(fam => {
                 const isSelected = effFilters.families.includes(fam);
                 const count = displayPerfumes.filter(p => perfumeMatchesFamily(p, fam)).length;
+                // Batch 1 (§5.2): never render a 0-count family in the drawer.
+                if (count === 0 && !isSelected) return null;
                 return (
                   <button
                     key={fam}
@@ -1774,13 +1774,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         )}
                         {/* Item 9/32: the card photo is a verified real photo
                             (perfume.image_url) when one exists. When no
-                            canonical photo exists yet, the Bottle
-                            illustration remains as an honest fallback —
-                            it is never presented as a real photo.
-                            Amended: the fallback Bottle gets NO
-                            concentrationLabel here, so it must not print
-                            any concentration on the card;
-                            Detail/Library keep their own labels. */}
+                            canonical photo exists yet, the type-at-scale
+                            placeholder (brand + name set large) stands in —
+                            it is never presented as a real photo, and never
+                            as a drawing or a grey box (Batch 1, Hallmark
+                            80/81). */}
                         {perfume.image_url ? (
                           <img
                             src={perfume.image_url}
@@ -1789,13 +1787,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             loading="lazy"
                           />
                         ) : (
-                          <Bottle
-                            fragranceId={perfume.id}
-                            name={perfume.name}
-                            brand={perfume.brand}
-                            size="sm"
-                            showFill={false}
-                          />
+                          <PerfumeTypePlaceholder brand={perfume.brand} name={perfume.name} />
                         )}
 
                         {/* Top corner actions — Tahap 4: Love ONLY.

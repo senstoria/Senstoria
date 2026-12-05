@@ -164,7 +164,7 @@ export const LogWearDetailSheet: React.FC<LogWearDetailSheetProps> = ({
 
               <div className="text-center">
                 <span className="font-display text-[32px] leading-[40px] font-normal text-ink tabular-nums">{spraysCount}</span>
-                <span className="text-[12px] text-secondary block uppercase tracking-wider">Semprot / Sprays</span>
+                <span className="text-[12px] text-secondary block">Semprot / Sprays</span>
               </div>
 
               <button

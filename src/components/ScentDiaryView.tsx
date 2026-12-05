@@ -15,7 +15,6 @@ import {
   Tag, 
   Trash2, 
   Edit3, 
-  ThumbsUp, 
   Star, 
   Lock,
   Search, 
@@ -505,12 +504,12 @@ export function ScentDiaryView({
       {/* ── HEADER ── */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-8">
         <div className="space-y-1">
-          <span className="label-caption block">
-            {translations[locale].diaryView.bukuHarianAromaMemori}
-          </span>
           <h2 className="font-display text-[36px] md:text-[44px] leading-[44px] md:leading-[52px] text-ink">
-            {translations[locale].diaryView.bukuHarianSemprotCeritaAroma}
+            {translations[locale].diaryView.bukuHarianAromaMemori}
           </h2>
+          <p className="text-[16px] leading-[24px] text-secondary max-w-2xl">
+            {translations[locale].diaryView.bukuHarianSemprotCeritaAroma}
+          </p>
           <p className="text-[16px] leading-[24px] text-secondary max-w-2xl">
             {translations[locale].diaryView.catatSemprotan1TapOtomatisMengurangi}
           </p>
@@ -607,7 +606,7 @@ export function ScentDiaryView({
       </div>
 
       {/* ── TABS NAVIGATION ── */}
-      <div className="flex items-center gap-2 border-b border-hairline text-[12px] overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-hairline text-[12px] overflow-x-auto pr-4 [mask-image:linear-gradient(to_right,black_85%,transparent)]">
         <button
           onClick={() => setActiveTab('wear_logs')}
           className={`pb-3 px-4 font-semibold transition border-b-2 flex items-center gap-2 min-h-[44px] shrink-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus ${
@@ -707,12 +706,12 @@ export function ScentDiaryView({
           <div id="quick-logger-card" className="bg-card border border-bar p-5 md:p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-hairline pb-3">
               <div className="space-y-0.5">
-                <span className="label-caption block">
-                  {translations[locale].diaryView.aksiCepatPemakaian}
-                </span>
                 <h3 className="font-sans text-[20px] font-medium text-ink">
-                  {translations[locale].diaryView.catatSemprotanHariIni}
+                  {translations[locale].diaryView.aksiCepatPemakaian}
                 </h3>
+                <p className="text-[14px] leading-[20px] text-secondary">
+                  {translations[locale].diaryView.catatSemprotanHariIni}
+                </p>
               </div>
               <span className="text-[12px] font-mono tabular-nums text-secondary">
                 {translations[locale].diaryView.quickLogHint}
@@ -1037,12 +1036,12 @@ export function ScentDiaryView({
             <div className="bg-card border border-bar p-6 md:p-8 space-y-6 relative">
               <div className="flex items-center justify-between border-b border-hairline pb-4">
                 <div className="space-y-1">
-                  <span className="label-caption block">
-                    {translations[locale].diaryView.pembuatCeritaAroma}
-                  </span>
                   <h3 className="font-sans text-[20px] font-medium text-ink">
-                    {translations[locale].diaryView.tulisCatatanMemoriOlfaktif}
+                    {translations[locale].diaryView.pembuatCeritaAroma}
                   </h3>
+                  <p className="text-[14px] leading-[20px] text-secondary">
+                    {translations[locale].diaryView.tulisCatatanMemoriOlfaktif}
+                  </p>
                 </div>
                 <div className="text-right">
                   <span className="text-[12px] font-mono text-secondary">
@@ -1384,12 +1383,12 @@ export function ScentDiaryView({
           
           <div className="flex flex-wrap items-center justify-between gap-4 bg-card border border-bar p-5 md:p-6">
             <div className="space-y-1">
-              <span className="label-caption block">
-                {translations[locale].diaryView.evaluasiKomunitasIndependen}
-              </span>
               <h3 className="font-sans text-[20px] font-medium text-ink">
-                {translations[locale].diaryView.ulasanMultiKriteriaTerverifikasi}
+                {translations[locale].diaryView.evaluasiKomunitasIndependen}
               </h3>
+              <p className="text-[14px] leading-[20px] text-secondary">
+                {translations[locale].diaryView.ulasanMultiKriteriaTerverifikasi}
+              </p>
               <p className="text-[14px] text-secondary">
                 {translations[locale].diaryView.bebasSponsorKomersialDataKetahananNya}
               </p>
@@ -1513,11 +1512,6 @@ export function ScentDiaryView({
                           year: 'numeric'
                         })}
                       </span>
-
-                      <button className="flex items-center gap-1.5 px-3.5 py-1.5 bg-surface hover:border-bar border border-hairline text-[12px] font-medium text-ink transition min-h-[44px]">
-                        <ThumbsUp className="w-3.5 h-3.5 text-bar" />
-                        <span>{fmt(translations[locale].diaryView.helpfulCount, rev.helpful_count ?? 0)}</span>
-                      </button>
                     </div>
 
                   </div>

@@ -6,7 +6,7 @@ import type { SeedPerfume } from '../data/seedPerfumes.ts';
 import { TILE_FAMILY_IDS } from '../lib/catalogShop.ts';
 import { perfumeMatchesFamily } from '../lib/derivedCalculations.ts';
 import { translations, type Locale } from '../lib/i18n.ts';
-import { Bottle } from './Bottle.tsx';
+import { PerfumeTypePlaceholder } from './PerfumeTypePlaceholder.tsx';
 
 interface HomeHeaderProps {
   locale: Locale;
@@ -111,7 +111,7 @@ export function HomeShowcase({ locale, perfumes, wishlistIds, activeWearLogs, on
             className="flex min-h-11 shrink-0 items-center active:scale-[0.97]"
           >
             <span className={`inline-flex h-(--chip-height) items-center rounded-chip border border-ink/15 px-3 text-sm font-semibold ${family === id ? 'bg-ink text-paper' : 'bg-surface text-ink'}`}>
-              {id === 'Amber' ? 'Oriental' : id || (isId ? 'Semua' : 'All')}
+              {id || (isId ? 'Semua' : 'All')}
             </span>
           </button>
         ))}
@@ -121,7 +121,7 @@ export function HomeShowcase({ locale, perfumes, wishlistIds, activeWearLogs, on
 
       <section aria-labelledby="home-showcase-title">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 id="home-showcase-title" className="display-section text-ink">{isId ? 'Populer sekarang' : 'Popular now'}</h2>
+          <h2 id="home-showcase-title" className="display-section text-ink">{isId ? 'Jelajahi katalog' : 'Browse the catalog'}</h2>
           <button type="button" onClick={() => onBrowseCatalog()} className="min-h-11 shrink-0 text-xs font-semibold text-muted hover:underline">
             {t.viewAll}
           </button>
@@ -164,7 +164,7 @@ export function HomeShowcase({ locale, perfumes, wishlistIds, activeWearLogs, on
                       {perfume.image_url ? (
                         <img src={perfume.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
                       ) : (
-                        <Bottle fragranceId={perfume.id} name={perfume.name} brand={perfume.brand} size="sm" showFill={false} />
+                        <PerfumeTypePlaceholder brand={perfume.brand} name={perfume.name} />
                       )}
                     </button>
                     {isNew && <span className="label-caps absolute left-3 top-3 rounded-full bg-ink px-2 py-1 text-paper">NEW</span>}
@@ -182,7 +182,7 @@ export function HomeShowcase({ locale, perfumes, wishlistIds, activeWearLogs, on
                   </div>
                   <div className="min-w-0 break-words">
                     <h3 className="text-card-name text-ink">{perfume.name}</h3>
-                    <p className="text-small text-muted">{[perfume.primary_family, perfume.concentration].filter(Boolean).join(' · ')}</p>
+                    <p className="text-small text-muted">{[perfume.primary_family, perfume.concentration].filter(Boolean).join(', ')}</p>
                   </div>
                   <button
                     type="button"

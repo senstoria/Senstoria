@@ -258,15 +258,16 @@ export function normalizeVariants(
 
 /**
  * Field harga/ukuran lama dari varian pertama, agar Catalog/Detail/Compare
- * tetap jalan tanpa perubahan; {0, 0} bila tidak ada varian.
+ * tetap jalan tanpa perubahan; {} bila tidak ada varian (harga tidak diketahui,
+ * bukan 0 — Batch 1).
  */
 export function variantLegacyFields(
   variants: { price_idr: number; size_ml: number }[],
-): { reference_price_idr: number; reference_price_size_ml: number } {
+): { reference_price_idr?: number; reference_price_size_ml?: number } {
   const first = variants[0];
   return first
     ? { reference_price_idr: first.price_idr, reference_price_size_ml: first.size_ml }
-    : { reference_price_idr: 0, reference_price_size_ml: 0 };
+    : {};
 }
 
 /**

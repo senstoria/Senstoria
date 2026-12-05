@@ -69,13 +69,13 @@ describe('Fase N8 — Tanya Kurator (G10 + P5)', () => {
     );
   });
 
-  it('parse: hujan dikenali tapi BUKAN dimensi; kayu manis → Ambery, bukan Woody', () => {
+  it('parse: hujan dikenali tapi BUKAN dimensi; kayu manis → Amber, bukan Woody', () => {
     const q = parseCuratorQuestion('Aroma apa yang tenang untuk hari hujan?');
     assert.equal(q.mentionsRain, true);
     assert.equal(q.mentionsCalm, true);
     assert.equal(q.climate, null, 'hujan tidak boleh menjadi nilai climate');
     assert.equal(q.occasion, null, 'hujan tidak boleh menjadi nilai occasion');
-    assert.equal(parseCuratorQuestion('kayu manis dan rempah').families[0], 'Ambery');
+    assert.equal(parseCuratorQuestion('kayu manis dan rempah').families[0], 'Amber');
     assert.ok(!parseCuratorQuestion('kayu manis').families.includes('Woody'));
     assert.ok(parseCuratorQuestion('cedar dan sandalwood').families.includes('Woody'));
   });

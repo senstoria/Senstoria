@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { translations, fmt, Locale } from '../lib/i18n.ts';
-import { EmptyState } from './EmptyState.tsx';
 
 export interface ScentDnaFamilyShare {
   family: string;
@@ -103,18 +102,15 @@ export const ScentDnaVisualisation: React.FC<ScentDnaVisualisationProps> = ({
   // error state — the error state is reserved for genuinely invalid data
   // (negative share or sum !== 100%) on a profile that HAS perfumes.
   // 1. Minimum 3 Perfumes Rule: No chart, no radar, no placeholder numbers
+  // Batch 1 (§5.6): on the dashboard the section-level EmptyState (LibraryView)
+  // is the single DNA empty state — this component renders nothing below 3
+  // perfumes instead of a second one. (Code check: the visualisation only
+  // renders from LibraryView inside the >= 3 branch, so this branch was
+  // already unreachable there; the null return is a guarantee, not a fix
+  // for a live duplication.)
   if (perfumesCount < 3) {
     if (isDashboard) {
-      return (
-        <EmptyState
-          title={translations[locale].libraryView.profilScentDnaMembutuhkanMinimal3Par}
-          body={translations[locale].libraryView.tambahkanMinimal3ParfumKeLemarimuUnt}
-          ctaLabel={translations[locale].emptyStates.libraryWishlistCta}
-          onCtaClick={() => onNavigateToCatalog ? onNavigateToCatalog() : undefined}
-          iconType="shelf"
-          className={className}
-        />
-      );
+      return null;
     }
 
     return (

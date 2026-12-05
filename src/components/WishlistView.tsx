@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
-import { translations, fmt, formatCurrency, type Locale } from '../lib/i18n.ts';
+import { translations, fmt, formatCurrency, formatPriceOrNoData, type Locale } from '../lib/i18n.ts';
 import type { SeedPerfume } from '../data/seedPerfumes.ts';
 import { Bottle } from './Bottle.tsx';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
@@ -197,7 +197,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
                     </button>
                   </h3>
                   <p className="text-[14px] leading-[20px] font-semibold text-ink tabular-nums">
-                    {formatCurrency(perfume.reference_price_idr, locale)}
+                    {formatPriceOrNoData(perfume.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}
                   </p>
                 </div>
 

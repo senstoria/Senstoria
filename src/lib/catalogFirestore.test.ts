@@ -266,7 +266,7 @@ describe('P1 katalog — varian harga/ukuran', () => {
     );
   });
 
-  it('variantLegacyFields: varian pertama menyinkronkan field lama; kosong → 0/0', () => {
+  it('variantLegacyFields: varian pertama menyinkronkan field lama; kosong → {}', () => {
     assert.deepStrictEqual(
       variantLegacyFields([
         { price_idr: 500000, size_ml: 100 },
@@ -274,10 +274,7 @@ describe('P1 katalog — varian harga/ukuran', () => {
       ]),
       { reference_price_idr: 500000, reference_price_size_ml: 100 },
     );
-    assert.deepStrictEqual(variantLegacyFields([]), {
-      reference_price_idr: 0,
-      reference_price_size_ml: 0,
-    });
+    assert.deepStrictEqual(variantLegacyFields([]), {});
   });
 });
 

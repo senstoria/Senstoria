@@ -140,8 +140,9 @@ const CoverVisual: React.FC<{
   size: 'sm' | 'md';
   showFill?: boolean;
   fillPercentage?: number;
+  lowFillLabel?: string;
   alt: string;
-}> = ({ perfume, size, showFill, fillPercentage, alt }) => {
+}> = ({ perfume, size, showFill, fillPercentage, lowFillLabel, alt }) => {
   if (perfume.cover_image_data_url) {
     return (
       <img
@@ -156,10 +157,10 @@ const CoverVisual: React.FC<{
       fragranceId={perfume.id}
       name={perfume.name}
       brand={perfume.brand}
-      concentrationLabel={size === 'md' ? perfume.concentration : undefined}
       size={size}
       showFill={showFill ?? false}
       fillPercentage={fillPercentage}
+      lowFillLabel={lowFillLabel}
     />
   );
 };
@@ -461,14 +462,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       {/* ── TOP SHELF BANNER & HEADER (Standardized Pattern) ── */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
         <div className="space-y-1">
-          <span className="label-caption block">
-            {translations[locale].libraryView.koleksiPribadi}
-          </span>
           <h2 className="font-display text-ink">
-            {translations[locale].libraryView.lemariWewangianScentDna}
+            {translations[locale].libraryView.koleksiPribadi}
           </h2>
+          <p className="text-[14px] leading-[20px] text-secondary">
+            {translations[locale].libraryView.lemariWewangianScentDna}
+          </p>
           <p className="text-[14px] leading-[20px] text-secondary font-mono">
-            {summary.currentlyWearingCount} {translations[locale].libraryView.botolAktif} · {summary.favoritesCount} {translations[locale].libraryView.favorit}
+            <span className="block">{summary.currentlyWearingCount} {translations[locale].libraryView.botolAktif}</span>
+            <span className="block">{summary.favoritesCount} {translations[locale].libraryView.favorit}</span>
           </p>
         </div>
 
@@ -510,12 +512,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           {formatCurrency(summary.totalCollectionValueIdr, locale)}
         </p>
         <p className="text-[14px] leading-[20px] text-secondary">
-          {summary.currentlyWearingCount} {translations[locale].libraryView.botolAktif} · {summary.favoritesCount} {translations[locale].libraryView.favorit}
+          <span className="block">{summary.currentlyWearingCount} {translations[locale].libraryView.botolAktif}</span>
+          <span className="block">{summary.favoritesCount} {translations[locale].libraryView.favorit}</span>
         </p>
       </div>
 
       {/* ── SHELF BUTTONS (single-active; buttons only, never anchors) ── */}
-      <nav aria-label="Library shelves" className="sticky top-0 z-20 bg-app/95 backdrop-blur-xs py-2 border-b border-hairline flex flex-wrap desktop:flex-nowrap items-center gap-1.5 desktop:gap-2 desktop:overflow-x-auto desktop:scrollbar-none -mx-4 px-4 desktop:mx-0 desktop:px-0">
+      <nav aria-label="Library shelves" className="sticky top-[var(--banner-height)] z-20 bg-app/95 backdrop-blur-xs py-2 border-b border-hairline flex flex-wrap desktop:flex-nowrap items-center gap-1.5 desktop:gap-2 desktop:overflow-x-auto desktop:scrollbar-none -mx-4 px-4 desktop:mx-0 desktop:px-0">
         <button
           type="button"
           onClick={() => setActiveShelf('wearing')}
@@ -641,6 +644,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                           size="md"
                           showFill={true}
                           fillPercentage={rawPct ?? undefined}
+                          lowFillLabel={translations[locale].product.hampirHabis}
                           alt={translations[locale].libraryView.coverPhotoAlt}
                         />
 
@@ -812,10 +816,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                         {perfume.name}
                       </h3>
                       <p className="text-[14px] leading-[20px] text-secondary mt-1 line-clamp-1">{perfume.primary_family}</p>
-                    </div>
-
-                    <div className="text-xs font-mono font-bold pt-2 border-t border-hairline tabular-nums">
-                      {formatCurrency(perfume.reference_price_idr, locale)} ({perfume.reference_price_size_ml}ml)
                     </div>
                   </div>
 
@@ -1039,15 +1039,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       {/* ══════════════ SCENT DNA ANALYSIS — SEPARATE SECTION AT THE BOTTOM (not a shelf) ══════════════ */}
       <section id="shelf-dna" className="space-y-6 scroll-mt-24"><div className="border-b border-hairline pb-3 flex items-baseline justify-between gap-2"><h3 className="font-display text-[24px] leading-[32px] text-ink">{translations[locale].libraryView.dashboardScentDna}</h3></div>
         {profilePerfumesCount < 3 ? (
-          <div className="bg-card p-6 md:p-8 border border-hairline">
-            <EmptyState
-              title={translations[locale].libraryView.profilScentDnaMembutuhkanMinimal3Par}
-              body={translations[locale].libraryView.tambahkanMinimal3ParfumKeLemarimuUnt}
-              ctaLabel={translations[locale].emptyStates.libraryWishlistCta}
-              onCtaClick={() => onNavigateToCatalog ? onNavigateToCatalog() : undefined}
-              iconType="shelf"
-            />
-          </div>
+          <EmptyState
+            title={translations[locale].libraryView.profilScentDnaMembutuhkanMinimal3Par}
+            body={translations[locale].libraryView.tambahkanMinimal3ParfumKeLemarimuUnt}
+            ctaLabel={translations[locale].emptyStates.libraryWishlistCta}
+            onCtaClick={() => onNavigateToCatalog ? onNavigateToCatalog() : undefined}
+            iconType="shelf"
+          />
         ) : (
           <div className="space-y-8 bg-card p-6 md:p-8 border border-hairline">
             
@@ -1181,8 +1179,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-hairline flex items-center justify-between">
-                      <span className="text-[12px] font-mono tabular-nums font-semibold text-ink">{formatCurrency(rec.reference_price_idr, locale)}</span>
+                    <div className="pt-2 border-t border-hairline flex items-center justify-end">
                       <button
                         onClick={() => onSelectPerfume(rec.id)}
                         className="text-[12px] text-ink hover:underline font-semibold"
@@ -1264,7 +1261,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       <span className="text-[12px] uppercase text-secondary">{p.brand}</span>
                       <p className="text-[14px] font-sans font-medium text-ink">{p.name}</p>
                     </div>
-                    <span className="font-mono tabular-nums text-[12px] text-secondary">{[p.concentration, `${p.reference_price_size_ml}ml`].filter(Boolean).join(' · ')}</span>
+                    <span className="font-mono tabular-nums text-[12px] text-secondary">{[p.concentration, p.reference_price_size_ml != null ? `${p.reference_price_size_ml}ml` : null].filter(Boolean).join(', ')}</span>
                   </div>
                 ))}
               </div>
@@ -1355,8 +1352,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                     <option value="Woody">Woody</option>
                     <option value="Floral">Floral</option>
                     <option value="Fresh">Fresh</option>
-                    <option value="Ambery">Ambery</option>
-                    <option value="Gourmand">Gourmand</option>
+                    <option value="Amber">Amber</option>
                     <option value="Aromatic">Aromatic</option>
                   </select>
                 </div>

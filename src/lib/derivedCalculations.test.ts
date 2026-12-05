@@ -8,6 +8,9 @@ import {
   computeDiaryStats,
   computeReviewSummary,
   computeCommunityReviewAggregate,
+  computeCatalogFacetCounts,
+  perfumeMatchesFamily,
+  CATALOG_FAMILIES,
   AFFILIATE_DISCLOSURE,
   largestRemainderRound,
   BottleState,
@@ -20,6 +23,7 @@ import {
   countProfilePerfumes, 
   extractRankedTopNotes 
 } from '../components/ScentDnaVisualisation.tsx';
+import { PUBLISHED_PERFUMES } from '../data/seedPerfumes.ts';
 
 describe('Senstoria Derived Calculations & Invariants', () => {
   it('BR-01 & BR-02: calculates remaining percentage accurately for active bottles', () => {
@@ -394,8 +398,8 @@ describe('Senstoria Derived Calculations & Invariants', () => {
     it('largestRemainderRound guarantees non-negative shares and sums to exactly 100%', () => {
       const items = [
         { family: 'Floral', weight: 63 },
-        { family: 'Ambery', weight: 29 },
-        { family: 'Gourmand', weight: 14 }
+        { family: 'Amber', weight: 29 },
+        { family: 'Aromatic', weight: 14 }
       ];
       const result = largestRemainderRound(items);
       const totalPct = result.reduce((s, r) => s + r.percentage, 0);
@@ -403,6 +407,37 @@ describe('Senstoria Derived Calculations & Invariants', () => {
       for (const r of result) {
         assert.strictEqual(r.percentage >= 0, true);
       }
+    });
+
+    // Batch 1 (§5.3/§5.4 + §6, founder rename 'Ambery' → 'Amber'): the
+    // catalog family keys are the five wheel families — no Gourmand, one
+    // name for Amber — and the rendered chip list never shows a 0-count
+    // family (CatalogView + filter drawer skip count === 0).
+    it('CATALOG_FAMILIES is exactly the five wheel families (no Gourmand, one Amber)', () => {
+      assert.deepStrictEqual(
+        [...CATALOG_FAMILIES].sort(),
+        ['Amber', 'Aromatic', 'Floral', 'Fresh', 'Woody'],
+      );
+      assert.ok(!CATALOG_FAMILIES.includes('Gourmand'));
+      assert.ok(!CATALOG_FAMILIES.includes('Ambery'));
+    });
+
+    it('computeCatalogFacetCounts over published rows: every rendered chip has count > 0', () => {
+      const counts = computeCatalogFacetCounts(PUBLISHED_PERFUMES);
+      // The chip list CatalogView renders is CATALOG_FAMILIES minus the
+      // 0-count families; with the current published set Fresh is 0 and
+      // must be excluded, while every visible family has perfumes.
+      const visible = CATALOG_FAMILIES.filter(f => (counts.familyCounts[f] ?? 0) > 0);
+      assert.ok(!visible.includes('Fresh'), 'Fresh has 0 published perfumes and is hidden');
+      for (const f of visible) {
+        assert.ok((counts.familyCounts[f] ?? 0) > 0, `visible family ${f} must have count > 0`);
+        assert.strictEqual(
+          counts.familyCounts[f],
+          PUBLISHED_PERFUMES.filter(p => perfumeMatchesFamily(p, f)).length,
+          `family ${f}`,
+        );
+      }
+      assert.strictEqual(counts.familyCounts['Amber'], 7);
     });
   });
 });

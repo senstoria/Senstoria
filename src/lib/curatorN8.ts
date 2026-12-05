@@ -104,8 +104,7 @@ const FAMILY_LABELS: Record<string, LocalizedText> = {
   Woody: { id: 'Woody', en: 'Woody' },
   Floral: { id: 'Floral', en: 'Floral' },
   Fresh: { id: 'Fresh', en: 'Fresh' },
-  Ambery: { id: 'Ambery', en: 'Ambery' },
-  Gourmand: { id: 'Gourmand', en: 'Gourmand' },
+  Amber: { id: 'Amber', en: 'Amber' },
   Aromatic: { id: 'Aromatic', en: 'Aromatic' },
 };
 
@@ -127,7 +126,7 @@ export const NO_SCORE_HONESTY: LocalizedText = {
 };
 
 function norm(text: string): string {
-  // 'kayu manis' (cinnamon = Ambery) disatukan dulu supaya kata 'kayu'
+  // 'kayu manis' (cinnamon = Amber) disatukan dulu supaya kata 'kayu'
   // di dalamnya tidak ikut tercocok Woody.
   return ` ${text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ')} `
     .replace(/\s+/g, ' ')
@@ -142,7 +141,7 @@ function has(text: string, ...words: string[]): boolean {
  * Membaca maksud pertanyaan dari kata kunci — deterministik, tanpa LLM.
  * Keluarga memakai kata kunci yang sama dengan pencocokan notes mesin
  * skor (cedar/sandalwood/vetiver → Woody, dst.). 'kayu manis' dicek
- * SEBELUM 'kayu' (cinnamon = Ambery, bukan Woody).
+ * SEBELUM 'kayu' (cinnamon = Amber, bukan Woody).
  */
 export function parseCuratorQuestion(raw: string): CuratorIntents {
   const text = norm(raw);
@@ -151,11 +150,11 @@ export function parseCuratorQuestion(raw: string): CuratorIntents {
     if (!families.includes(f)) families.push(f);
   };
 
-  if (has(text, 'kayumanis', 'cinnamon', 'amber', 'ambery', 'oriental', 'rempah')) addFamily('Ambery');
+  if (has(text, 'kayumanis', 'cinnamon', 'amber', 'ambery', 'oriental', 'rempah')) addFamily('Amber');
   if (has(text, 'woody', 'kayu', 'cedar', 'sandalwood', 'cendana', 'vetiver')) addFamily('Woody');
   if (has(text, 'floral', 'bunga', 'mawar', 'rose', 'melati', 'jasmine', 'peony')) addFamily('Floral');
   if (has(text, 'fresh', 'segar', 'citrus', 'sitrus', 'bergamot', 'lemon')) addFamily('Fresh');
-  if (has(text, 'gourmand', 'vanila', 'vanilla', 'karamel', 'caramel', 'kopi', 'coffee', 'coklat', 'chocolate')) addFamily('Gourmand');
+  if (has(text, 'gourmand', 'vanila', 'vanilla', 'karamel', 'caramel', 'kopi', 'coffee', 'coklat', 'chocolate')) addFamily('Amber');
   if (has(text, 'aromatic', 'aromatik', 'lavender', 'sage', 'teh', 'tea', 'mint')) addFamily('Aromatic');
 
   let climate: CuratorIntents['climate'] = null;

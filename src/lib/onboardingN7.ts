@@ -57,15 +57,15 @@ export const ONBOARDING_GENDERS: readonly OnboardingGender[] = ['all', 'male', '
  * memetakan occasion malam Finder ('formal_evening', satu-satunya
  * opsi malam di Finder).
  */
-export type OnboardingInterest = 'woody' | 'floral' | 'fresh' | 'oriental' | 'rainy' | 'night';
-export const ONBOARDING_INTERESTS: readonly OnboardingInterest[] = ['woody', 'floral', 'fresh', 'oriental', 'rainy', 'night'];
+export type OnboardingInterest = 'woody' | 'floral' | 'fresh' | 'amber' | 'rainy' | 'night';
+export const ONBOARDING_INTERESTS: readonly OnboardingInterest[] = ['woody', 'floral', 'fresh', 'amber', 'rainy', 'night'];
 
-const INTEREST_FAMILY: Record<'woody' | 'floral' | 'fresh' | 'oriental', string> = {
+const INTEREST_FAMILY: Record<'woody' | 'floral' | 'fresh' | 'amber', string> = {
   woody: 'Woody',
   floral: 'Floral',
   fresh: 'Fresh',
-  /** Preseden N3: Oriental memetakan kunci 'Amber' (SFP 'Ambery'). */
-  oriental: 'Ambery',
+  /** Batch 1 (Q4, 2022 Edwards change): 'amber' maps to the SFP key 'Amber'. */
+  amber: 'Amber',
 };
 
 export function mapGenderToFinder(gender: OnboardingGender): string {
@@ -80,9 +80,13 @@ export function applyGenderToFinder(current: ScentQuizAnswers, gender: Onboardin
 }
 
 export function applyInterestsToFinder(current: ScentQuizAnswers, interests: OnboardingInterest[]): ScentQuizAnswers {
+  // Legacy alias (Batch 1, §5.3): stored v2 answers may still carry the
+  // pre-rename interest 'oriental'; normalise it to 'amber' on read so the
+  // interest is not silently dropped by the filter below.
+  const normalised = interests.map(i => (i as string) === 'oriental' ? 'amber' : i);
   const families = [...new Set(
-    interests
-      .filter((i): i is 'woody' | 'floral' | 'fresh' | 'oriental' => i in INTEREST_FAMILY)
+    normalised
+      .filter((i): i is 'woody' | 'floral' | 'fresh' | 'amber' => i in INTEREST_FAMILY)
       .map(i => INTEREST_FAMILY[i]),
   )];
   const next: ScentQuizAnswers = { ...current };

@@ -1256,7 +1256,7 @@ export default function App() {
     const resolved = resolveSalesBagPerfumes(salesBag, PUBLISHED_PERFUMES);
     if (resolved.length === 0) return { ok: false, error: t.orderFailed };
     const totals = computeSalesTotals(
-      resolved.map(({ item, perfume }) => ({ unitPriceIdr: perfume.reference_price_idr, quantity: item.quantity })),
+      resolved.map(({ item, perfume }) => ({ unitPriceIdr: perfume.reference_price_idr ?? 0, quantity: item.quantity })),
       shippingQuote?.costIdr ?? null,
       salesPromo,
     );
@@ -1272,10 +1272,10 @@ export default function App() {
         perfume_id: perfume.id,
         brand: perfume.brand,
         name: perfume.name,
-        size_ml: perfume.reference_price_size_ml,
-        unit_price_idr: perfume.reference_price_idr,
+        size_ml: perfume.reference_price_size_ml ?? 0,
+        unit_price_idr: perfume.reference_price_idr ?? 0,
         quantity: item.quantity,
-        line_total_idr: perfume.reference_price_idr * item.quantity,
+        line_total_idr: (perfume.reference_price_idr ?? 0) * item.quantity,
       })),
       totals,
       promoCode: salesPromo?.code ?? null,
@@ -2667,7 +2667,7 @@ export default function App() {
       size_ml: sizeMl,
       remaining_ml: sizeMl,
       ml_per_wear: 0.5,
-      price_idr: proRatedPrice(perfume.reference_price_idr, perfume.reference_price_size_ml, sizeMl),
+      price_idr: proRatedPrice(perfume.reference_price_idr ?? 0, perfume.reference_price_size_ml ?? 0, sizeMl),
       is_favorite: false
     };
 
@@ -3531,12 +3531,12 @@ export default function App() {
                 {/* Standardized Section Header */}
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline pb-3">
                   <div className="space-y-1">
-                    <span className="label-caption block">
-                      {translations[locale].app.rotasiHarian}
-                    </span>
                     <h2 className="font-display text-ink">
-                      {t.home.logTodayTitle}
+                      {translations[locale].app.rotasiHarian}
                     </h2>
+                    <p className="text-[14px] leading-[20px] text-secondary">
+                      {t.home.logTodayTitle}
+                    </p>
                     <p className="text-[14px] leading-[20px] text-secondary">
                       {t.home.logTodaySubtitle}
                     </p>
@@ -3550,12 +3550,12 @@ export default function App() {
                   /* Empty / First-Run Home: 3-step checklist with one CTA per step */
                   <div className="bg-surface border border-hairline p-6 md:p-8 space-y-6">
                     <div className="space-y-1">
-                      <span className="label-caption block">
-                        {translations[locale].app.mulaiPerjalananOlfaktif}
-                      </span>
                       <h3 className="font-display text-[24px] leading-[32px] text-ink font-normal">
-                        {translations[locale].app.n3LangkahMemulaiSenstoria}
+                        {translations[locale].app.mulaiPerjalananOlfaktif}
                       </h3>
+                      <p className="text-[14px] leading-[20px] text-secondary">
+                        {translations[locale].app.n3LangkahMemulaiSenstoria}
+                      </p>
                       <p className="text-[14px] leading-[20px] text-secondary">
                         {translations[locale].app.bangunLemariAromaPersonalDanTemukanW}
                       </p>
@@ -3660,6 +3660,7 @@ export default function App() {
                                 size="sm"
                                 showFill={true}
                                 fillPercentage={rawPercentage ?? undefined}
+                                lowFillLabel={translations[locale].product.hampirHabis}
                               />
                             </div>
 
@@ -3847,6 +3848,7 @@ export default function App() {
               onRemoveWishlist={handleRemoveWishlist}
               onNavigateToDiary={() => setView('diary')}
               onNavigateToWishlist={() => setView('wishlist')}
+              onNavigateToCatalog={() => setView('catalog')}
               locale={locale}
               previewState={statePreview}
               onClearPreview={clearStatePreview}

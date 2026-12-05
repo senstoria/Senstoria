@@ -33,7 +33,7 @@ import {
 } from '../lib/scentScoring.ts';
 import { CATALOG_FAMILIES, largestRemainderRound } from '../lib/derivedCalculations.ts';
 import { findTopTie } from '../lib/senstoriaN10.ts';
-import { translations, fmt, Locale, formatCurrency } from '../lib/i18n.ts';
+import { translations, fmt, Locale } from '../lib/i18n.ts';
 import type { StatePreview } from '../lib/statePreview.ts';
 import { ViewEmptyResults, ViewError } from './StateViews.tsx';
 
@@ -343,8 +343,7 @@ export function ScentFinderView({
 
     const hasWoody = families.includes('Woody');
     const hasFresh = families.includes('Fresh');
-    const hasGourmand = families.includes('Gourmand');
-    const hasAmbery = families.includes('Ambery');
+    const hasAmber = families.includes('Amber');
     const hasFloral = families.includes('Floral');
     const hasAromatic = families.includes('Aromatic');
 
@@ -352,10 +351,10 @@ export function ScentFinderView({
       return {
         title: translations[locale].finderView.penjelajahHutanHujanAlamSegar,
         description: translations[locale].finderView.keseimbanganAntaraKesegaranSitrusYang,
-        tags: locale === 'id' ? ['Woody-Fresh', 'Elegan Sejuk', 'Wibawa Santai'] : ['Woody-Fresh', 'Effortless', 'Refined']
+        tags: locale === 'id' ? ['Woody-Fresh', 'Elegan Sejuk', 'Wibawa Santai'] : ['Woody-Fresh', 'Cool Elegance', 'Refined']
       };
     }
-    if (hasGourmand || hasAmbery) {
+    if (hasAmber) {
       return {
         title: translations[locale].finderView.pencintaKehangatanSenjaNuansaManis,
         description: translations[locale].finderView.aromaVanilaRempahEksotisDanResinHang,
@@ -437,12 +436,12 @@ export function ScentFinderView({
     return (
       <div className="space-y-8 max-w-4xl mx-auto py-8">
         <div className="text-center space-y-2">
-          <span className="label-caption block">
-            {translations[locale].finderView.scentFinder6Dimensi}
-          </span>
           <h2 className="font-display text-[28px] md:text-[36px] leading-[36px] md:leading-[44px] text-ink">
-            {translations[locale].finderView.menghitungKecocokanAromamu}
+            {translations[locale].finderView.scentFinder6Dimensi}
           </h2>
+          <p className="text-[14px] text-secondary">
+            {translations[locale].finderView.menghitungKecocokanAromamu}
+          </p>
           <p className="text-[14px] text-secondary">
             {translations[locale].finderView.mencocokkanPreferensiDenganProfilWewan}
           </p>
@@ -515,12 +514,12 @@ export function ScentFinderView({
           </div>
 
           <div className="space-y-2">
-            <span className="label-caption block">
-              {translations[locale].finderView.kurasiTerkalibrasiSkor60}
-            </span>
             <h2 className="font-display text-[28px] md:text-[36px] leading-[36px] md:leading-[44px] text-ink">
-              {translations[locale].finderView.belumAdaKecocokanKuat}
+              {translations[locale].finderView.kurasiTerkalibrasiSkor60}
             </h2>
+            <p className="text-[14px] text-secondary leading-relaxed max-w-lg mx-auto">
+              {translations[locale].finderView.belumAdaKecocokanKuat}
+            </p>
             <p className="text-[14px] text-secondary leading-relaxed max-w-lg mx-auto">
               {translations[locale].finderView.kombinasiParameterYangSangatKetatMisa}
             </p>
@@ -599,12 +598,12 @@ export function ScentFinderView({
         {/* Top Header & Curation Method Disclosure */}
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-8">
           <div className="space-y-1">
-            <span className="label-caption block">
-              {translations[locale].finderView.hasilScentFinder6Dimensi}
-            </span>
             <h2 className="font-display text-[28px] md:text-[36px] leading-[36px] md:leading-[44px] text-ink">
-              {translations[locale].finderView.kurasiWewangianYangSungguhCocok}
+              {translations[locale].finderView.hasilScentFinder6Dimensi}
             </h2>
+            <p className="text-[16px] leading-[24px] text-secondary max-w-2xl">
+              {translations[locale].finderView.kurasiWewangianYangSungguhCocok}
+            </p>
             <p className="text-[16px] leading-[24px] text-secondary max-w-2xl">
               {translations[locale].finderView.dihitungSecaraDeterministikBerdasarkan}
             </p>
@@ -743,7 +742,7 @@ export function ScentFinderView({
               </h2>
               <p className="font-mono tabular-nums text-[12px] text-white flex flex-wrap items-center gap-1.5">
                 <span>
-                  {topMatch.perfume.concentration}{topMatch.perfume.primary_family ? ` · ${topMatch.perfume.primary_family}${topMatch.perfume.secondary_family ? ` / ${topMatch.perfume.secondary_family}` : ''}` : ''} · {formatCurrency(topMatch.perfume.reference_price_idr, locale)} ({topMatch.perfume.reference_price_size_ml} ml)
+                  {topMatch.perfume.concentration}{topMatch.perfume.primary_family ? `, ${topMatch.perfume.primary_family}${topMatch.perfume.secondary_family ? ` / ${topMatch.perfume.secondary_family}` : ''}` : ''}
                 </span>
                 {topMatch.perfume.price_is_sample ? (
                   <span className="px-1.5 py-0.5 border border-white text-[12px] font-sans text-white">
@@ -989,12 +988,12 @@ export function ScentFinderView({
           <div className="space-y-4 pt-4">
             <div className="flex justify-between items-baseline border-b border-hairline pb-3">
               <div className="space-y-0.5">
-                <span className="label-caption block">
-                  {translations[locale].finderView.alternatifTerkualifikasi}
-                </span>
                 <h3 className="font-display text-[24px] md:text-[28px] leading-[32px] md:leading-[36px] font-normal text-ink">
-                  {translations[locale].finderView.pilihanAlternatifYangMemenuhiStandar}
+                  {translations[locale].finderView.alternatifTerkualifikasi}
                 </h3>
+                <p className="text-[14px] leading-[20px] text-secondary">
+                  {translations[locale].finderView.pilihanAlternatifYangMemenuhiStandar}
+                </p>
               </div>
               <span className="text-[12px] text-secondary">
                 {translations[locale].finderView.disesuaikanDenganPreferensiBelanjaSpes}
@@ -1033,7 +1032,7 @@ export function ScentFinderView({
                         </span>
                         <h4 className="font-sans text-[18px] leading-[24px] font-medium text-ink line-clamp-2 h-[48px]">{p.name}</h4>
                         <p className="text-[12px] font-mono tabular-nums text-secondary flex flex-wrap items-center gap-1.5">
-                          <span>{p.concentration} · {p.primary_family} · {formatCurrency(p.reference_price_idr, locale)}</span>
+                          <span>{[p.concentration, p.primary_family].filter(Boolean).join(', ')}</span>
                           <span className="px-1 py-0.5 bg-surface border border-hairline text-[12px] font-sans">
                             {translations[locale].sampleDataBadge}
                           </span>
@@ -1101,12 +1100,12 @@ export function ScentFinderView({
           <div className="space-y-4 pt-4">
             <div className="flex justify-between items-baseline border-b border-hairline pb-3">
               <div className="space-y-0.5">
-                <span className="label-caption block">
-                  {translations[locale].finderView.kurasiAlternatif}
-                </span>
                 <h3 className="font-display text-[24px] md:text-[28px] leading-[32px] md:leading-[36px] font-normal text-ink">
-                  {translations[locale].finderView.koleksiRekomendasiTeratasLainnya}
+                  {translations[locale].finderView.kurasiAlternatif}
                 </h3>
+                <p className="text-[14px] leading-[20px] text-secondary">
+                  {translations[locale].finderView.koleksiRekomendasiTeratasLainnya}
+                </p>
               </div>
               <span className="text-[12px] text-secondary">
                 {fmt(translations[locale].finderView.runnersUpCount, runnersUp.length)}
@@ -1143,7 +1142,7 @@ export function ScentFinderView({
                       </div>
 
                       <p className="text-[12px] font-mono tabular-nums text-secondary">
-                        {p.concentration} · {p.primary_family} · {formatCurrency(p.reference_price_idr, locale)}
+                        {[p.concentration, p.primary_family].filter(Boolean).join(', ')}
                       </p>
 
                       {/* Evidence snapshot */}
@@ -1282,12 +1281,12 @@ export function ScentFinderView({
         {currentStep === 1 && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <span className="label-caption block">
-              {translations[locale].finderQuiz.steps[0].kicker}
-            </span>
             <h2 className="text-2xl font-bold leading-tight text-ink md:text-3xl">
-              {translations[locale].finderView.keluargaAromaApaYangPalingMenarikBag}
+              {translations[locale].finderQuiz.steps[0].kicker}
             </h2>
+            <p className="text-[14px] text-secondary">
+              {translations[locale].finderView.keluargaAromaApaYangPalingMenarikBag}
+            </p>
             <p className="text-[14px] text-secondary">
               {translations[locale].finderView.pilihSatuAtauLebihKategoriAtauPilih}
             </p>
@@ -1326,12 +1325,12 @@ export function ScentFinderView({
       {currentStep === 2 && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <span className="label-caption block">
-              {translations[locale].finderQuiz.steps[1].kicker}
-            </span>
             <h2 className="text-2xl font-bold leading-tight text-ink md:text-3xl">
-              {translations[locale].finderView.diManaKamuPalingSeringMemakaiParfum}
+              {translations[locale].finderQuiz.steps[1].kicker}
             </h2>
+            <p className="text-[14px] text-secondary">
+              {translations[locale].finderView.diManaKamuPalingSeringMemakaiParfum}
+            </p>
             <p className="text-[14px] text-secondary">
               {translations[locale].finderView.suhuDanKelembapanIndonesiaSangatMemen}
             </p>
@@ -1370,12 +1369,12 @@ export function ScentFinderView({
       {currentStep === 3 && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <span className="label-caption block">
-              {translations[locale].finderQuiz.steps[2].kicker}
-            </span>
             <h2 className="text-2xl font-bold leading-tight text-ink md:text-3xl">
-              {translations[locale].finderView.untukMomenApaKamuMencariParfumIni}
+              {translations[locale].finderQuiz.steps[2].kicker}
             </h2>
+            <p className="text-[14px] text-secondary">
+              {translations[locale].finderView.untukMomenApaKamuMencariParfumIni}
+            </p>
             <p className="text-[14px] text-secondary">
               {translations[locale].finderView.mencocokkanKesantunanProyeksiDanKonsen}
             </p>
@@ -1414,12 +1413,12 @@ export function ScentFinderView({
       {currentStep === 4 && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <span className="label-caption block">
-              {translations[locale].finderQuiz.steps[3].kicker}
-            </span>
             <h2 className="text-2xl font-bold leading-tight text-ink md:text-3xl">
-              {translations[locale].finderView.berapaLamaKetahananAromaYangKamuButu}
+              {translations[locale].finderQuiz.steps[3].kicker}
             </h2>
+            <p className="text-[14px] text-secondary">
+              {translations[locale].finderView.berapaLamaKetahananAromaYangKamuButu}
+            </p>
             <p className="text-[14px] text-secondary">
               {translations[locale].finderView.ekspektasiRealistisMembantuMencocokkan}
             </p>
@@ -1458,12 +1457,12 @@ export function ScentFinderView({
       {currentStep === 5 && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <span className="label-caption block">
-              {translations[locale].finderQuiz.steps[4].kicker}
-            </span>
             <h2 className="text-2xl font-bold leading-tight text-ink md:text-3xl">
-              {translations[locale].finderView.apaPreferensiEkspresiGenderUntukAroma}
+              {translations[locale].finderQuiz.steps[4].kicker}
             </h2>
+            <p className="text-[14px] text-secondary">
+              {translations[locale].finderView.apaPreferensiEkspresiGenderUntukAroma}
+            </p>
             <p className="text-[14px] text-secondary">
               {translations[locale].finderView.membantuMenyaringNuansaAromaMaskulinF}
             </p>
@@ -1502,12 +1501,12 @@ export function ScentFinderView({
       {currentStep === 6 && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <span className="label-caption block">
-              {translations[locale].finderQuiz.steps[5].kicker}
-            </span>
             <h2 className="text-2xl font-bold leading-tight text-ink md:text-3xl">
-              {translations[locale].finderView.berapaRentangAnggaranYangKamuSiapkan}
+              {translations[locale].finderQuiz.steps[5].kicker}
             </h2>
+            <p className="text-[14px] text-secondary">
+              {translations[locale].finderView.berapaRentangAnggaranYangKamuSiapkan}
+            </p>
             <p className="text-[14px] text-secondary">
               {translations[locale].finderView.senstoriaMenampilkanHargaReferensiResm}
             </p>
@@ -1546,12 +1545,12 @@ export function ScentFinderView({
       {currentStep === 7 && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <span className="label-caption block">
-              {translations[locale].finderQuiz.steps[6].kicker}
-            </span>
             <h2 className="text-2xl font-bold leading-tight text-ink md:text-3xl">
-              {translations[locale].finderView.adakahKarakteristikAromaYangInginKamu}
+              {translations[locale].finderQuiz.steps[6].kicker}
             </h2>
+            <p className="text-[14px] text-secondary">
+              {translations[locale].finderView.adakahKarakteristikAromaYangInginKamu}
+            </p>
             <p className="text-[14px] text-secondary">
               {translations[locale].finderView.karakteristikYangDipilihAkanDiberiPen}
             </p>

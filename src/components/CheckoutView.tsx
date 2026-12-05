@@ -89,7 +89,7 @@ export function CheckoutView({
   const t = translations[locale].checkoutView;
   const resolved = resolveSalesBagPerfumes(bag, PUBLISHED_PERFUMES);
   const totals = computeSalesTotals(
-    resolved.map(({ item, perfume }) => ({ unitPriceIdr: perfume.reference_price_idr, quantity: item.quantity })),
+    resolved.map(({ item, perfume }) => ({ unitPriceIdr: perfume.reference_price_idr ?? 0, quantity: item.quantity })),
     shippingQuote?.costIdr ?? null,
     promo,
   );
@@ -296,7 +296,9 @@ export function CheckoutView({
         {field('co-postal', t.postalCode, t.postalCodePlaceholder, shipping.postalCode, v => setShipping(s => ({ ...s, postalCode: v.replace(/[^0-9]/g, '').slice(0, 5) })), 'postalCode', 'numeric')}
         <div className="text-[14px] text-ink pt-1">
           <span className="font-bold">{t.courierTitle}: </span>
-          {deliveryCourier.toUpperCase()} · {deliveryMethod === 'standard' ? t.methodStandard : t.methodExpress} · {fmt(t.estimateLabel, String(estimate.minDays), String(estimate.maxDays))}
+          <span className="block">{deliveryCourier.toUpperCase()}</span>
+          <span className="block">{deliveryMethod === 'standard' ? t.methodStandard : t.methodExpress}</span>
+          <span className="block">{fmt(t.estimateLabel, String(estimate.minDays), String(estimate.maxDays))}</span>
         </div>
       </section>
 
@@ -366,8 +368,8 @@ export function CheckoutView({
         <h2 className="text-[16px] font-bold text-ink">{t.summaryTitle}</h2>
         {resolved.map(({ item, perfume }) => (
           <div key={item.perfumeId} className="flex items-center justify-between text-[14px] text-ink">
-            <span>{perfume.brand} {perfume.name} — {perfume.reference_price_size_ml} ml × {item.quantity}</span>
-            <span className="font-mono tabular-nums">{formatCurrency(perfume.reference_price_idr * item.quantity, locale)}</span>
+            <span>{perfume.brand} {perfume.name} — {perfume.reference_price_size_ml ?? '–'} ml × {item.quantity}</span>
+            <span className="font-mono tabular-nums">{formatCurrency((perfume.reference_price_idr ?? 0) * item.quantity, locale)}</span>
           </div>
         ))}
         <div className="flex items-center justify-between text-[14px] text-ink border-t border-hairline pt-2">

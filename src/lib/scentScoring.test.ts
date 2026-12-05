@@ -170,14 +170,14 @@ describe('Scent Finder — SFP family mapping (founder decision 29 Nov 2026)', (
     assert.strictEqual(familyRow(result).isNoData, false);
   });
 
-  it("perfume 'Soft Amber' matches a user who prefers 'Ambery'", () => {
+  it("perfume 'Soft Amber' matches a user who prefers 'Amber'", () => {
     const perfume: SeedPerfume = {
       ...SEED_PERFUMES[0],
       primary_family: 'Soft Amber',
       secondary_family: undefined,
       ...neutralNotes,
     };
-    const result = calculateMatchScore(perfume, familyOnlyAnswers(['Ambery']));
+    const result = calculateMatchScore(perfume, familyOnlyAnswers(['Amber']));
     assert.strictEqual(familyRow(result).fit, 0.90);
     assert.strictEqual(familyRow(result).isNoData, false);
   });
@@ -196,14 +196,14 @@ describe('Scent Finder — SFP family mapping (founder decision 29 Nov 2026)', (
     assert.match(familyRow(result).citationId, /belum dipetakan/);
   });
 
-  it("legacy perfume with primary_family 'amber' matches 'Ambery'", () => {
+  it("legacy perfume with primary_family 'amber' matches 'Amber'", () => {
     const perfume: SeedPerfume = {
       ...SEED_PERFUMES[0],
       primary_family: 'amber',
       secondary_family: undefined,
       ...neutralNotes,
     };
-    const result = calculateMatchScore(perfume, familyOnlyAnswers(['Ambery']));
+    const result = calculateMatchScore(perfume, familyOnlyAnswers(['Amber']));
     assert.strictEqual(familyRow(result).fit, 0.90);
     assert.strictEqual(familyRow(result).isNoData, false);
   });
