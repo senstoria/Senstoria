@@ -127,6 +127,7 @@ import {
   usePrefersReducedMotion,
 } from './lib/motion.ts';
 import { resolveInitialLocale } from './lib/detectLocale.ts';
+import { useHideBarsOnScroll } from './lib/useHideBarsOnScroll.ts';
 import { parseStatePreview, useDelayedFlag, useOnlineStatus, type StatePreview } from './lib/statePreview.ts';
 import {
   OfflineBanner,
@@ -3001,6 +3002,20 @@ export default function App() {
     !isLegalModalOpen &&
     !isWaitlistOpen;
 
+  // Auto-hide mobile chrome on scroll down (YouTube-style), mobile only.
+  // Frozen while any sheet/modal/full-screen overlay is open — the bars
+  // keep whatever state they had. Admin / shared-story / inner views are
+  // unaffected: the header is not rendered there and showTabBar is false.
+  const barsFrozen =
+    showOnboarding ||
+    signedInOverlay !== null ||
+    isReviewModalOpen ||
+    buyPerfume !== null ||
+    isLogWearDetailOpen ||
+    isLegalModalOpen ||
+    isWaitlistOpen;
+  const barsHidden = useHideBarsOnScroll(barsFrozen, view);
+
   const renderHomeHeader = (desktop = false) => (
     <HomeHeader
       locale={locale}
@@ -3087,7 +3102,7 @@ export default function App() {
             bahasa diganti di layar Bahasa (/language), bukan lagi dari
             header. */}
         {/* Fase N13 (P11): halaman publik /s/<token> tanpa chrome aplikasi. */}
-        {view !== 'sharedStory' && view !== 'admin' && (<header className={`vt-header-m flex lg:hidden items-center justify-between bg-paper pt-[calc(12px+env(safe-area-inset-top,0px))] ${view === 'home' ? 'px-5 pb-1' : 'px-4 pb-3 border-b border-hairline sticky top-0 z-30'}`}>
+        {view !== 'sharedStory' && view !== 'admin' && (<header className={`vt-header-m flex lg:hidden items-center justify-between bg-paper pt-[calc(12px+env(safe-area-inset-top,0px))] ${view === 'home' ? 'px-5 pb-1 sticky top-0 z-30' : 'px-4 pb-3 border-b border-hairline sticky top-0 z-30'} ${barsHidden ? 'chrome-hidden-header' : 'chrome-anim'}`}>
           {view === 'home' ? renderHomeHeader() : (<>
           <a
             href="/"
@@ -4607,7 +4622,7 @@ export default function App() {
 
         {showTabBar && (
           <nav
-            className="vt-tabbar fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex h-[60px] w-[88%] items-stretch rounded-[30px] bg-ink p-1.5 shadow-sheet lg:hidden"
+            className={`vt-tabbar fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex h-[60px] w-[88%] items-stretch rounded-[30px] bg-ink p-1.5 shadow-sheet lg:hidden ${barsHidden ? 'chrome-hidden-tabbar' : 'chrome-anim'}`}
             aria-label={t.app.mainNavAria}
           >
             {([
