@@ -27,19 +27,19 @@ test('Discover — tab bar: 5 tab, Discover slot ke-4, tanpa Katalog', () => {
   assert.equal(DISCOVER_ROUTE, '/discover');
 });
 
-// ── Empat kartu hub (urutan dikunci) ──
-test('Discover — 4 kartu berurutan: Kurator, Finder, Try it First, Wishlist', () => {
+// ── Empat kartu hub (urutan dikunci: Finder dulu — Arah A, Des 2026) ──
+test('Discover — 4 kartu berurutan: Finder, Kurator, Try it First, Wishlist', () => {
   assert.deepEqual(
     DISCOVER_CARDS.map(c => c.id),
-    ['curator', 'finder', 'tryItFirst', 'wishlist'],
+    ['finder', 'curator', 'tryItFirst', 'wishlist'],
   );
   assert.deepEqual(
     DISCOVER_CARDS.map(c => c.view),
-    ['curator', 'finder', 'tryItFirst', 'wishlist'],
+    ['finder', 'curator', 'tryItFirst', 'wishlist'],
   );
   assert.deepEqual(
     DISCOVER_CARDS.map(c => c.route),
-    ['/tanya-kurator', '/finder', '/try-it-first', '/wishlist'],
+    ['/finder', '/tanya-kurator', '/try-it-first', '/wishlist'],
   );
 });
 
@@ -49,6 +49,7 @@ test('Discover — i18n: label tab + semua kartu ada di ID + EN, tanpa string ko
   assert.equal(translations.en.nav.discover, 'Discover');
   const keys = [
     'title', 'intro',
+    'heroCta', 'otherWaysHeading',
     'curatorTitle', 'curatorBody',
     'finderTitle', 'finderBody',
     'tryItFirstTitle', 'tryItFirstBody',
@@ -66,6 +67,64 @@ test('Discover — i18n: label tab + semua kartu ada di ID + EN, tanpa string ko
   // Tanpa klaim "chat dengan AI" yang menyiratkan LLM live.
   assert.ok(!/chat dengan ai/i.test(translations.id.discoverView.curatorBody));
   assert.ok(!/ai chat/i.test(translations.en.discoverView.curatorBody));
+  // Arah A: CTA hero + sub-judul "Jalan lain".
+  assert.equal(translations.id.discoverView.heroCta, 'Mulai kuis');
+  assert.equal(translations.en.discoverView.heroCta, 'Start the quiz');
+  assert.equal(translations.id.discoverView.otherWaysHeading, 'Jalan lain');
+  assert.equal(translations.en.discoverView.otherWaysHeading, 'Other ways in');
+  // P2-3: copy Coba Dulu dipadatkan, tanpa klaim harga/tanggal.
+  assert.equal(translations.id.discoverView.tryItFirstBody, 'Decant 5 ml / 10 ml — hadir saat peluncuran.');
+  assert.equal(translations.en.discoverView.tryItFirstBody, 'Decant 5 ml / 10 ml — coming at launch.');
+  assert.ok(!/Harga diumumkan/i.test(translations.id.discoverView.tryItFirstBody));
+  assert.ok(!/Price announced/i.test(translations.en.discoverView.tryItFirstBody));
+});
+
+// ── Arah A + P1/P2 (Des 2026): penjaga source-level ──
+test('Discover — Arah A: hero Finder, max-w-2xl, hover/fokus/a11y, tanpa aria-label', () => {
+  const discover = readSrc('../components/DiscoverView.tsx');
+  // P1-2: hub dibatasi max-w-2xl, terpusat.
+  assert.ok(discover.includes('max-w-2xl'), 'hub tanpa cap max-w-2xl');
+  assert.ok(discover.includes('mx-auto'), 'hub tidak terpusat');
+  // Arah A: hero Finder + sub-judul, tipografi saja (tanpa img/radar).
+  assert.ok(discover.includes('discover-card-finder'), 'hero Finder hilang');
+  assert.ok(discover.includes('t.heroCta'), 'CTA hero hilang');
+  assert.ok(discover.includes('t.otherWaysHeading'), 'sub-judul Jalan lain hilang');
+  assert.ok(!discover.includes('<img'), 'hero memakai gambar');
+  assert.ok(!discover.includes('<Radar'), 'hero memakai radar');
+  // P1-3: hover terlihat (bg), bukan hover:border-ink yang no-op.
+  assert.ok(discover.includes('hover:bg-gray-100'), 'hover kartu tidak terlihat');
+  assert.ok(!discover.includes('hover:border-ink'), 'hover:border-ink no-op masih ada');
+  // P1-4: focus ring token app.
+  assert.ok(discover.includes('focus-visible:ring-2 focus-visible:ring-focus'), 'focus ring token hilang');
+  // P1-5: tanpa aria-label — isi tombol menjadi nama aksesibel.
+  assert.ok(!discover.includes('aria-label'), 'aria-label masih menelan deskripsi');
+  // P1-8: chip ikon punya tepi terlihat.
+  assert.ok(discover.includes('border border-hairline bg-gray-100'), 'chip tanpa tepi');
+  // P1-9: body leading 20px (13px/20px), bukan 18px.
+  assert.ok(discover.includes('leading-[20px]'), 'body leading bukan 20px');
+  assert.ok(!discover.includes('leading-[18px]'), 'body leading 18px masih ada');
+  // P2-1: tracking h1 -0.02em; P2-2: header tanpa px-1.
+  assert.ok(discover.includes('tracking-[-0.02em]'), 'tracking h1 bukan -0.02em');
+  assert.ok(!discover.includes('tracking-[-0.025em]'), 'tracking h1 lama masih ada');
+  assert.ok(!discover.includes('space-y-2 px-1'), 'px-1 header masih ada');
+});
+
+test('Discover — P1-6: padding bawah main mengecil hanya di Discover', () => {
+  const app = readSrc('../App.tsx');
+  assert.ok(app.includes("view === 'discover' ? 'pb-20' : 'pb-36'"), 'pb kondisional Discover hilang');
+  assert.ok(app.includes('pb-36'), 'pb-36 layar lain ikut berubah');
+});
+
+test('Discover — P1-7: penunjuk Wishlist di Discover dari Pustaka', () => {
+  const lib = readSrc('../components/LibraryView.tsx');
+  assert.ok(lib.includes('onNavigateToDiscover'), 'prop penunjuk Discover hilang di Pustaka');
+  assert.ok(lib.includes('lihatWishlistDiDiscover'), 'string penunjuk Wishlist hilang');
+  // CTA Katalog di empty-state Scent DNA tetap ada (penunjuk hanya tambahan).
+  assert.ok(lib.includes('onNavigateToCatalog'), 'CTA Katalog ikut terhapus');
+  const app = readSrc('../App.tsx');
+  assert.ok(app.includes("onNavigateToDiscover={() => setView('discover')}"), 'wiring penunjuk ke Discover hilang');
+  assert.equal(translations.id.libraryView.lihatWishlistDiDiscover, 'Lihat Wishlist di Discover');
+  assert.equal(translations.en.libraryView.lihatWishlistDiDiscover, 'See your Wishlist in Discover');
 });
 
 // ── Penjaga wiring App.tsx ──

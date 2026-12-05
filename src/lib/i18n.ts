@@ -988,6 +988,7 @@ export interface Translations {
     telahDisemprotSebanyak0KaliSelamaMen: string;
     profilScentDnaMembutuhkanMinimal3Par: string;
     tambahkanMinimal3ParfumKeLemarimuUnt: string;
+    lihatWishlistDiDiscover: string;
     profilDnaAromaPribadi: string;
     karakterUtama0Devotee: string;
     memuatVisualisasiRadar: string;
@@ -1050,6 +1051,8 @@ export interface Translations {
   discoverView: {
     title: string;
     intro: string;
+    heroCta: string;
+    otherWaysHeading: string;
     curatorTitle: string;
     curatorBody: string;
     finderTitle: string;
@@ -2901,6 +2904,7 @@ export const translations: Record<Locale, Translations> = {
       telahDisemprotSebanyak0KaliSelamaMen: "Telah disemprot sebanyak {0} kali selama menemani aktivitasmu.",
       profilScentDnaMembutuhkanMinimal3Par: "Profil Scent DNA Membutuhkan Minimal 3 Parfum",
       tambahkanMinimal3ParfumKeLemarimuUnt: "Tambahkan minimal 3 parfum ke lemarimu untuk membentuk profil dan analisis DNA aroma personal.",
+      lihatWishlistDiDiscover: "Lihat Wishlist di Discover",
       profilDnaAromaPribadi: "Profil DNA Aroma Pribadi",
       karakterUtama0Devotee: "Karakter Utama: {0} Devotee",
       memuatVisualisasiRadar: "Memuat visualisasi radar...",
@@ -2963,12 +2967,14 @@ export const translations: Record<Locale, Translations> = {
     discoverView: {
       title: 'Temukan',
       intro: 'Semua jalan menemukan aroma yang cocok — kuis, kurator, coba decant, dan daftar parfum yang ingin kamu coba.',
+      heroCta: 'Mulai kuis',
+      otherWaysHeading: 'Jalan lain',
       curatorTitle: 'Tanya Kurator',
-      curatorBody: 'Tanya soal aroma dengan kata-katamu sendiri. Kurator memandu ke Finder — ia tidak memilih produk dan tidak mengubah skor.',
+      curatorBody: 'Tanya dengan kata-katamu sendiri. Kurator memandu ke Finder — tidak memilih produk, tidak mengubah skor.',
       finderTitle: 'Scent Finder',
       finderBody: 'Jawab kuis singkat dan lihat % kecocokan parfum dengan seleramu.',
       tryItFirstTitle: 'Coba Dulu',
-      tryItFirstBody: 'Lihat decant 5 ml atau 10 ml yang akan hadir. Harga diumumkan saat peluncuran.',
+      tryItFirstBody: 'Decant 5 ml / 10 ml — hadir saat peluncuran.',
       wishlistTitle: 'Wishlist',
       wishlistBody: 'Daftar parfum yang ingin kamu coba.',
     },
@@ -5199,6 +5205,7 @@ export const translations: Record<Locale, Translations> = {
       telahDisemprotSebanyak0KaliSelamaMen: "Worn {0} times throughout your fragrance journey.",
       profilScentDnaMembutuhkanMinimal3Par: "Scent DNA Requires at Least 3 Fragrances",
       tambahkanMinimal3ParfumKeLemarimuUnt: "Add at least 3 fragrances to your library to generate an accurate personal olfactory taste profile.",
+      lihatWishlistDiDiscover: "See your Wishlist in Discover",
       profilDnaAromaPribadi: "Personal Scent DNA Profile",
       karakterUtama0Devotee: "Primary Accord: {0} Devotee",
       memuatVisualisasiRadar: "Loading radar visualization...",
@@ -5261,12 +5268,14 @@ export const translations: Record<Locale, Translations> = {
     discoverView: {
       title: 'Discover',
       intro: 'Every way to find a scent that fits — the quiz, the curator, decant trials, and the perfumes you want to try.',
+      heroCta: 'Start the quiz',
+      otherWaysHeading: 'Other ways in',
       curatorTitle: 'Ask the Curator',
-      curatorBody: 'Ask about scent in your own words. The curator guides you to Finder — it never picks a product and never changes a score.',
+      curatorBody: 'Ask in your own words. The curator guides you to Finder — never picks a product, never changes a score.',
       finderTitle: 'Scent Finder',
       finderBody: 'Answer a short quiz and see each perfume’s match % for your taste.',
       tryItFirstTitle: 'Try it First',
-      tryItFirstBody: 'Preview upcoming 5 ml or 10 ml decants. Price announced at launch.',
+      tryItFirstBody: 'Decant 5 ml / 10 ml — coming at launch.',
       wishlistTitle: 'Wishlist',
       wishlistBody: 'Perfumes you want to try.',
     },
