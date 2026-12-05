@@ -13,10 +13,8 @@
  *     reviews/wishlist/compare) and then attempt Firebase Auth deletion.
  *
  * HONEST LIMITS (also stated in the Privacy page, §5):
- *  - Waitlist entries are NOT included in either half: they are keyed by a
- *    SHA-256 hash of (email|perfume|size), readable only by admins, and
- *    cannot be enumerated from the client. Erasing them needs an admin
- *    Function (recorded as tech debt, not silently pretended).
+ *  - The waitlist feature was removed entirely on 5 Dec 2026, so there
+ *    are no waitlist entries to include in either half.
  *  - Affiliate clicks carry no user id (Sprint 2 design), so there is
  *    nothing user-linked to export or delete there.
  *  - Auth deletion requires a recent login (Firebase rule). When the
@@ -125,7 +123,7 @@ export function assembleExportDocument(
       regulation_compliance: 'UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)',
       ...(userEmail ? { user_email: userEmail } : {}),
       provenance_note:
-        'Sections labelled "server" come from Senstoria Firestore; sections labelled "local_device" come from this browser only. Waitlist entries are not included: they are hash-keyed and admin-read-only (see Privacy §5). Affiliate clicks carry no user id and are not user-linked data.',
+        'Sections labelled "server" come from Senstoria Firestore; sections labelled "local_device" come from this browser only. Affiliate clicks carry no user id and are not user-linked data.',
     },
     server,
     local_device: local,

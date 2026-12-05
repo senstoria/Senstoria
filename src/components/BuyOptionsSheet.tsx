@@ -12,21 +12,18 @@ interface BuyOptionsSheetProps {
   locale: Locale;
   // No Try it First here: this repurchase sheet is only ever opened for an
   // owned perfume (via Buy again on an owned low bottle), and an owned
-  // perfume needs no sample try.
+  // perfume needs no sample try. The waitlist path (Try It First as JOIN
+  // WAITLIST via onJoinWaitlist) was removed entirely 5 Dec 2026 with
+  // the waitlist feature — this sheet now offers only e-commerce links
+  // (+ N12 Add to Bag) in both modes.
   //
   // Tahap 2 (kartu produk gaya Nike): the same sheet is reused for the
   // catalog card's Buy button via variant="catalog". In catalog mode the
-  // sheet offers exactly two things: (1) Buy in E-Commerce (the existing
-  // /go links + disclosure, unchanged) and (2) Try It First as JOIN
-  // WAITLIST ONLY (the Stage 1 waitlist flow via onJoinWaitlist).
-  // Decant SALES are deliberately NOT offered here: decant sales are
-  // Stage 2 and open only via metric/legal gates that the founder has
-  // not decided yet. The caller owns the PR #18 owned-gating: it passes
-  // showTryItFirst=false for owned perfumes, so an owned perfume gets
-  // the e-commerce options only.
+  // sheet offers: Buy in E-Commerce (the existing /go links + disclosure,
+  // unchanged). Decant SALES are deliberately NOT offered here: decant
+  // sales are Stage 2 and open only via metric/legal gates that the
+  // founder has not decided yet.
   variant?: 'repurchase' | 'catalog';
-  onJoinWaitlist?: (id: string) => void;
-  showTryItFirst?: boolean;
   // Fase N12 (gerbang S3): masukkan parfum ini ke Bag (belanja full-size).
   onAddToBag?: (perfume: SeedPerfume) => void;
 }
@@ -37,8 +34,6 @@ export const BuyOptionsSheet: React.FC<BuyOptionsSheetProps> = ({
   perfume,
   locale,
   variant = 'repurchase',
-  onJoinWaitlist,
-  showTryItFirst = false,
   onAddToBag
 }) => {
   if (!perfume) return null;
@@ -132,25 +127,6 @@ export const BuyOptionsSheet: React.FC<BuyOptionsSheetProps> = ({
             </div>
             <ExternalLink className="w-4 h-4 opacity-80" />
           </a>
-
-          {/* Tahap 2, catalog mode only: Try It First = JOIN WAITLIST
-              ONLY (Stage 1 waitlist flow). No decant is sold here;
-              decant sales are Stage 2 and gated, not decided yet.
-              Hidden for owned perfumes (caller passes
-              showTryItFirst=false), per PR #18. */}
-          {isCatalog && showTryItFirst && onJoinWaitlist && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onJoinWaitlist(perfume.id);
-              }}
-              className="w-full min-h-[48px] h-12 bg-paper border border-border hover:bg-surface text-ink px-4 flex items-center justify-between font-medium text-[14px] transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
-            >
-              <span>{translations[locale].buySheet.cobaDuluGabungWaitlist}</span>
-              <ExternalLink className="w-4 h-4 opacity-80" />
-            </button>
-          )}
 
         </div>
 

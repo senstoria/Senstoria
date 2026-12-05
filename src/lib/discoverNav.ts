@@ -1,0 +1,40 @@
+// Discover (Des 2026) — daftar tab nav + kartu hub penemuan aroma.
+//
+// Keputusan founder: Katalog keluar dari tab bar karena sudah ada di Home
+// ("Browse the catalog / See All"); slot ke-4 jadi Discover, rumah bagi
+// Tanya Kurator, Scent Finder, Try it First, dan Wishlist (Des 2026,
+// Wishlist pindah dari rak Pustaka — hanya jalan masuknya yang pindah,
+// layar /wishlist tetap ada).
+//
+// Modul murni (tanpa DOM): satu sumber kebenaran untuk tab bar App.tsx
+// dan halaman DiscoverView — dites di senstoriaDiscover.test.ts.
+
+/** Lima tab nav — Katalog TIDAK ada di sini (hanya lewat Home). */
+export type NavTabView = 'home' | 'library' | 'diary' | 'discover' | 'profile';
+
+export const DISCOVER_ROUTE = '/discover';
+
+export const NAV_TABS: ReadonlyArray<{ view: NavTabView; href: string }> = [
+  { view: 'home', href: '/' },
+  { view: 'library', href: '/library' },
+  { view: 'diary', href: '/journal' },
+  { view: 'discover', href: DISCOVER_ROUTE },
+  { view: 'profile', href: '/profile' },
+];
+
+export type DiscoverCardId = 'curator' | 'finder' | 'tryItFirst' | 'wishlist';
+
+export interface DiscoverCardDef {
+  id: DiscoverCardId;
+  /** ScreenView tujuan (subhimpunan dari ScreenView di App.tsx). */
+  view: DiscoverCardId;
+  route: string;
+}
+
+/** Urutan kartu di halaman Discover — dikunci, jangan diubah diam-diam. */
+export const DISCOVER_CARDS: ReadonlyArray<DiscoverCardDef> = [
+  { id: 'curator', view: 'curator', route: '/tanya-kurator' },
+  { id: 'finder', view: 'finder', route: '/finder' },
+  { id: 'tryItFirst', view: 'tryItFirst', route: '/try-it-first' },
+  { id: 'wishlist', view: 'wishlist', route: '/wishlist' },
+];

@@ -19,11 +19,9 @@ interface InboxViewProps {
  *   sambutan. Artikel ditulis HANYA dari copy Senstoria yang sudah
  *   disetujui dan sudah ada di aplikasi (sumber per paragraf, di bawah)
  *   — tidak ada kalimat, angka, atau janji yang dikarang.
- * - Baris "Waitlist decant {nama parfum} terkonfirmasi" TIDAK DIBANGUN:
- *   firestore.rules (waitlist_entries) hanya mengizinkan baca oleh admin
- *   — client TIDAK BISA membaca entrinya sendiri (sengaja, hash-locked
- *   admin-only). Membangun baris itu butuh perubahan rules (founder-only)
- *   atau endpoint server; bukan ditebak dari localStorage.
+ * - Baris "Waitlist decant {nama parfum} terkonfirmasi" TIDAK PERNAH
+ *   DIBANGUN, dan fitur waitlist-nya sendiri dihapus seluruhnya
+ *   5 Des 2026 — tidak ada baris seperti itu dan tidak direncanakan.
  * - "Pesananmu telah dikirim" (Fase N12, G8): satu baris per pesanan
  *   nyata berstatus 'dikirim'/'selesai' (prop `orders` dari App) →
  *   layar Pesanan. Bukan inventaris.

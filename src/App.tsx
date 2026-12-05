@@ -22,7 +22,7 @@ import {
   CloudRain,
   Moon,
   Award,
-  Grid2X2,
+  Compass,
   MessageSquare,
   Home as HomeIcon,
   BookText,
@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext.tsx';
 import { translations, fmt, Locale, formatCurrency } from './lib/i18n.ts';
+import { NAV_TABS } from './lib/discoverNav.ts';
 import { proRatedPrice } from './lib/wishlistN5.ts';
 import { loadVisibility, languageLabel, type ProfileVisibility } from './lib/profileN6.ts';
 import { SEED_PERFUMES, PUBLISHED_PERFUMES, SeedPerfume } from './data/seedPerfumes.ts';
@@ -65,7 +66,6 @@ import {
 import { CompareView } from './components/CompareView.tsx';
 import { CompareTray } from './components/CompareTray.tsx';
 import { ReviewModal } from './components/ReviewModal.tsx';
-import { TryItFirstModal } from './components/TryItFirstModal.tsx';
 import { BuyOptionsSheet } from './components/BuyOptionsSheet.tsx';
 import { LogWearDetailSheet } from './components/LogWearDetailSheet.tsx';
 import { BottomSheetOrModal } from './components/BottomSheetOrModal.tsx';
@@ -191,6 +191,7 @@ import {
 } from './lib/dataLayer.ts';
 import { INITIAL_WEAR_LOGS, INITIAL_SCENT_STORIES, INITIAL_REVIEWS } from './data/seedDiaryData.ts';
 const ScentFinderView = React.lazy(() => import('./components/ScentFinderView.tsx').then(m => ({ default: m.ScentFinderView })));
+const DiscoverView = React.lazy(() => import('./components/DiscoverView.tsx').then(m => ({ default: m.DiscoverView })));
 const AdminDashboardView = React.lazy(() => import('./components/AdminDashboardView.tsx').then(m => ({ default: m.AdminDashboardView })));
 // Sprint 7: CatalogView lazy-loads too (the last static view import). This
 // is the bundle decision for the 1,007 kB raw chunk: splitting the catalog
@@ -217,7 +218,7 @@ const OrdersView = React.lazy(() => import('./components/ProfileExtrasView.tsx')
 const ScentDnaScreen = React.lazy(() => import('./components/ProfileExtrasView.tsx').then(m => ({ default: m.ScentDnaScreen })));
 
 
-type ScreenView = 'home' | 'library' | 'diary' | 'catalog' | 'tryItFirst' | 'finder' | 'compare' | 'detail' | 'wishlist' | 'curator' | 'admin' | 'legal' | 'auth' | 'profile' | 'editProfile' | 'settings' | 'language' | 'inbox' | 'notifications' | 'visibility' | 'about' | 'membership' | 'orders' | 'scentDna' | 'cart' | 'bag' | 'checkout' | 'sharedStory';
+type ScreenView = 'home' | 'library' | 'diary' | 'catalog' | 'discover' | 'tryItFirst' | 'finder' | 'compare' | 'detail' | 'wishlist' | 'curator' | 'admin' | 'legal' | 'auth' | 'profile' | 'editProfile' | 'settings' | 'language' | 'inbox' | 'notifications' | 'visibility' | 'about' | 'membership' | 'orders' | 'scentDna' | 'cart' | 'bag' | 'checkout' | 'sharedStory';
 
 // Product Detail share meta (26 Nov 2026): Detail overwrites the document
 // title + og/twitter tags with the product; leaving Detail restores the
@@ -264,6 +265,7 @@ const applyMeta = (values: Record<string, string | null>) => {
 const FEATURE_ROUTE_BY_VIEW: Partial<Record<ScreenView, string>> = {
   library: '/library',
   diary: '/journal',
+  discover: '/discover',
   finder: '/finder',
   tryItFirst: '/try-it-first',
   compare: '/compare',
@@ -296,6 +298,7 @@ const FEATURE_ROUTE_BY_VIEW: Partial<Record<ScreenView, string>> = {
 const FEATURE_VIEW_BY_ROUTE: Record<string, ScreenView> = {
   library: 'library',
   journal: 'diary',
+  discover: 'discover',
   finder: 'finder',
   'try-it-first': 'tryItFirst',
   compare: 'compare',
@@ -353,6 +356,16 @@ const INITIAL_USER_BOTTLES: BottleState[] = [
 const DEMO_WISHLIST_IDS = ['prf_013', 'prf_014'];
 const DEMO_COMPARE_IDS = ['prf_013', 'prf_014'];
 
+// Discover (Des 2026) — ikon tiap tab (daftar tab + href di discoverNav.ts
+// NAV_TABS; ikon tetap di sini karena komponen, bukan data murni).
+const TAB_ICONS = {
+  home: HomeIcon,
+  library: BookOpen,
+  diary: BookText,
+  discover: Compass,
+  profile: UserIcon,
+} as const;
+
 export default function App() {
   const { user, isLoading, isDemoMode, backendConfigured, login, signup, signInWithProvider, logout, resetPassword, updateDisplayName, updateUsername, checkUsername, demoUsername, markOnboardingSeen, resendVerification, enableDemoMode, disableDemoMode } = useAuth();
   
@@ -393,7 +406,7 @@ export default function App() {
       const catalog = pathname.match(/^\/(catalog|katalog)(?:\/([^/]+))?\/?$/);
       if (catalog) return catalog[2] ? 'detail' : 'catalog';
 
-      const feature = pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin)(?:\/.*)?$/);
+      const feature = pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover)(?:\/.*)?$/);
       return feature ? FEATURE_VIEW_BY_ROUTE[feature[1]] : 'home';
     } catch {
       return 'home';
@@ -405,7 +418,7 @@ export default function App() {
   // 2 = detail/layar dalam). Naik = maju, turun = mundur, sama = tab
   // (crossfade). Satu wrapper — semua 90+ situs setView ikut.
   const VIEW_DEPTH: Record<ScreenView, number> = {
-    home: 1, library: 1, diary: 1, catalog: 1, tryItFirst: 1, finder: 1,
+    home: 1, library: 1, diary: 1, catalog: 1, discover: 1, tryItFirst: 1, finder: 1,
     compare: 1, wishlist: 1, curator: 1, cart: 1, profile: 1,
     detail: 2, editProfile: 2, settings: 2, language: 2, inbox: 2,
     notifications: 2, visibility: 2, about: 2, membership: 2, orders: 2,
@@ -633,7 +646,7 @@ export default function App() {
       return true;
     };
     const parseFeaturePath = (): ScreenView | null => {
-      const m = window.location.pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin)(?:\/.*)?$/);
+      const m = window.location.pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover)(?:\/.*)?$/);
       return m ? FEATURE_VIEW_BY_ROUTE[m[1]] : null;
     };
     const openFeaturePath = (): boolean => {
@@ -1025,8 +1038,10 @@ export default function App() {
   });
   // Owned perfumes (work 1): a perfume counts as owned when the user has a
   // non-deleted bottle record for it, any status (sealed, in_use, finished).
-  // Try it First is hidden for owned perfumes everywhere a per-perfume button
-  // exists; the global Try it First nav/waitlist entry is not per-perfume and stays.
+  // The per-perfume Try it First buttons that were hidden for owned
+  // perfumes were removed 5 Dec 2026 with the waitlist feature; the
+  // Discover hub card is not per-perfume and stays. ownedPerfumeIds
+  // is still used by Finder to exclude owned perfumes.
   const ownedPerfumeIds = bottles.filter(b => !b.deleted_at).map(b => b.perfume_id);
   // Sprint 2 (W-1 fix): wishlist/compare start EMPTY for every visitor.
   // Seed ids load only in explicit demo mode; signed-in users load their
@@ -1556,8 +1571,6 @@ export default function App() {
   const [wearDetailInitialBottleId, setWearDetailInitialBottleId] = useState<string | undefined>(undefined);
 
   // Try It First (Phase 6) State & Feature Flag
-  const [isWaitlistOpen, setIsWaitlistOpen] = useState(false);
-  const [waitlistPerfumeId, setWaitlistPerfumeId] = useState<string>('prf_013');
 
   // Feature Flags (ADM-10)
   // Sprint 4: feature flags are frozen code configuration (no editor).
@@ -2958,8 +2971,8 @@ export default function App() {
 
   // Tahap 1 (26 Nov 2026, D-4): tab bar hanya tampil di 5 layar utama.
   // Bersembunyi di layar dalam (Detail produk, hasil Finder) dan saat
-  // sheet/modal penuh terbuka (ulasan, opsi beli, log wear, legal,
-  // waitlist). Render kondisional — bukan CSS hide — supaya
+  // sheet/modal penuh terbuka (ulasan, opsi beli, log wear, legal).
+  // Render kondisional — bukan CSS hide — supaya
   // ketidakhadirannya di DOM bisa diverifikasi probe. Compare, legal,
   // dan auth bukan layar dalam: tab bar tetap tampil seperti sebelumnya.
   // Fase N6 (D-4): Profil adalah layar utama (tab tampil); Edit Profil
@@ -2999,8 +3012,7 @@ export default function App() {
     !isReviewModalOpen &&
     buyPerfume === null &&
     !isLogWearDetailOpen &&
-    !isLegalModalOpen &&
-    !isWaitlistOpen;
+    !isLegalModalOpen;
 
   // Auto-hide mobile chrome on scroll down (YouTube-style), mobile only.
   // Frozen while any sheet/modal/full-screen overlay is open — the bars
@@ -3012,8 +3024,7 @@ export default function App() {
     isReviewModalOpen ||
     buyPerfume !== null ||
     isLogWearDetailOpen ||
-    isLegalModalOpen ||
-    isWaitlistOpen;
+    isLegalModalOpen;
   const barsHidden = useHideBarsOnScroll(barsFrozen, view);
 
   const renderHomeHeader = (desktop = false) => (
@@ -3160,7 +3171,7 @@ export default function App() {
         </header>)}
 
         {/* ── DESKTOP HEADER (>= 1024px / lg) ── */}
-        {/* Full header: Logo, 5 nav items (Home, Library, Journal, Catalog,
+        {/* Full header: Logo, 5 nav items (Home, Library, Journal, Discover,
             Profile), Account Menu.
             Per founder decision 2 Nov 2026, Try It First takes Finder's
             slot in the nav list and Finder is removed from navigation
@@ -3171,6 +3182,10 @@ export default function App() {
             Fase N6 (keputusan slot tab N0, 27 Nov 2026): slot ke-5 nav
             desktop mengikuti tab bar — Coba Dulu diganti Profil; Coba
             Dulu tetap terjangkau lewat banner Beranda/Katalog/Detail.
+            Des 2026 (Discover): slot ke-4 nav desktop mengikuti tab bar —
+            Katalog diganti Discover; Katalog tetap terjangkau lewat Home
+            ("Browse the catalog / See All"). Detail tidak lagi menebalkan
+            item nav mana pun (sebelumnya Katalog).
             Fase N6 (G13): tombol bahasa di header dipindah ke Settings. */}
         {view !== 'sharedStory' && view !== 'admin' && (<header className="vt-header-d hidden lg:flex items-center justify-between gap-6 px-8 py-5 border-b border-hairline bg-paper sticky top-0 z-30">
           <div className="flex items-center gap-8">
@@ -3210,11 +3225,11 @@ export default function App() {
                 {translations[locale].nav.diary}
               </a>
               <a
-                href="/catalog"
-                onClick={e => goViewLink('catalog', e)}
-                className={`hover:text-ink transition whitespace-nowrap min-h-[44px] flex items-center ${view === 'catalog' || view === 'detail' ? 'text-ink font-bold' : 'font-medium'}`}
+                href="/discover"
+                onClick={e => goViewLink('discover', e)}
+                className={`hover:text-ink transition whitespace-nowrap min-h-[44px] flex items-center ${view === 'discover' ? 'text-ink font-bold' : 'font-medium'}`}
               >
-                {t.nav.catalog}
+                {t.nav.discover}
               </a>
               <a
                 href="/profile"
@@ -3755,9 +3770,25 @@ export default function App() {
               initialFilterBrand={catalogFilterBrand}
               initialFilterFamily={catalogFilterFamily}
               locale={locale}
-              onGoToFinder={() => setView('finder')}
               previewState={statePreview}
               onClearPreview={clearStatePreview}
+            />
+            </React.Suspense>
+          )}
+
+          {/* ══════════════ 2B. DISCOVER (DES 2026 — HUB PENEMUAN) ══════════════ */}
+          {/* Tab ke-4 menggantikan Katalog: 4 kartu ke layar yang sudah ada
+              (Kurator, Finder, Try it First, Wishlist). Layar tingkat atas —
+              tab bar tampil seperti di Home/Pustaka/Jurnal. */}
+          {view === 'discover' && (
+            <React.Suspense fallback={
+              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
+                {translations[locale].common.loading}
+              </div>
+            }>
+            <DiscoverView
+              locale={locale}
+              onOpenCard={(target) => setView(target)}
             />
             </React.Suspense>
           )}
@@ -3779,11 +3810,6 @@ export default function App() {
               onToggleWishlist={() => handleToggleWishlist(selectedPerfume.id)}
               isCompared={compareIds.includes(selectedPerfume.id)}
               onToggleCompare={() => handleToggleCompare(selectedPerfume.id)}
-              onOpenTryItFirst={() => {
-                setWaitlistPerfumeId(selectedPerfume.id);
-                setIsWaitlistOpen(true);
-              }}
-              isOwned={ownedPerfumeIds.includes(selectedPerfume.id)}
               onAddBottleToLibrary={handleAddBottleToLibrary}
               allPerfumes={publicPerfumes}
               onSelectPerfume={id => {
@@ -3820,11 +3846,6 @@ export default function App() {
               }}
               wishlistIds={wishlistIds}
               onToggleWishlist={handleToggleWishlist}
-              onOpenTryItFirst={id => {
-                setWaitlistPerfumeId(id);
-                setIsWaitlistOpen(true);
-              }}
-              ownedPerfumeIds={ownedPerfumeIds}
               locale={locale}
             />
           )}
@@ -3839,7 +3860,6 @@ export default function App() {
             <LibraryView
               bottles={bottles}
               wearLogs={wearLogs}
-              wishlistIds={wishlistIds}
               perfumes={allActivePerfumes}
               onLogWear={handleLogWear}
               onOpenLogWearDetail={() => {
@@ -3850,19 +3870,12 @@ export default function App() {
                 setSelectedPerfumeId(id);
                 setView('detail');
               }}
-              onOpenTryItFirst={(id) => {
-                setWaitlistPerfumeId(id);
-                setIsWaitlistOpen(true);
-              }}
-              ownedPerfumeIds={ownedPerfumeIds}
               onAddBottle={handleAddBottle}
               addRequest={libraryAddRequest}
               onAddRequestHandled={() => setLibraryAddRequest(0)}
               onUpdateBottle={handleUpdateBottle}
               onDeleteBottle={handleDeleteBottle}
-              onRemoveWishlist={handleRemoveWishlist}
               onNavigateToDiary={() => setView('diary')}
-              onNavigateToWishlist={() => setView('wishlist')}
               onNavigateToCatalog={() => setView('catalog')}
               locale={locale}
               previewState={statePreview}
@@ -3928,7 +3941,6 @@ export default function App() {
               onNavigateToEditProfile={() => setView('editProfile')}
               onNavigateToOrders={() => setView('orders')}
               onNavigateToScentDna={() => setView('scentDna')}
-              onNavigateToTryItFirst={() => setView('tryItFirst')}
               onNavigateToSettings={() => setView('settings')}
               onNavigateToInbox={() => setView('inbox')}
               onNavigateToMembership={() => setView('membership')}
@@ -4177,10 +4189,6 @@ export default function App() {
                 setSelectedPerfumeId(id);
                 setView('detail');
               }}
-              onOpenWaitlist={(perfumeId) => {
-                setWaitlistPerfumeId(perfumeId);
-                setIsWaitlistOpen(true);
-              }}
               cart={decantCart}
               onOpenCart={() => setView('cart')}
               onAddToCart={handleAddToDecantCart}
@@ -4262,10 +4270,6 @@ export default function App() {
               compareIds={compareIds}
               onToggleWishlist={handleToggleWishlist}
               onToggleCompare={handleToggleCompare}
-              onOpenTryItFirst={id => {
-                setWaitlistPerfumeId(id);
-                setIsWaitlistOpen(true);
-              }}
               onSelectPerfume={id => {
                 setSelectedPerfumeId(id);
                 setView('detail');
@@ -4524,20 +4528,6 @@ export default function App() {
         </BottomSheetOrModal>
 
 
-        {/* ── TRY IT FIRST MODAL (Phase 6 - TRY-01 & TRY-02) ── */}
-        {(() => {
-          const targetPerfume = PUBLISHED_PERFUMES.find(p => p.id === waitlistPerfumeId);
-          if (!targetPerfume) return null;
-          return (
-            <TryItFirstModal
-              isOpen={isWaitlistOpen}
-              onClose={() => setIsWaitlistOpen(false)}
-              perfume={targetPerfume}
-              userEmail={user?.email}
-              locale={locale}
-            />
-          );
-        })()}
 
         {/* ── MULTI-CRITERIA REVIEW MODAL (Phase 4) ── */}
         <ReviewModal
@@ -4627,13 +4617,10 @@ export default function App() {
             className={`vt-tabbar fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex h-[60px] w-[88%] items-stretch rounded-[30px] bg-ink p-1.5 shadow-sheet lg:hidden ${barsHidden ? 'chrome-hidden-tabbar' : 'chrome-anim'}`}
             aria-label={t.app.mainNavAria}
           >
-            {([
-              ['home', '/', HomeIcon],
-              ['library', '/library', BookOpen],
-              ['diary', '/journal', BookText],
-              ['catalog', '/catalog', Grid2X2],
-              ['profile', '/profile', UserIcon],
-            ] as const).map(([tab, href, Icon]) => {
+            {/* Discover (Des 2026): daftar tab dari discoverNav.ts NAV_TABS —
+                Katalog keluar (sudah ada di Home), slot ke-4 jadi Discover. */}
+            {NAV_TABS.map(({ view: tab, href }) => {
+              const Icon = TAB_ICONS[tab];
               const active = view === tab;
               return (
                 <a

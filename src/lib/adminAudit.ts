@@ -2,7 +2,7 @@
  * P0 Admin v1 — audit log (spek §3.5, §4, §12 item 2).
  *
  * Setiap aksi admin yang sudah ada — moderasi review, revoke shared
- * story, ekspor CSV waitlist, majukan status pesanan — tercatat
+ * story, majukan status pesanan — tercatat
  * append-only di koleksi `admin_actions`: aktor, aksi, target,
  * sebelum/sesudah ringkas, waktu (serverTimestamp), hasil. Akses log
  * hanya admin; tidak bisa diubah/dihapus dari client (lihat
@@ -44,12 +44,6 @@
  *     `await revokeSharedStory(story.token)` dengan
  *     `await revokeSharedStoryForAdmin(story.token, adminUid)` dari
  *     src/lib/firebase.ts — wrapper itu sudah mengaudit.
- *   - ekspor CSV waitlist (handleExportWaitlistCsv): setelah
- *     link.click(), panggil
- *     `logAdminAction(db, adminUid, ADMIN_ACTIONS.waitlistExportCsv,
- *       'waitlist', 'all', `entries:${n}`, `exported:${n}`, 'success')`
- *     — tanpa email/WhatsApp di ringkasan. Butuh prop adminUid + db
- *     diteruskan dari App.tsx ke AdminDashboardView.
  *   - majukan status pesanan (handleAdvanceOrder) + simpan resi
  *     (handleSaveTracking): setelah updateSalesOrderStatus /
  *     updateSalesOrderTracking berhasil, panggil logAdminAction dengan
@@ -66,7 +60,6 @@ export const ADMIN_ACTIONS = {
   /** Soft-delete review (status 'rejected' + deleted_at/deleted_by). */
   reviewSoftDelete: 'review.soft_delete',
   sharedStoryRevoke: 'shared_story.revoke',
-  waitlistExportCsv: 'waitlist.export_csv',
   orderAdvance: 'order.advance',
   orderTracking: 'order.tracking',
 } as const;

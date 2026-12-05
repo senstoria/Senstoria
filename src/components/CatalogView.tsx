@@ -9,7 +9,6 @@ import {
   ExternalLink, 
   ChevronDown,
   ChevronUp,
-  Sparkles,
   RotateCcw,
   History,
   ArrowUpDown
@@ -46,11 +45,6 @@ interface CatalogViewProps {
   onToggleWishlist: (id: string) => void;
   compareIds: string[];
   onToggleCompare: (id: string) => void;
-  // Founder correction 16 (1 Nov 2026): opens the existing Finder view
-  // from the cold-start banner button. Optional so the view still renders
-  // its banner text alone when no navigation handler is supplied; App
-  // always supplies it (setView('finder')). No new page is created.
-  onGoToFinder?: () => void;
   initialFilterNote?: string | null;
   initialFilterBrand?: string | null;
   initialFilterFamily?: string | null;
@@ -76,7 +70,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   onToggleWishlist,
   compareIds,
   onToggleCompare,
-  onGoToFinder,
   initialFilterNote,
   initialFilterBrand,
   initialFilterFamily,
@@ -1620,32 +1613,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             )
           ) : (
             <>
-            {/* 2 Nov 2026 (permintaan baru b): the Finder quiz banner
-                bar now holds BOTH actions side by side, with
-                NON-boxy frames (rounded-control, the 12px control
-                radius from PR #17 — NOT the rounded-none squares of
-                PR #40 item 18 and NOT full pills; the radius is a
-                stated draft default, correctable at review):
-                Compare (EN) / Bandingkan (ID) and Finder (EN) /
-                Temukan (ID). The Compare toggle moved here from the
-                sort row (deleted there, not duplicated); its behaviour
-                is unchanged (full-card toggle, max 3, tray,
-                CompareView). Adaptation, documented for review: the
-                bar itself now renders ALWAYS, not only before the quiz
-                is answered — otherwise moving Compare here would hide
-                the toggle entirely once the quiz is answered, since
-                the old banner was cold-start-only. After answers exist
-                the bar shows just the two buttons (right-aligned);
-                the cold-start text shows only while unanswered. The
-                Detail-page banner is untouched (Finder only there). */}
-            {/* Nike Fase 2: bar banner Finder/Compare — bukan lagi kartu
-                biru; baris teks + tombol pill hitam di atas putih.
-                Perilaku tidak berubah (Compare toggle max 3 + tray,
-                Finder membuka kuesioner). */}
+            {/* Des 2026 (Discover): tombol Finder pindah dari bar ini ke
+                halaman Discover — Finder kini dibuka dari tab Discover
+                (dan dari banner Detail, yang tidak disentuh). Teks
+                cold-start ikut terhapus karena ia mengajak ke Finder.
+                Bar ini sekarang hanya memegang toggle Compare (perilaku
+                tidak berubah: full-card toggle, max 3, tray, CompareView).
+                Bar tetap selalu tampil (bukan hanya cold-start) supaya
+                toggle Compare tidak hilang setelah kuis dijawab. */}
             <div className="py-1 text-[12px] text-secondary mb-6 flex flex-wrap items-center justify-between gap-3">
-              {!savedQuiz.hasRealAnswers && (
-                <span>{translations[locale].common.coldStartBanner}</span>
-              )}
               <div className="flex flex-wrap items-center gap-3 ml-auto">
                 <button
                   type="button"
@@ -1657,17 +1633,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   <Layers className="w-3.5 h-3.5" />
                   <span>{translations[locale].catalogView.compareShort}</span>
                 </button>
-                {onGoToFinder && (
-                  <button
-                    type="button"
-                    onClick={onGoToFinder}
-                    aria-label={translations[locale].common.finderButtonAria}
-                    className="min-h-[44px] px-3 py-1.5 rounded-full border border-bar text-xs font-semibold flex items-center gap-1.5 bg-bar text-paper hover:bg-ink cursor-pointer shrink-0"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>{translations[locale].common.finderButton}</span>
-                  </button>
-                )}
               </div>
             </div>
             {/* Figma ideas (27 Nov 2026): grid masonry 2 kolom foto-led —

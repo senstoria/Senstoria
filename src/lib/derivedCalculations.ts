@@ -93,28 +93,6 @@ export interface ReviewSummary {
   ratingCounts: Record<number, number>;
 }
 
-/**
- * Sprint 4 — client-side shape of a waitlist backend entry (server fields
- * token_hash / token_expires_at never leave the Function). Written ONLY by
- * the waitlist Cloud Function; the client never writes this collection
- * (rules deny it). Status vocabulary: pending_confirm until the email link
- * is clicked, then active; notified once a batch opens; withdrawn on opt-out.
- * No price fields: D-04 (Q13 undecided).
- */
-export interface WaitlistState {
-  id: string;
-  email: string;
-  perfume_id: string;
-  perfume_name?: string;
-  brand?: string;
-  size_ml: 2 | 5 | 10;
-  whatsapp_number?: string;
-  notification_pref?: 'whatsapp' | 'email' | 'both';
-  status: 'pending_confirm' | 'active' | 'withdrawn' | 'notified';
-  created_at: string;
-  confirmed_at?: string;
-}
-
 
 
 

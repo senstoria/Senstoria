@@ -43,8 +43,8 @@ import { type BrandDoc, loadBrands, createBrand, updateBrand, validateBrandForSa
 import { PUBLISHED_PERFUMES, type CanonicalOccasionTag } from '../data/seedPerfumes.ts';
 import { DUMMY_DECANTS } from '../data/dummyDecants.ts';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
-import { ReviewState, WaitlistState } from '../lib/derivedCalculations.ts';
-import { db, fetchAllWaitlistEntriesForAdmin, fetchAllSalesOrdersForAdmin, updateSalesOrderStatus, updateSalesOrderTracking, fetchAllSharedStoriesForAdmin, revokeSharedStory, fetchAllUsersForAdmin, fetchAllPromoCodesForAdmin, type AdminUserRow } from '../lib/firebase.ts';
+import { ReviewState } from '../lib/derivedCalculations.ts';
+import { db, fetchAllSalesOrdersForAdmin, updateSalesOrderStatus, updateSalesOrderTracking, fetchAllSharedStoriesForAdmin, revokeSharedStory, fetchAllUsersForAdmin, fetchAllPromoCodesForAdmin, type AdminUserRow } from '../lib/firebase.ts';
 import { nextAdminStatuses, type SalesOrder, type SalesOrderStatus, type PromoCode } from '../lib/salesN12.ts';
 import type { SharedStoryDoc } from '../lib/storySharingN13.ts';
 import { Locale, formatCurrency, formatPriceOrNoData, formatScoreOutOfFive, translations, fmt } from '../lib/i18n.ts';
@@ -76,7 +76,7 @@ interface AdminDashboardViewProps {
   onSelectPerfume?: (perfumeId: string) => void;
 }
 
-type AdminTab = 'analytics' | 'catalog' | 'brands' | 'products' | 'inventory' | 'customers' | 'categories' | 'promotions' | 'reviews' | 'waitlist' | 'orders' | 'shared' | 'flags' | 'settings';
+type AdminTab = 'analytics' | 'catalog' | 'brands' | 'products' | 'inventory' | 'customers' | 'categories' | 'promotions' | 'reviews' | 'orders' | 'shared' | 'flags' | 'settings';
 
 export function AdminDashboardView({
   perfumes,
@@ -166,7 +166,7 @@ export function AdminDashboardView({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Unduh CSV (dipakai waitlist, katalog, dan ringkasan dashboard).
+  // Unduh CSV (dipakai katalog dan ringkasan dashboard).
   const downloadCsv = (filename: string, header: string[], rows: (string | number)[][]) => {
     const escapeCell = (value: string | number) => {
       const text = String(value);
@@ -186,13 +186,6 @@ export function AdminDashboardView({
 
   const todayStamp = () => new Date().toISOString().slice(0, 10);
 
-  const handleExportWaitlistCsv = () => {
-    if (waitlistEntries.length === 0) return;
-    downloadCsv(`senstoria_waitlist_${todayStamp()}.csv`,
-      ['ID', 'Perfume ID', 'Size (ml)', 'Email', 'WhatsApp', 'Notification', 'Status', 'Timestamp'],
-      waitlistEntries.map(w => [w.id, w.perfume_id, w.size_ml, w.email, w.whatsapp_number || '', w.notification_pref || '', w.status, w.created_at]));
-  };
-
   const handleExportCatalogCsv = (rows: PerfumeDoc[] = filteredPerfumes) => {
     if (rows.length === 0) return;
     downloadCsv(`senstoria_katalog_${todayStamp()}.csv`,
@@ -205,7 +198,6 @@ export function AdminDashboardView({
       ['Metrik', 'Nilai', 'Periode'],
       [
         ['Klik afiliasi (counted)', adminClicks.totalCounted, dateRangeLabel()],
-        ['Waitlist (total)', totalWaitlistCount, dateRangeLabel()],
         ['Ulasan (total)', reviews.length, dateRangeLabel()],
         ['Pesanan (total)', salesOrders.length, dateRangeLabel()],
         ['Katalog (total)', perfumes.length, 'semua waktu'],
@@ -347,15 +339,6 @@ export function AdminDashboardView({
   useEffect(() => { setCustomersPage(1); }, [customersSection]);
 
   const funnelSteps: Array<{ label: string; count: number; pct: number }> = [];
-
-  const [waitlistEntries, setWaitlistEntries] = useState<WaitlistState[]>([]);
-  const [waitlistLoaded, setWaitlistLoaded] = useState(false);
-  const [waitlistError, setWaitlistError] = useState(false);
-  useEffect(() => {
-    fetchAllWaitlistEntriesForAdmin()
-      .then(entries => { setWaitlistEntries(entries); setWaitlistLoaded(true); })
-      .catch(() => { setWaitlistError(true); setWaitlistLoaded(true); });
-  }, []);
 
   const [salesOrders, setSalesOrders] = useState<SalesOrder[]>([]);
   const [salesOrdersLoaded, setSalesOrdersLoaded] = useState(false);
@@ -511,10 +494,6 @@ export function AdminDashboardView({
       setSalesOrdersError(true);
     }
   };
-
-  const totalWaitlistCount = waitlistEntries.length;
-  const confirmedWaitlistCount = waitlistEntries.filter(w => w.status === 'active' || w.status === 'notified').length;
-  const pendingWaitlistCount = waitlistEntries.filter(w => w.status === 'pending_confirm').length;
 
   const [formName, setFormName] = useState('');
   const [formBrand, setFormBrand] = useState('');
@@ -876,7 +855,6 @@ export function AdminDashboardView({
     { id: 'categories', label: admin.navCategories, icon: Tags },
     { id: 'promotions', label: admin.navPromotions, icon: Percent, count: promoCodes.filter(p => p.active).length },
     { id: 'reviews', label: admin.navReviews, icon: MessageSquare, count: reviews.filter(r => r.status === 'pending_moderation').length },
-    { id: 'waitlist', label: admin.navWaitlist, icon: Users, count: waitlistEntries.length },
     { id: 'orders', label: admin.navOrders, icon: ClipboardList, count: salesOrders.length },
     { id: 'shared', label: admin.navShared, icon: Share2, count: sharedStories.filter(s => !s.revoked).length },
     { id: 'flags', label: admin.navFlags, icon: Sliders },
@@ -938,8 +916,6 @@ export function AdminDashboardView({
   // sebelumnya = jendela sama panjang sebelumnya. Semua dari timestamp nyata.
   const clicksCurrent = rangeDays === null ? adminClicks.totalCounted : adminClicks.clicks.filter(c => inWindow(c.timestamp, rangeStartMs, nowMs)).length;
   const clicksPrevious = rangeDays === null ? 0 : adminClicks.clicks.filter(c => inWindow(c.timestamp, prevStartMs, rangeStartMs)).length;
-  const waitlistCurrent = rangeDays === null ? totalWaitlistCount : countInWindow(waitlistEntries, rangeStartMs, nowMs);
-  const waitlistPrevious = rangeDays === null ? 0 : countInWindow(waitlistEntries, prevStartMs, rangeStartMs);
   const reviewsCurrent = rangeDays === null ? reviews.length : countInWindow(reviews, rangeStartMs, nowMs);
   const reviewsPrevious = rangeDays === null ? 0 : countInWindow(reviews, prevStartMs, rangeStartMs);
   const ordersCurrent = rangeDays === null ? salesOrders.length : countInWindow(salesOrders, rangeStartMs, nowMs);
@@ -1455,7 +1431,6 @@ export function AdminDashboardView({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {renderKpiCard(admin.statClicks, clicksCurrent, clicksPrevious, adminClicksError ? translations[locale].app.gagalMenyimpanPerubahanCobaLagi : adminClicksLoaded ? admin.clicksFromServer : translations[locale].common.loading)}
-              {renderKpiCard(admin.statWaitlistDemand, waitlistCurrent, waitlistPrevious, fmt(admin.waitlistConfirmed, confirmedWaitlistCount))}
               {renderKpiCard(admin.statReviews, reviewsCurrent, reviewsPrevious, fmt(admin.statPendingReviews, attentionCount))}
               {renderKpiCard(admin.statOrders, ordersCurrent, ordersPrevious, fmt(admin.statOrdersSub, ordersCompleted))}
             </div>
@@ -1917,8 +1892,7 @@ export function AdminDashboardView({
                   <tbody className="divide-y divide-gray-200">
                     {productsRows.map(({ decant, perfume }) => {
                       const photo = perfume.image_url;
-                      const preview = decant.status === 'inStock' ? 'In stock (dummy)'
-                        : decant.status === 'upcoming' ? 'Upcoming (dummy)' : 'Waitlist (dummy)';
+                      const preview = decant.status === 'inStock' ? 'In stock (dummy)' : 'Upcoming (dummy)';
                       return (
                         <tr key={decant.id} className="transition hover:bg-gray-100">
                           <td className="p-3">
@@ -2055,72 +2029,6 @@ export function AdminDashboardView({
           </div>
         )}
 
-        {activeTab === 'waitlist' && (
-          <div className="space-y-6">
-            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-3">
-                <div>
-                  <h2 className="font-display text-xl font-bold">{translations[locale].admin.waitlistTitle}</h2>
-                  <p className="text-xs text-muted">{translations[locale].admin.waitlistSubtitle}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-ink">{fmt(translations[locale].admin.registeredCount, waitlistEntries.length)}</span>
-                  {waitlistEntries.length > 0 && (
-                    <button
-                      onClick={handleExportWaitlistCsv}
-                      className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium transition hover:bg-gray-100"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>{translations[locale].admin.exportCsv}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-4 text-xs">
-                <span className="font-medium text-secondary">{fmt(translations[locale].admin.waitlistConfirmed, confirmedWaitlistCount)}</span>
-                <span className="font-medium text-secondary">{fmt(translations[locale].admin.waitlistPending, pendingWaitlistCount)}</span>
-              </div>
-              {!waitlistLoaded ? (
-                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{translations[locale].admin.waitlistLoading}</div>
-              ) : waitlistError ? (
-                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-error">{translations[locale].admin.waitlistLoadError}</div>
-              ) : waitlistEntries.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs text-muted">{translations[locale].admin.waitlistEmpty}</div>
-              ) : (
-                <div className="overflow-x-auto rounded-xl border border-gray-200">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead className="border-b border-gray-200 bg-gray-100 text-xs uppercase text-secondary">
-                      <tr>
-                        <th className="p-3">{translations[locale].admin.thPerfume}</th>
-                        <th className="p-3">{translations[locale].admin.thSize}</th>
-                        <th className="p-3">{translations[locale].admin.thContact}</th>
-                        <th className="p-3">{translations[locale].admin.thStatus}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200 text-xs">
-                      {waitlistEntries.map(w => {
-                        const perfume = perfumes.find(p => p.id === w.perfume_id);
-                        const confirmed = w.status === 'active' || w.status === 'notified';
-                        return (
-                          <tr key={w.id} className="transition hover:bg-gray-100">
-                            <td className="p-3 font-medium">{perfume ? `${perfume.brand} - ${perfume.name}` : w.perfume_id}</td>
-                            <td className="p-3 font-bold">{w.size_ml} ml</td>
-                            <td className="p-3 text-secondary">{w.email}{w.whatsapp_number ? ` (${w.whatsapp_number})` : ''}</td>
-                            <td className="p-3">
-                              <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${confirmed ? 'bg-success text-paper' : w.status === 'pending_confirm' ? 'bg-warning text-paper' : 'border border-gray-200 bg-gray-100 text-ink'}`}>
-                                {w.status}
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
 
         {activeTab === 'orders' && (
           <div className="space-y-6">

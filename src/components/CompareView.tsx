@@ -23,10 +23,6 @@ interface CompareViewProps {
   onSelectPerfume: (id: string) => void;
   wishlistIds: string[];
   onToggleWishlist: (id: string) => void;
-  onOpenTryItFirst: (id: string) => void;
-  // Perfume ids the user already owns (non-deleted bottle records). Try it
-  // First is hidden for these: an owned perfume needs no sample try.
-  ownedPerfumeIds: string[];
   locale: Locale;
 }
 
@@ -38,8 +34,6 @@ export const CompareView: React.FC<CompareViewProps> = ({
   onSelectPerfume,
   wishlistIds,
   onToggleWishlist,
-  onOpenTryItFirst,
-  ownedPerfumeIds,
   locale
 }) => {
   const [highlightDiffs, setHighlightDiffs] = React.useState(false);
@@ -409,14 +403,6 @@ export const CompareView: React.FC<CompareViewProps> = ({
                         {translations[locale].compareView.buyOnTokopedia}
                       </a>
                     </div>
-                    {!ownedPerfumeIds.includes(p.id) && (
-                      <button
-                        onClick={() => onOpenTryItFirst(p.id)}
-                        className="w-full py-1.5 text-[12px] text-secondary underline text-center block hover:text-ink"
-                      >
-                        {translations[locale].common.tryItFirstWaitlistButton}
-                      </button>
-                    )}
                   </td>
                 ))}
                 {selectedPerfumes.length < 3 && <td></td>}

@@ -96,14 +96,14 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const readSrc = (rel: string) => readFileSync(path.join(__dirname, rel), 'utf-8');
 
-test('Fase N10 — Admin W-52: six section headings are h2, none left as h3', () => {
+test('Fase N10 — Admin W-52: five section headings are h2, none left as h3', () => {
   const src = readSrc('../components/AdminDashboardView.tsx');
-  for (const key of ['funnelTitle', 'clicksTitle', 'catalogTitle', 'reviewsTitle', 'waitlistTitle', 'flagsTitle']) {
+  for (const key of ['funnelTitle', 'clicksTitle', 'catalogTitle', 'reviewsTitle', 'flagsTitle']) {
     assert.ok(src.includes(`<h2 className="font-display text-`), `h2 for ${key}`);
     assert.ok(!src.includes(`<h3 className="font-display text-`) || !src.includes(`admin.${key}</h3>`), `no h3 for ${key}`);
   }
-  const h2Count = (src.match(/<h2 className="font-display text-(xl|2xl) font-bold">\{translations\[locale\]\.admin\.(funnelTitle|clicksTitle|catalogTitle|reviewsTitle|waitlistTitle|flagsTitle)\}<\/h2>/g) || []).length;
-  assert.equal(h2Count, 6);
+  const h2Count = (src.match(/<h2 className="font-display text-(xl|2xl) font-bold">\{translations\[locale\]\.admin\.(funnelTitle|clicksTitle|catalogTitle|reviewsTitle|flagsTitle)\}<\/h2>/g) || []).length;
+  assert.equal(h2Count, 5);
 });
 
 test('Fase N10 — Admin W-20: delete opens a confirm dialog; no direct delete remains', () => {

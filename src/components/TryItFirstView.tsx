@@ -21,7 +21,6 @@ import {
 interface TryItFirstViewProps {
   locale: Locale;
   onSelectPerfume: (id: string) => void;
-  onOpenWaitlist: (perfumeId: string) => void;
   // Fase N9 (P4): keranjang decant — state dimiliki App (localStorage),
   // layar ini hanya memanggilnya. Badge = jumlah unit di keranjang.
   cart: DecantCart;
@@ -45,10 +44,10 @@ type DecantFilter = 'all' | DummyDecantStatus;
  * Try It First redesign — founder 3 Nov 2026 09:02–09:05 WIB:
  * - Decant product cards in the Catalog (Nike) card style, but for
  *   DUMMY decant products, with a status button: In-Stock → "Buy",
- *   Upcoming → "Pre-Order", Waitlist → "Interest".
- * - Search bar + status filter pills (All Decant, In-Stock, Upcoming,
- *   Waitlist) that REPLACE the old Feed / In Stock / Upcoming /
- *   Waitlist tab bar (founder answer 09:05 WIB: "menggantikan").
+ *   Upcoming → "Pre-Order".
+ * - Search bar + status filter pills (All Decant, In-Stock, Upcoming)
+ *   that REPLACE the old Feed / In Stock / Upcoming / Waitlist tab bar
+ *   (founder answer 09:05 WIB: "menggantikan").
  * - Filter pill size copies the Catalog olfactive (family) pills
  *   exactly (founder 09:05 WIB: "ukuran nya sesuai ukuran filter
  *   olfactive pada katalog"): px-3.5 py-1.5, font-medium, text-xs
@@ -64,8 +63,8 @@ type DecantFilter = 'all' | DummyDecantStatus;
  *   NO visible label at all (badge already gone in the 09:21 revision,
  *   panel now gone too), so it will read fully as a real offer; the
  *   dummy cards remain a UI preview in substance only, and REAL decant
- *   data is still Waitlist / Coming Soon under the 2 Nov 2026 founder
- *   gate. No replacement label was added — the founder ordered
+ *   data is still Coming Soon under the 2 Nov 2026 founder gate. No
+ *   replacement label was added — the founder ordered
  *   removal, not replacement. See src/data/dummyDecants.ts for the
  *   honesty lines. This view changes no real status, stock, price,
  *   quota, or countdown.
@@ -100,26 +99,28 @@ type DecantFilter = 'all' | DummyDecantStatus;
  *   REVISI 26 Nov 2026, Checklist item 3: kini lewat shared
  *   EmptyState + jalan keluar hapus pencarian/filter).
  *   (The view-level dummy notice that once stated real decants are
- *   still Waitlist / Coming Soon is itself removed by the 14:29 WIB
+ *   still Coming Soon is itself removed by the 14:29 WIB
  *   revision in this PR — see above.)
- * - The old Waitlist explanatory panel (entries cannot be shown, no
- *   endpoint for own entries) is gone as a tab; its substance is kept
- *   in one line: "Interest" opens the real waitlist modal, and the
- *   modal itself explains email confirmation. No list, count, or
- *   progress of real waitlist entries is shown anywhere here.
+ * - The old Waitlist explanatory panel is gone as a tab, and the
+ *   waitlist feature itself was removed entirely 5 Dec 2026: no
+ *   "Interest" button, no waitlist modal, and no list, count, or
+ *   progress of real waitlist entries anywhere here.
  * - REVISI 3 Nov 2026 14:28–14:29 WIB (founder, tap "Hapus keduanya"):
  *   the three pillar cards (pillar1/2/3Title+Body) and the view-level
  *   dummy notice panel are both REMOVED. Their i18n keys are LEFT in
  *   i18n untouched as cleanup candidates — not deleted silently.
- * - The old tab i18n keys (tabFeed/tabInStock/tabUpcoming/tabWaitlist,
- *   inStockEmptyTitle/Body, upcomingIntro, waitlistTitle/Body,
- *   waitlistBackButton, decantComingSoonLabel, detailButton,
- *   joinButton, notesLabel, priceNote) are LEFT in i18n untouched as
- *   cleanup candidates — not deleted silently.
+ * - The old tab i18n keys (tabFeed/tabInStock/tabUpcoming,
+ *   detailButton, notesLabel, priceNote) are LEFT in i18n untouched as
+ *   cleanup candidates — not deleted silently. The waitlist keys
+ *   (tabWaitlist, waitlistTitle/Body, waitlistBackButton,
+ *   decantComingSoonLabel, joinButton, filterWaitlist,
+ *   interestButton) were REMOVED 5 Dec 2026 with the feature, as were
+ *   the dead keys inStockEmptyTitle/Body, upcomingIntro,
+ *   publishedCount, emptyCatalog, and dummyNotice.
  *
  * Button honesty (hard line, as revised 3 Nov 2026 14:30 WIB):
- * - "Interest" (Waitlist dummy) opens the REAL TryItFirstModal for the
- *   base perfume (5/10 ml, no price) — the flow that already exists.
+ * - "Interest" and the waitlist modal were removed entirely 5 Dec 2026
+ *   with the waitlist feature.
  * - "Buy" (In-Stock dummy) and "Pre-Order" (Upcoming dummy) are now
  *   INERT: they show NO notice, complete NO purchase, create NO
  *   order, open NO checkout, and redirect NOWHERE (the dismissible
@@ -141,7 +142,6 @@ interface DecantCardProps {
   decant: DummyDecant;
   perfume: SeedPerfume;
   onSelectPerfume: (id: string) => void;
-  onOpenWaitlist: (perfumeId: string) => void;
   /** Jumlah unit (parfum + ukuran terpilih) yang sudah ada di keranjang. */
   cart: DecantCart;
   /** Minta sheet jumlah F2 untuk (parfum, ukuran terpilih). */
@@ -153,14 +153,13 @@ interface DecantCardProps {
  * dengan kartu Katalog (U-03): grid 2 kolom, foto 1:1 di atas, nama di
  * bawah, pill status kecil ~28px (keputusan founder 3 Nov 2026 — TETAP,
  * bukan 44px), segmen 5/10 ml + tombol "Masukkan ke Keranjang" 44px.
- * Buy / Pre-Order dummy TETAP inert; Interest membuka modal waitlist.
+ * Buy / Pre-Order dummy TETAP inert (tidak ada tombol Interest lagi).
  */
 function DecantCard({
   locale,
   decant,
   perfume,
   onSelectPerfume,
-  onOpenWaitlist,
   cart,
   onRequestAddToCart,
 }: DecantCardProps) {
@@ -169,14 +168,9 @@ function DecantCard({
   const [selectedSize, setSelectedSize] = useState<DecantCartSizeMl>(decant.sizeMl);
   const inCartQuantity = cartQuantityFor(cart, perfume.id, selectedSize);
   const buttonLabel =
-    decant.status === 'inStock' ? t.buyButton
-    : decant.status === 'upcoming' ? t.preOrderButton
-    : t.interestButton;
+    decant.status === 'inStock' ? t.buyButton : t.preOrderButton;
 
   const handleCardButton = () => {
-    if (decant.status === 'waitlist') {
-      onOpenWaitlist(decant.basePerfumeId);
-    }
     // Buy / Pre-Order dummy TETAP inert (3 Nov 2026 14:30 WIB): tanpa
     // notice, checkout, pesanan, atau navigasi.
   };
@@ -292,7 +286,7 @@ function DecantCard({
   );
 }
 
-export function TryItFirstView({ locale, onSelectPerfume, onOpenWaitlist, cart, onOpenCart, onAddToCart, onRemoveFromCart, previewState = null, onClearPreview }: TryItFirstViewProps) {
+export function TryItFirstView({ locale, onSelectPerfume, cart, onOpenCart, onAddToCart, onRemoveFromCart, previewState = null, onClearPreview }: TryItFirstViewProps) {
   const t = translations[locale].tryItFirstView;
   // Tahap 2 (§4): `?state=empty-filter` — pencarian awal yang tidak
   // cocok dengan apa pun; input tetap terisi dan bisa dihapus pengguna.
@@ -333,7 +327,6 @@ export function TryItFirstView({ locale, onSelectPerfume, onOpenWaitlist, cart, 
     { id: 'all', label: t.filterAll },
     { id: 'inStock', label: t.filterInStock },
     { id: 'upcoming', label: t.filterUpcoming },
-    { id: 'waitlist', label: t.filterWaitlist },
   ];
 
   // Fase N9 (F2): sheet jumlah — dibuka dari tombol "Masukkan ke
@@ -462,7 +455,6 @@ export function TryItFirstView({ locale, onSelectPerfume, onOpenWaitlist, cart, 
                 decant={decant}
                 perfume={perfume}
                 onSelectPerfume={onSelectPerfume}
-                onOpenWaitlist={onOpenWaitlist}
                 cart={cart}
                 onRequestAddToCart={(p, size) => openQuantitySheet(p, size)}
               />

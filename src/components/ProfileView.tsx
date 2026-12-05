@@ -12,7 +12,6 @@ interface ProfileViewProps {
   onNavigateToEditProfile: () => void;
   onNavigateToOrders: () => void;
   onNavigateToScentDna: () => void;
-  onNavigateToTryItFirst: () => void;
   onNavigateToSettings: () => void;
   onNavigateToInbox: () => void;
   onNavigateToMembership: () => void;
@@ -27,10 +26,12 @@ interface ProfileViewProps {
  * Mockup 02-profil: avatar inisial 64px + nama + email (+ "Member sejak
  * {tahun}" HANYA bila creationTime asli tersedia — memberSinceYear
  * mengembalikan null bila tidak ada, dan baris itu tidak ditampilkan,
- * jangan ditebak). 4 shortcut (Pesanan — empty state jujur sampai S3;
- * Scent DNA; Coba Dulu; Pengaturan) + baris Inbox, Keanggotaan,
+ * jangan ditebak). 3 shortcut (Pesanan — empty state jujur sampai S3;
+ * Scent DNA; Pengaturan) + baris Inbox, Keanggotaan,
  * Visibilitas, Tentang Versi Ini. Layar utama: tab bar TAMPIL (D-4).
- * Tamu (belum masuk) melihat keadaan tamu yang jujur + tombol Masuk.
+ * Des 2026 (Discover): shortcut Coba Dulu dihapus dari sini — Try it
+ * First kini dibuka dari kartu Discover. Tamu (belum masuk) melihat
+ * keadaan tamu yang jujur + tombol Masuk.
  */
 export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
@@ -40,7 +41,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onNavigateToEditProfile,
   onNavigateToOrders,
   onNavigateToScentDna,
-  onNavigateToTryItFirst,
   onNavigateToSettings,
   onNavigateToInbox,
   onNavigateToMembership,
@@ -60,7 +60,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const shortcuts = [
     { label: t.profileView.orders, onClick: onNavigateToOrders },
     { label: t.profileView.scentDna, onClick: onNavigateToScentDna },
-    { label: t.profileView.tryItFirst, onClick: onNavigateToTryItFirst },
     { label: t.profileView.settings, onClick: onNavigateToSettings },
   ];
 
