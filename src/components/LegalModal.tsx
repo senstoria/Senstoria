@@ -166,7 +166,6 @@ export function LegalModal({
         scent_finder_preferences: readLocal('senstoria_quiz_answers', {}),
         saved_taste_profile: readLocal('senstoria_saved_taste_profile', {}),
         sample_orders: readLocal('senstoria_sample_orders', []),
-        waitlist_entries: readLocal('senstoria_waitlist_entries', []),
       };
       const exportPayload = assembleExportDocument(
         server ?? EMPTY_SERVER_EXPORT,
@@ -242,7 +241,6 @@ export function LegalModal({
     localStorage.removeItem('senstoria_quiz_answers');
     localStorage.removeItem('senstoria_saved_taste_profile');
     localStorage.removeItem('senstoria_sample_orders');
-    localStorage.removeItem('senstoria_waitlist_entries');
     localStorage.removeItem('senstoria_auth_user');
 
     setDeletionSuccess(true);

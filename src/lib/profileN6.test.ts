@@ -187,7 +187,8 @@ describe('Fase N6 — Profil / Settings / Bahasa (P1, P10, P12, P13)', () => {
     // Fase N12: 'bag' + 'checkout' ditambahkan setelah 'keranjang'.
     // Track C (28 Nov 2026): 'admin' ditambahkan di ujung — rute khusus
     // /admin, link saja, tanpa tombol Admin Panel.
-    const routeAlternation = 'library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin';
+    // Des 2026 (Discover): 'discover' ditambahkan di ujung.
+    const routeAlternation = 'library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover';
     assert.ok(
       appSrc.includes(`(${routeAlternation})`),
       'regex parseFeaturePath harus memuat semua rute N6'
@@ -257,14 +258,15 @@ describe('Fase N6 — Profil / Settings / Bahasa (P1, P10, P12, P13)', () => {
     assert.ok(!src.includes('input type="file"'), 'tidak ada input file pura-pura');
   });
 
-  it('InboxView: tanpa baris waitlist (rules Firestore melarang baca client)', () => {
+  it('InboxView: tanpa baris waitlist (fitur waitlist dihapus 5 Des 2026)', () => {
     const src = readFileSync(path.join(__dirname, '../components/InboxView.tsx'), 'utf-8');
     assert.ok(src.includes('welcomeTitle'), 'baris sambutan harus ada');
     // Tidak ada baris waitlist yang di-render (tanpa testid/prop waitlist);
-    // komentar di file mendokumentasikan kenapa: waitlist_entries hanya
-    // bisa dibaca admin (firestore.rules).
+    // komentar di file mendokumentasikan kenapa: fitur waitlist dihapus
+    // seluruhnya 5 Des 2026, jadi baris itu tidak pernah dibangun dan
+    // tidak direncanakan.
     assert.ok(!src.includes('inbox-waitlist'), 'tidak ada baris waitlist di Inbox');
     assert.ok(!src.includes('fetchWaitlist'), 'tidak ada fetch waitlist dari client');
-    assert.ok(src.includes('hanya mengizinkan baca oleh admin'), 'alasan rules harus terdokumentasi di file');
+    assert.ok(src.includes('dihapus seluruhnya'), 'alasan penghapusan harus terdokumentasi di file');
   });
 });

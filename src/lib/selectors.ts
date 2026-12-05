@@ -22,7 +22,6 @@ export type {
   ScentDnaProfile,
   DiaryStats,
   ReviewSummary,
-  WaitlistState,
   ScentStoryState,
   WearState,
   ScentDnaSummary

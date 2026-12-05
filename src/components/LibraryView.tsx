@@ -13,7 +13,6 @@ import {
   AlertTriangle, 
   Search, 
   Archive, 
-  X,
   Layers,
   ChevronRight,
   Sun,
@@ -55,46 +54,7 @@ import { Bottle } from './Bottle.tsx';
 // Library shelves are single-active buttons, not stacked sections and
 // not hash anchors: only the pressed shelf renders. Scent DNA Analysis
 // is a separate section at the very bottom, not a peer shelf button.
-// WaitlistLoadingIcon (founder correction 15, 1 Nov 2026): the Waitlist
-// shelf symbol as a "loading" icon — a segmented (dashed) ring, like a
-// spinner, drawn as inline SVG (the snapshot push path rejects binary
-// files, so no PNG is ever uploaded). It replaces the monochrome open
-// arc from PR #38. The ring is NOT monochrome currentColor and NOT the
-// orange gradient from the first PR #38 version: it carries its own
-// two-colour gradient, black → white, via two stops:
-//   0% #000000 (black) · 100% #FFFFFF (white)
-// (dulu tiga stop abu-abu — dihapus 27 Nov 2026, dua warna saja).
-// The segments come from stroke-dasharray on the ring (dash 8, gap 5).
-// The icon is static, not animated: it is a shelf symbol, not a live
-// loading state, so no spin animation is attached. Honest limit,
-// documented, not worked around: on the ACTIVE shelf button the
-// background is dark (bg-bar), so the black (#000000) segment of the
-// gradient is low-contrast there — that is a consequence of the
-// requested black/white gradient, not a render error, and the active
-// button colour is deliberately NOT changed to hide it. The button
-// keeps its text label, so the icon stays aria-hidden and the shelf
-// remains keyboard-accessible by its label. The Admin waitlist tab
-// (ShoppingBag icon) is a different icon and is NOT changed here.
-const WaitlistLoadingIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="waitlist-loading-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#000000" />
-        <stop offset="100%" stopColor="#FFFFFF" />
-      </linearGradient>
-    </defs>
-    <circle
-      cx="12"
-      cy="12"
-      r="8.5"
-      stroke="url(#waitlist-loading-gradient)"
-      strokeWidth="4"
-      strokeLinecap="round"
-      strokeDasharray="8 5"
-    />
-  </svg>
-);
-export type ShelfTab = 'wearing' | 'wishlist' | 'waitlist' | 'favorites' | 'memories';
+export type ShelfTab = 'wearing' | 'favorites' | 'memories';
 
 // Manual cover photo (work 6/32): downscale a chosen image to a small JPEG
 // data URL so it fits the same localStorage record as the manual perfume
@@ -167,7 +127,6 @@ const CoverVisual: React.FC<{
 
 interface LibraryViewProps {
   bottles: BottleState[];
-  wishlistIds: string[];
   perfumes: SeedPerfume[];
   onLogWear: (bottleId: string) => void;
   // Tahap 0 (26 Nov 2026, D-5): membuka sheet Catat Semprot tanpa botol
@@ -175,11 +134,6 @@ interface LibraryViewProps {
   // LibraryView tetap bisa dipakai tanpa aksi ini.
   onOpenLogWearDetail?: () => void;
   onSelectPerfume: (id: string) => void;
-  onOpenTryItFirst: (id: string) => void;
-  // Perfume ids the user already owns (non-deleted bottle records). Try it
-  // First is hidden for these even on the wishlist tab, where a perfume can
-  // be both wishlisted and owned: an owned perfume needs no sample try.
-  ownedPerfumeIds: string[];
   onAddBottle: (bottleData: Omit<BottleState, 'id'>, customPerfume?: Partial<SeedPerfume>) => void;
   // Beranda card-first (26 Nov 2026): tile "Tambah Botol" di Beranda
   // meminta Pustaka membuka modal tambah botol langsung. Counter naik
@@ -191,11 +145,8 @@ interface LibraryViewProps {
   onAddRequestHandled?: () => void;
   onUpdateBottle: (bottleId: string, updates: Partial<BottleState>) => void;
   onDeleteBottle: (bottleId: string) => void;
-  onRemoveWishlist: (perfumeId: string) => void;
   onNavigateToDiary?: () => void;
   onNavigateToCatalog?: () => void;
-  // Fase N5 (P3): rak Wishlist membuka layar Wishlist penuh (bukan tab).
-  onNavigateToWishlist?: () => void;
   wearLogs?: WearState[];
   stories?: ScentStoryState[];
   reviews?: ReviewState[];
@@ -211,22 +162,17 @@ interface LibraryViewProps {
 
 export const LibraryView: React.FC<LibraryViewProps> = ({
   bottles: bottlesProp,
-  wishlistIds: wishlistIdsProp,
   perfumes,
   onLogWear,
   onOpenLogWearDetail,
   onSelectPerfume,
-  onOpenTryItFirst,
-  ownedPerfumeIds,
   onAddBottle,
   addRequest,
   onAddRequestHandled,
   onUpdateBottle,
   onDeleteBottle,
-  onRemoveWishlist,
   onNavigateToDiary,
   onNavigateToCatalog,
-  onNavigateToWishlist,
   wearLogs: wearLogsProp = [],
   stories = [],
   reviews = [],
@@ -238,7 +184,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   // Tahap 2 (§4): `?state=empty` — lemari kosong: data diperlakukan
   // sebagai kosong, sehingga EmptyState alami tiap rak yang tampil.
   const bottles = previewState === 'empty' ? [] : bottlesProp;
-  const wishlistIds = previewState === 'empty' ? [] : wishlistIdsProp;
   const wearLogs = previewState === 'empty' ? [] : wearLogsProp;
   // Tahap 2 (§4): skeleton baru muncul bila loading melebihi ~300ms.
   const showLoadingSkeleton = useDelayedFlag(previewState === 'loading');
@@ -257,24 +202,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       onAddRequestHandled?.();
     }
   }, [addRequest]);
-  const [removingWishlistId, setRemovingWishlistId] = useState<string | null>(null);
   // Single-active shelf (correction of PR #20): only the pressed shelf
   // renders. Buttons below never touch the URL/hash/history, so pressing
   // a shelf cannot navigate away from Library (see App.tsx popstate,
   // which maps unknown history states to Home).
   const [activeShelf, setActiveShelf] = useState<ShelfTab>('wearing');
-
-  const handleRemoveWishlistWithFade = (perfumeId: string) => {
-    if (prefersReducedMotion) {
-      onRemoveWishlist(perfumeId);
-    } else {
-      setRemovingWishlistId(perfumeId);
-      setTimeout(() => {
-        onRemoveWishlist(perfumeId);
-        setRemovingWishlistId(null);
-      }, 180);
-    }
-  };
 
   // Catalog surfaces (count, add-from-catalog picker) use published rows
   // only: `perfumes` also carries draft rows and demo bottle lookups, so
@@ -317,9 +249,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   const currentlyWearingBottles = bottles.filter(b => !b.deleted_at && (b.status === 'in_use' || b.status === 'sealed'));
   const favoriteBottles = bottles.filter(b => !b.deleted_at && b.is_favorite && b.status !== 'finished');
   const memoryBottles = bottles.filter(b => !b.deleted_at && b.status === 'finished');
-  const wishlistPerfumes = wishlistIds
-    .map(id => perfumes.find(p => p.id === id))
-    .filter((p): p is SeedPerfume => Boolean(p));
 
   // Catalog suggestions based on user's Scent DNA. Sprint 7: an empty DNA
   // profile (dominantFamily '') recommends nothing — it must not fall
@@ -533,29 +462,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => setActiveShelf('wishlist')}
-          aria-pressed={activeShelf === 'wishlist'}
-          className={`min-h-[44px] px-2 py-2.5 text-[13px] transition font-medium flex flex-1 basis-[calc(33.333%-6px)] min-w-0 items-center justify-center gap-1.5 text-center cursor-pointer active:scale-[0.97] desktop:flex-none desktop:basis-auto desktop:whitespace-nowrap desktop:shrink-0 desktop:px-4 desktop:gap-2 desktop:text-base ${activeShelf === 'wishlist'
-            ? 'bg-bar text-paper'
-            : 'bg-card border border-hairline text-secondary hover:border-ink hover:text-ink'
-          }`}>
-          <Heart className="w-3.5 h-3.5" />
-          <span>{translations[locale].libraryView.shelfButtonWishlist}</span>
-          <span className="font-mono text-[12px] opacity-80">({wishlistPerfumes.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveShelf('waitlist')}
-          aria-pressed={activeShelf === 'waitlist'}
-          className={`min-h-[44px] px-2 py-2.5 text-[13px] transition font-medium flex flex-1 basis-[calc(33.333%-6px)] min-w-0 items-center justify-center gap-1.5 text-center cursor-pointer active:scale-[0.97] desktop:flex-none desktop:basis-auto desktop:whitespace-nowrap desktop:shrink-0 desktop:px-4 desktop:gap-2 desktop:text-base ${activeShelf === 'waitlist'
-            ? 'bg-bar text-paper'
-            : 'bg-card border border-hairline text-secondary hover:border-ink hover:text-ink'
-          }`}>
-          <WaitlistLoadingIcon className="w-3.5 h-3.5" />
-          <span>{translations[locale].libraryView.shelfButtonWaitlist}</span>
-        </button>
-        <button
-          type="button"
           onClick={() => setActiveShelf('favorites')}
           aria-pressed={activeShelf === 'favorites'}
           className={`min-h-[44px] px-2 py-2.5 text-[13px] transition font-medium flex flex-1 basis-[calc(33.333%-6px)] min-w-0 items-center justify-center gap-1.5 text-center cursor-pointer active:scale-[0.97] desktop:flex-none desktop:basis-auto desktop:whitespace-nowrap desktop:shrink-0 desktop:px-4 desktop:gap-2 desktop:text-base ${activeShelf === 'favorites'
@@ -756,132 +662,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 );
               })}
             </div>
-          )}
-        </div>
-      </section>)}
-
-      {/* ══════════════ SHELF 2: WISHLIST ══════════════ */}
-      {activeShelf === 'wishlist' && (<section id="shelf-wishlist" className="space-y-6 scroll-mt-24"><div className="border-b border-hairline pb-3 flex items-baseline justify-between gap-2"><h3 className="font-display text-[24px] leading-[32px] text-ink">{translations[locale].libraryView.inginDicobaWishlist}</h3><span className="flex items-baseline gap-3"><span className="font-mono text-[12px] text-secondary">({wishlistPerfumes.length})</span>{onNavigateToWishlist && (<button type="button" onClick={onNavigateToWishlist} className="min-h-[44px] px-2 text-[12px] font-medium text-bar underline underline-offset-2 hover:text-ink transition">{translations[locale].libraryView.openWishlist}</button>)}</span></div>
-        <div className="space-y-6">
-          <p className="text-[14px] leading-[20px] text-secondary">
-            {translations[locale].libraryView.wewangianYangMenarikMinatmuDanInginK}
-          </p>
-
-          {wishlistPerfumes.length === 0 ? (
-            <EmptyState
-              title={t.emptyStates.libraryWishlistTitle}
-              body={t.emptyStates.libraryWishlistBody}
-              ctaLabel={t.emptyStates.libraryWishlistCta}
-              onCtaClick={() => onNavigateToCatalog ? onNavigateToCatalog() : undefined}
-              iconType="shelf"
-            />
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 desktop:grid-cols-4 gap-6 items-stretch">
-              {wishlistPerfumes.map((perfume, idx) => (
-                <div 
-                  key={`shelf-\${perfume.id}`}
-                  className={`bg-card p-5 md:p-6 border border-hairline flex flex-col justify-between h-full space-y-5 hover:border-ink transition-opacity duration-150 ease-out animate-card-enter ${
-                    removingWishlistId === perfume.id ? 'opacity-0' : 'opacity-100'
-                  }`}
-                  style={{ animationDelay: `${Math.min(idx, 7) * 30}ms` }}
-                >
-                  <div className="space-y-3">
-                    <div 
-                      onClick={() => onSelectPerfume(perfume.id)}
-                      className="h-48 bg-surface border border-hairline flex items-center justify-center relative cursor-pointer p-3"
-                    >
-                      <CoverVisual perfume={perfume} size="sm" alt={translations[locale].libraryView.coverPhotoAlt} />
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemoveWishlistWithFade(perfume.id);
-                        }}
-                        className="absolute top-2 right-2 p-2 bg-card border border-hairline text-ink hover:bg-surface active:scale-[0.97] transition cursor-pointer"
-                        title={translations[locale].libraryView.hapusDariWishlist}
-                        aria-label={translations[locale].libraryView.hapusDariWishlist}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <div>
-                      <span className="text-xs uppercase font-medium text-secondary block tracking-wider">
-                        {[perfume.brand, perfume.concentration].filter(Boolean).join(' · ')}
-                      </span>
-                      <h3 
-                        onClick={() => onSelectPerfume(perfume.id)}
-                        className="text-[18px] leading-[24px] font-medium text-ink mt-1 cursor-pointer hover:underline line-clamp-2 h-[48px]"
-                      >
-                        {perfume.name}
-                      </h3>
-                      <p className="text-[14px] leading-[20px] text-secondary mt-1 line-clamp-1">{perfume.primary_family}</p>
-                    </div>
-                  </div>
-
-                  {/* Actions: Exactly ONE primary button */}
-                  <div className="space-y-2 pt-3 border-t border-hairline">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleSelectCatalogPerfume(perfume);
-                        setBottleStatus('in_use');
-                        setAddMode('catalog');
-                        setIsAddModalOpen(true);
-                      }}
-                      className="w-full min-h-[48px] py-3 bg-bar hover:bg-ink text-paper text-xs font-semibold transition cursor-pointer rounded-full"
-                    >
-                      {translations[locale].libraryView.sudahPunyaPindahKeLemari}
-                    </button>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      {!ownedPerfumeIds.includes(perfume.id) && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenTryItFirst(perfume.id)}
-                          className="min-h-[44px] py-2 border border-bar hover:bg-surface text-xs font-medium text-ink cursor-pointer"
-                        >
-                          {translations[locale].libraryView.cobaDulu}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onSelectPerfume(perfume.id)}
-                        className="min-h-[44px] py-2 border border-border text-center text-xs font-medium hover:bg-surface text-bar cursor-pointer"
-                      >
-                        {translations[locale].libraryView.lihatDetail}
-                      </button>
-                    </div>
-                  </div>
-
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>)}
-
-
-      {/* ══════════════ SHELF: WAITLIST (decant try-list) ══════════════ */}
-      {activeShelf === 'waitlist' && (<section id="shelf-waitlist" className="space-y-6 scroll-mt-24">
-        <div className="border-b border-hairline pb-3 flex items-baseline justify-between gap-2">
-          <h3 className="font-display text-[24px] leading-[32px] text-ink">{translations[locale].libraryView.waitlistShelfTitle}</h3>
-        </div>
-        <div className="bg-card p-6 md:p-8 border border-hairline space-y-3">
-          <p className="text-[14px] leading-[20px] text-secondary">
-            {translations[locale].libraryView.waitlistShelfBody}
-          </p>
-          <p className="text-[14px] leading-[20px] text-secondary">
-            {translations[locale].libraryView.waitlistShelfNote}
-          </p>
-          {onNavigateToCatalog && (
-            <button
-              type="button"
-              onClick={onNavigateToCatalog}
-              className="min-h-[44px] px-4 py-2 bg-bar hover:bg-ink text-paper text-xs font-semibold transition cursor-pointer rounded-full"
-            >
-              {translations[locale].libraryView.waitlistShelfCta}
-            </button>
           )}
         </div>
       </section>)}

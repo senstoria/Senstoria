@@ -15,7 +15,7 @@ import {
   increment,
   type Firestore
 } from 'firebase/firestore';
-import { BottleState, WearLogState, StoryState, ReviewState, WaitlistState } from './derivedCalculations.ts';
+import { BottleState, WearLogState, StoryState, ReviewState } from './derivedCalculations.ts';
 import {
   canTransitionOrder,
   normalizePromoCode,
@@ -343,24 +343,6 @@ export async function fetchAllReviewsForAdmin(): Promise<ReviewState[]> {
   try {
     const snapshot = await getDocs(collection(firestore, 'reviews'));
     return snapshot.docs.map(d => d.data() as ReviewState);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
-    return [];
-  }
-}
-
-/**
- * Fetches all waitlist entries from Firestore for Admin demand review.
- * Rules allow admin reads of waitlist_entries; the client never writes here.
- * Demand honesty: callers must distinguish pending_confirm from confirmed
- * (active/notified) entries — see waitlistLogic.countConfirmedDemand.
- */
-export async function fetchAllWaitlistEntriesForAdmin(): Promise<WaitlistState[]> {
-  const firestore = requireDb();
-  const path = 'waitlist_entries';
-  try {
-    const snapshot = await getDocs(collection(firestore, 'waitlist_entries'));
-    return snapshot.docs.map(d => d.data() as WaitlistState);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
     return [];

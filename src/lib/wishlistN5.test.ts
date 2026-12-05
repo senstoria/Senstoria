@@ -95,8 +95,8 @@ describe('Fase N5 — Wishlist sebagai layar (E1–E2, P3, BR-03)', () => {
     assert.equal(translations.id.wishlistView.emptyTitle, 'Belum ada Wishlist.');
     assert.equal(translations.id.wishlistView.exploreCatalog, 'Jelajahi Katalog');
     assert.equal(translations.id.wishlistView.addToLibrary, 'Tambahkan ke Lemari');
-    assert.ok(translations.id.libraryView.openWishlist, 'id.libraryView.openWishlist kosong');
-    assert.ok(translations.en.libraryView.openWishlist, 'en.libraryView.openWishlist kosong');
+    // Des 2026 (Discover): key libraryView.openWishlist dihapus bersama rak
+    // Wishlist di Pustaka — jalan masuk Wishlist kini kartu Discover.
   });
 
   it('WishlistView: memakai BottomSheetOrModal + EmptyState, hati/tombol × hitam (bg-ink), tanpa harga karangan', () => {

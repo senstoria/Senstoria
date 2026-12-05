@@ -5,8 +5,8 @@
 // 28 Nov 2026 12:28 WIB): tanpa harga, tanpa checkout, tanpa pembayaran,
 // tanpa total, tanpa stok, tanpa countdown. Satu-satunya yang disimpan:
 // parfum + ukuran decant (5/10 ml) + jumlah (1–4, sheet F2).
-// Tidak membaca waitlist_entries (hash-locked admin-only) dan tidak
-// menyentuh firestore.rules.
+// Tidak menyentuh Firestore sama sekali (hanya localStorage
+// senstoria_decant_cart_v1) dan tidak menyentuh firestore.rules.
 import type { SeedPerfume } from '../data/seedPerfumes.ts';
 
 /** Ukuran decant yang ditawarkan (founder: HANYA 5 ml & 10 ml). */

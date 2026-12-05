@@ -28,7 +28,7 @@ describe('Sprint 7: UU PDP export assembly', () => {
     };
     const doc = assembleExportDocument(server, { local_bottles: [] }, 'a@b.co');
     assert.strictEqual((doc.meta as { app: string }).app, 'Senstoria');
-    assert.ok(String((doc.meta as { provenance_note: string }).provenance_note).includes('Waitlist'));
+    assert.ok(String((doc.meta as { provenance_note: string }).provenance_note).includes('Affiliate clicks'));
     assert.deepStrictEqual(
       (doc.server as ServerExportData).bottles,
       [{ id: 'b1' }],

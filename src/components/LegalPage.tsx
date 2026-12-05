@@ -73,7 +73,6 @@ export const LegalPage: React.FC<LegalPageProps> = ({ tab, locale, onTabChange, 
         { heading: t.faqQ2, body: t.faqA2 },
         { heading: t.faqQ3, body: t.faqA3 },
         { heading: t.faqQ4, body: t.faqA4 },
-        { heading: t.faqQ5, body: t.faqA5 },
         { heading: t.faqQ6, body: t.faqA6 },
         { heading: t.faqQ7, body: t.faqA7 }
       ]

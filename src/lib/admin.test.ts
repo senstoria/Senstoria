@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { ReviewState, WaitlistState } from './derivedCalculations.ts';
+import { ReviewState } from './derivedCalculations.ts';
 import { SEED_PERFUMES, SeedPerfume } from '../data/seedPerfumes.ts';
 
 describe('Admin Panel & Moderation (Phase 7): ADM-01, ADM-02, ADM-10', () => {
@@ -34,44 +34,6 @@ describe('Admin Panel & Moderation (Phase 7): ADM-01, ADM-02, ADM-10', () => {
     assert.strictEqual(rejectedReview.status, 'rejected');
   });
 
-  it('ADM-03: computes waitlist demand aggregation metrics accurately (Sprint 4: only confirmed counts as demand)', () => {
-    const mockWaitlists: WaitlistState[] = [
-      {
-        id: 'w1',
-        email: 'u1@test.com',
-        perfume_id: 'p1',
-        size_ml: 2,
-        status: 'active',
-        created_at: new Date().toISOString()
-      },
-      {
-        id: 'w2',
-        email: 'u2@test.com',
-        perfume_id: 'p1',
-        size_ml: 5,
-        status: 'pending_confirm',
-        created_at: new Date().toISOString()
-      },
-      {
-        id: 'w3',
-        email: 'u3@test.com',
-        perfume_id: 'p2',
-        size_ml: 5,
-        status: 'notified',
-        created_at: new Date().toISOString()
-      }
-    ];
-
-    const totalCount = mockWaitlists.length;
-    const count5ml = mockWaitlists.filter(w => w.size_ml === 5).length;
-    const confirmedCount = mockWaitlists.filter(w => w.status === 'active' || w.status === 'notified').length;
-    const pendingCount = mockWaitlists.filter(w => w.status === 'pending_confirm').length;
-
-    assert.strictEqual(totalCount, 3);
-    assert.strictEqual(count5ml, 2);
-    assert.strictEqual(confirmedCount, 2);
-    assert.strictEqual(pendingCount, 1);
-  });
 
   it('ADM-10 (Sprint 4): feature flags are frozen code configuration, not toggles', () => {
     // The Admin flags tab is read-only; try_it_first_ordering died with the

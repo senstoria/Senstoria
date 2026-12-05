@@ -17,7 +17,6 @@ import {
   CheckCircle2,
   ShieldCheck,
   Sparkles,
-  PackageCheck
 } from 'lucide-react';
 import { SeedPerfume } from '../data/seedPerfumes.ts';
 import { 
@@ -47,7 +46,6 @@ interface ScentFinderViewProps {
   compareIds: string[];
   onToggleWishlist: (perfumeId: string) => void;
   onToggleCompare: (perfumeId: string) => void;
-  onOpenTryItFirst: (perfumeId: string) => void;
   onSelectPerfume: (perfumeId: string) => void;
   locale: Locale;
   onToast?: (msg: string) => void;
@@ -74,7 +72,6 @@ export function ScentFinderView({
   compareIds,
   onToggleWishlist,
   onToggleCompare,
-  onOpenTryItFirst,
   onSelectPerfume,
   locale,
   onToast,
@@ -920,15 +917,6 @@ export function ScentFinderView({
                 <span>{compareIds.includes(topMatch.perfume.id) ? (translations[locale].finderView.diKomparasi) : (translations[locale].productDetail.compareAction)}</span>
               </button>
 
-              {!ownedPerfumeIds.includes(topMatch.perfume.id) && (
-                <button
-                  onClick={() => onOpenTryItFirst(topMatch.perfume.id)}
-                  className="min-h-[48px] px-4 py-2 bg-paper hover:border-bar border border-border text-[12px] font-medium text-ink transition flex items-center gap-1.5"
-                >
-                  <PackageCheck className="w-4 h-4 text-bar" />
-                  <span>{translations[locale].finderView.cobaSampleDulu}</span>
-                </button>
-              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1070,14 +1058,6 @@ export function ScentFinderView({
                         >
                           <Layers className={`w-4 h-4 ${isComp ? 'toggle-icon-on' : ''}`} />
                         </button>
-                        {!ownedPerfumeIds.includes(p.id) && (
-                          <button
-                            onClick={() => onOpenTryItFirst(p.id)}
-                            className="px-3 py-1.5 bg-surface hover:border-bar border border-hairline text-[12px] font-medium text-ink min-h-[44px]"
-                          >
-                            {translations[locale].finderView.cobaSampleDulu}
-                          </button>
-                        )}
                       </div>
 
                       {/* Exactly ONE primary filled button per card */}
@@ -1206,14 +1186,6 @@ export function ScentFinderView({
                           <Layers className={`w-4 h-4 ${isComp ? 'toggle-icon-on' : ''}`} />
                         </button>
 
-                        {!ownedPerfumeIds.includes(p.id) && (
-                          <button
-                            onClick={() => onOpenTryItFirst(p.id)}
-                            className="px-3 py-1.5 bg-surface hover:border-bar border border-hairline text-[12px] font-medium text-ink min-h-[44px]"
-                          >
-                            {translations[locale].finderView.cobaSampleDulu}
-                          </button>
-                        )}
                       </div>
 
                       {/* Exactly ONE primary filled button per card */}

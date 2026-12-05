@@ -198,13 +198,6 @@ service cloud.firestore {
       allow delete: if ownedData() || isAdmin();
     }
 
-    // Waitlist entries — NO client writes. Server Function only (Sprint 4,
-    // double opt-in). Admins may read for fulfilment.
-    match /waitlist_entries/{waitlistId} {
-      allow read: if isAdmin();
-      allow create, update, delete: if false;
-    }
-
     // Sample orders — no client writes (payment simulator is deleted in Sprint 4).
     match /sample_orders/{orderId} {
       allow read: if isAdmin();

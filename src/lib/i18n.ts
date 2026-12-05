@@ -17,6 +17,7 @@ export interface Translations {
     home: string;
     library: string;
     catalog: string;
+    discover: string;
     diary: string;
     scentFinder: string;
     compare: string;
@@ -69,8 +70,6 @@ export interface Translations {
     libraryWearingTitle: string;
     libraryWearingBody: string;
     libraryWearingCta: string;
-    libraryWishlistTitle: string;
-    libraryWishlistBody: string;
     libraryWishlistCta: string;
     libraryFavoritesTitle: string;
     libraryFavoritesBody: string;
@@ -147,7 +146,6 @@ export interface Translations {
     buyOfficialShopee: string;
     buyOfficialTokopedia: string;
     affiliateDisclosure: string;
-    wantToTry: string;
     hampirHabis: string;
   };
   finder: {
@@ -200,7 +198,6 @@ export interface Translations {
 
   common: {
     loading: string;
-    tryItFirstWaitlistButton: string;
     closeDialog: string;
     priceCheckedOn: string;
     coldStartBanner: string;
@@ -231,7 +228,6 @@ export interface Translations {
     maksimal3ParfumDapatDibandingkanSecar: string;
     dihapusDariWishlist: string;
     ditambahkanKeWishlist: string;
-    permintaanSampelDecantBerhasilDidaftar: string;
     pesananSampel0BerhasilDibuatSimulasi: string;
     parfum0BerhasilDitambahkanKeKatalog: string;
     parfum0BerhasilDiperbarui: string;
@@ -322,7 +318,6 @@ export interface Translations {
     tabAnalytics: string;
     tabCatalog: string;
     tabReviews: string;
-    tabWaitlist: string;
     tabFlags: string;
     funnelTitle: string;
     funnelSubtitle: string;
@@ -340,10 +335,8 @@ export interface Translations {
     seriesSprays: string;
     seriesUsers: string;
     chart2Kicker: string;
-    chart2Title: string;
     chart2Subtitle: string;
     seriesBottles: string;
-    seriesWaitlist: string;
     clicksTitle: string;
     clicksSubtitle: string;
     refresh: string;
@@ -377,18 +370,7 @@ export interface Translations {
     confirmDeleteCancel: string;
     confirmDeleteReviewLabel: string;
     cancelButton: string;
-    waitlistTitle: string;
-    waitlistSubtitle: string;
-    registeredCount: string;
     exportCsv: string;
-    waitlistEmpty: string;
-    waitlistConfirmed: string;
-    waitlistPending: string;
-    waitlistLoading: string;
-    waitlistLoadError: string;
-    thSize: string;
-    thContact: string;
-    thStatus: string;
     flagsTitle: string;
     flagsSubtitle: string;
     flagsReadOnlyNote: string;
@@ -413,7 +395,6 @@ export interface Translations {
     formSave: string;
     formAdd: string;
     headerTitle: string;
-    statWaitlistDemand: string;
     thClickId: string;
     thSource: string;
     thPerfumeBrand: string;
@@ -465,7 +446,6 @@ export interface Translations {
     navBrands: string;
     navProducts: string;
     navReviews: string;
-    navWaitlist: string;
     navOrders: string;
     navShared: string;
     navFlags: string;
@@ -714,34 +694,6 @@ export interface Translations {
     previewStateOffline: string;
     previewStateDestructive: string;
   };
-  tryItFirstModal: {
-    title: string;
-    subtitle: string;
-    sizeHeading: string;
-    sizeLabel5: string;
-    sizeDesc5: string;
-    sizeLabel10: string;
-    sizeDesc10: string;
-    emailLabel: string;
-    emailPlaceholder: string;
-    phoneLabel: string;
-    notifHeading: string;
-    notifWhatsapp: string;
-    notifEmail: string;
-    notifBoth: string;
-    submitWaitlist: string;
-    submitting: string;
-    successTitle: string;
-    successBodyEmail: string;
-    successBodyNoEmail: string;
-    alreadyTitle: string;
-    alreadyBody: string;
-    errorBody: string;
-    errorBackend: string;
-    errorTimeout: string;
-    priceNote: string;
-    closeWindow: string;
-  };
   legalModal: {
     closeAria: string;
     kicker: string;
@@ -820,8 +772,6 @@ export interface Translations {
     faqA3: string;
     faqQ4: string;
     faqA4: string;
-    faqQ5: string;
-    faqA5: string;
     faqQ6: string;
     faqA6: string;
     faqQ7: string;
@@ -872,7 +822,6 @@ export interface Translations {
     opsiPembelianRepurchaseResmi: string;
     opsiPembelianKatalog: string;
     beliDiEcommerce: string;
-    cobaDuluGabungWaitlist: string;
     hargaReferensi: string;
     pilihMitraMarketplaceResmi: string;
     beliResmiDiShopeeMall: string;
@@ -1015,19 +964,12 @@ export interface Translations {
     valuasiKoleksi: string;
     tambahBotolKeLemari: string;
     sedangDipakai: string;
-    inginDicobaWishlist: string;
     favorit2: string;
     kenanganBotolHabis: string;
     dashboardScentDna: string;
-    waitlistShelfTitle: string;
     shelfButtonWearing: string;
-    shelfButtonWishlist: string;
-    shelfButtonWaitlist: string;
     shelfButtonFavorites: string;
     shelfButtonMemories: string;
-    waitlistShelfBody: string;
-    waitlistShelfNote: string;
-    waitlistShelfCta: string;
     botolAktifYangSaatIniTersediaDiMeja: string;
     bukaBukuHarianCerita: string;
     menipis20: string;
@@ -1038,7 +980,6 @@ export interface Translations {
     sudahPunyaPindahKeLemari: string;
     cobaDulu: string;
     lihatDetail: string;
-    openWishlist: string;
     wewangianYangMenjadiIdentitasKhasDan: string;
     aromaKhasYangSelaluMemberiRasaTenang: string;
     catatanDiary: string;
@@ -1104,6 +1045,19 @@ export interface Translations {
     sizeSheetTitle: string;
     sizeSheetSubtitle: string;
     addToLibrary: string;
+  };
+  // Discover (Des 2026) — hub penemuan: 4 kartu ke layar yang sudah ada.
+  discoverView: {
+    title: string;
+    intro: string;
+    curatorTitle: string;
+    curatorBody: string;
+    finderTitle: string;
+    finderBody: string;
+    tryItFirstTitle: string;
+    tryItFirstBody: string;
+    wishlistTitle: string;
+    wishlistBody: string;
   };
   curatorView: {
     title: string;
@@ -1671,7 +1625,6 @@ export interface Translations {
     diWishlist: string;
     simpanWishlist: string;
     diKomparasi: string;
-    cobaSampleDulu: string;
     lihatDetailSpecs: string;
     beliResmiDiShopeeMall: string;
     alternatifTerkualifikasi: string;
@@ -1750,36 +1703,22 @@ export interface Translations {
     pillar2Body: string;
     pillar3Title: string;
     pillar3Body: string;
-    publishedCount: string;
-    emptyCatalog: string;
     notesLabel: string;
     priceNote: string;
     detailButton: string;
-    joinButton: string;
     tabListLabel: string;
     tabFeed: string;
     tabInStock: string;
     tabUpcoming: string;
-    tabWaitlist: string;
-    decantComingSoonLabel: string;
-    inStockEmptyTitle: string;
-    inStockEmptyBody: string;
-    upcomingIntro: string;
-    waitlistTitle: string;
-    waitlistBody: string;
-    waitlistBackButton: string;
     searchPlaceholder: string;
     filterListLabel: string;
     filterAll: string;
     filterInStock: string;
     filterUpcoming: string;
-    filterWaitlist: string;
     dummyBadge: string;
-    dummyNotice: string;
     sizeLabel: string;
     buyButton: string;
     preOrderButton: string;
-    interestButton: string;
     dummyBuyNotice: string;
     dummyPreOrderNotice: string;
     decantCount: string;
@@ -1983,6 +1922,7 @@ export const translations: Record<Locale, Translations> = {
       library: 'Pustaka',
       diary: 'Jurnal',
       catalog: 'Katalog',
+      discover: 'Temukan',
       tryItFirst: 'Coba Dulu',
       profile: 'Profil',
       bag: 'Bag',
@@ -2034,8 +1974,6 @@ export const translations: Record<Locale, Translations> = {
       libraryWearingTitle: 'Rak Sedang Dipakai Kosong',
       libraryWearingBody: 'Rakmu masih kosong. Tambahkan parfum yang sedang kamu pakai.',
       libraryWearingCta: 'Cari Parfum',
-      libraryWishlistTitle: 'Wishlist Masih Kosong',
-      libraryWishlistBody: 'Wishlist kamu masih kosong. Jelajahi parfum yang ingin kamu coba.',
       libraryWishlistCta: 'Jelajahi Katalog',
       libraryFavoritesTitle: 'Belum Ada Favorit',
       libraryFavoritesBody: 'Belum ada parfum favorit. Tandai botol yang kamu sukai dengan hati.',
@@ -2112,7 +2050,6 @@ export const translations: Record<Locale, Translations> = {
       buyOfficialShopee: 'Beli di Shopee Mall',
       buyOfficialTokopedia: 'Beli di Tokopedia',
       affiliateDisclosure: 'Kami dapat memperoleh komisi jika kamu membeli melalui tautan di atas. Komisi tidak pernah memengaruhi Match Score atau peringkat rekomendasi kami.',
-      wantToTry: 'Ingin Coba (Waitlist)',
       hampirHabis: 'Hampir habis'
     },
     finder: {
@@ -2170,7 +2107,6 @@ export const translations: Record<Locale, Translations> = {
       matchPercent: '{0}% cocok',
       finderButton: 'Temukan',
       finderButtonAria: 'Buka kuis Finder',
-      tryItFirstWaitlistButton: 'Coba Dulu (Daftar Tunggu Sampel)',
       closeDialog: 'Tutup dialog',
     },
     app: {
@@ -2196,7 +2132,6 @@ export const translations: Record<Locale, Translations> = {
       maksimal3ParfumDapatDibandingkanSecar: "Maksimal 3 parfum dapat dibandingkan secara bersamaan. Hapus salah satu terlebih dahulu.",
       dihapusDariWishlist: "Dihapus dari Wishlist",
       ditambahkanKeWishlist: "Ditambahkan ke Wishlist",
-      permintaanSampelDecantBerhasilDidaftar: "Permintaan sampel decant berhasil didaftarkan ke waiting list!",
       pesananSampel0BerhasilDibuatSimulasi: "Pesanan sampel #{0} berhasil dibuat (Simulasi)!",
       parfum0BerhasilDitambahkanKeKatalog: "Parfum \"{0}\" berhasil ditambahkan ke katalog!",
       parfum0BerhasilDiperbarui: "Parfum \"{0}\" berhasil diperbarui!",
@@ -2287,7 +2222,6 @@ export const translations: Record<Locale, Translations> = {
       tabAnalytics: '📊 Analitik & Funnel',
       tabCatalog: '📦 Katalog Parfum ({0})',
       tabReviews: '⭐ Moderasi Ulasan ({0} Pending)',
-      tabWaitlist: 'Daftar Tunggu ({0})',
       tabFlags: '🚩 Feature Flags',
       funnelTitle: 'Funnel Drop-off Kuis Scent Finder (FIND-01)',
       funnelSubtitle: 'Tingkat penyelesaian 7 pertanyaan kuis personalisasi wewangian',
@@ -2305,10 +2239,8 @@ export const translations: Record<Locale, Translations> = {
       seriesSprays: 'Total Semprotan (Wears)',
       seriesUsers: 'Pengguna Aktif',
       chart2Kicker: 'Pertumbuhan Platform & Ekosistem',
-      chart2Title: 'Tren Pertumbuhan Koleksi & Waitlist',
       chart2Subtitle: 'Pertumbuhan botol tersimpan di lemari vs permintaan decant sampel',
       seriesBottles: 'Botol Tersimpan',
-      seriesWaitlist: 'Permintaan Waitlist',
       clicksTitle: 'Log Klik Afiliasi Shopee / Tokopedia (AFF-02)',
       clicksSubtitle: 'Alur 302 redirect dengan header X-Robots-Tag noindex dan pencatatan parameter tracking',
       refresh: 'Segarkan',
@@ -2342,18 +2274,7 @@ export const translations: Record<Locale, Translations> = {
       confirmDeleteCancel: 'Batal',
       confirmDeleteReviewLabel: 'ulasan',
       cancelButton: 'Batal',
-      waitlistTitle: 'Daftar Tunggu Try It First',
-      waitlistSubtitle: 'Entri dari backend daftar tunggu. Hanya entri terkonfirmasi yang dihitung sebagai demand.',
-      registeredCount: '{0} Peminat Terdaftar',
       exportCsv: 'Ekspor CSV',
-      waitlistEmpty: 'Belum ada pendaftar daftar tunggu tercatat.',
-      waitlistConfirmed: 'Terkonfirmasi: {0}',
-      waitlistPending: 'Menunggu konfirmasi: {0}',
-      waitlistLoading: 'Memuat daftar tunggu…',
-      waitlistLoadError: 'Gagal memuat daftar tunggu.',
-      thSize: 'Ukuran',
-      thContact: 'Kontak',
-      thStatus: 'Status',
       flagsTitle: 'Pengaturan Feature Flags (ADM-10)',
       flagsSubtitle: 'Kendali fungsionalitas aplikasi secara dinamis tanpa proses deploy ulang.',
       flagsReadOnlyNote: 'Nilai di bawah ini adalah konfigurasi kode (bukan sakelar): perubahan memerlukan deploy baru.',
@@ -2378,7 +2299,6 @@ export const translations: Record<Locale, Translations> = {
       formSave: 'Simpan Perubahan',
       formAdd: 'Tambah ke Katalog',
       headerTitle: 'Pusat Kendali & Analitik Senstoria',
-      statWaitlistDemand: 'Demand Daftar Tunggu',
       thClickId: 'Click ID',
       thSource: 'Source Placement',
       thPerfumeBrand: 'Parfum & Brand',
@@ -2426,7 +2346,6 @@ export const translations: Record<Locale, Translations> = {
       navBrands: 'Brands',
       navProducts: 'Produk',
       navReviews: 'Moderasi Ulasan',
-      navWaitlist: 'Waitlist',
       navOrders: 'Pesanan',
       navShared: 'Cerita Dibagikan',
       navFlags: 'Feature Flags',
@@ -2435,9 +2354,9 @@ export const translations: Record<Locale, Translations> = {
       sidebarRole: 'Super Admin',
       productsComingSoon: 'Bagian Produk sedang dibangun — daftar decant Try It First akan tampil di sini.',
       productsTitle: 'Produk Decant (Try It First)',
-      productsSubtitle: 'Produk decant yang dijual Senstoria sendiri. Saat ini hanya Waitlist / Coming Soon.',
-      productsDummyNotice: 'Data dummy / pratinjau — bukan stok, harga, atau penawaran nyata. Daftar ini hanya untuk melihat tampilan produk decant; produk decant asli masih berstatus Waitlist / Coming Soon.',
-      productsRealStatus: 'Waitlist / Coming Soon',
+      productsSubtitle: 'Produk decant yang dijual Senstoria sendiri. Saat ini hanya Coming Soon.',
+      productsDummyNotice: 'Data dummy / pratinjau — bukan stok, harga, atau penawaran nyata. Daftar ini hanya untuk melihat tampilan produk decant; produk decant asli masih berstatus Coming Soon.',
+      productsRealStatus: 'Coming Soon',
       productsEmpty: 'Belum ada produk decant pratinjau.',
       productsThProduct: 'Produk',
       productsThSize: 'Ukuran',
@@ -2553,9 +2472,9 @@ export const translations: Record<Locale, Translations> = {
       navPromotions: 'Promotions',
       navAnalytics: 'Analytics',
       inventoryTitle: 'Inventory',
-      inventorySubtitle: 'Stok, pemesanan ulang, dan pembelian — Senstoria tidak menyimpan stok botol; decant Stage 1 hanya Waitlist / Coming Soon.',
+      inventorySubtitle: 'Stok, pemesanan ulang, dan pembelian — Senstoria tidak menyimpan stok botol; decant Stage 1 hanya Coming Soon.',
       inventoryLedgerTitle: 'Stock ledger',
-      inventoryLedgerBody: 'Belum ada catatan stok. Senstoria tidak menyimpan stok botol — katalog adalah daftar produk link afiliasi, dan decant masih berstatus Waitlist / Coming Soon.',
+      inventoryLedgerBody: 'Belum ada catatan stok. Senstoria tidak menyimpan stok botol — katalog adalah daftar produk link afiliasi, dan decant masih berstatus Coming Soon.',
       inventoryReorderTitle: 'Reorder queue',
       inventoryReorderBody: 'Belum ada antrean pemesanan ulang. Tidak ada stok yang dipantau, jadi tidak ada ambang pemesanan ulang.',
       inventoryPurchaseTitle: 'Purchase orders',
@@ -2600,7 +2519,7 @@ export const translations: Record<Locale, Translations> = {
       settingsTeamNote: 'Manajemen tim (undang/hapus admin) belum disiapkan — penambahan admin dilakukan lewat Firebase Console oleh founder.',
       settingsPaymentsTitle: 'Payments',
       settingsPaymentsBody: 'Pembayaran pesanan memakai Midtrans — saat ini dimatikan.',
-      settingsPaymentsNote: 'Founder menunda Midtrans (tanpa kunci, tanpa setup). Pesanan berbayar belum bisa dibuat; bag/cart hanya untuk decant Waitlist.',
+      settingsPaymentsNote: 'Founder menunda Midtrans (tanpa kunci, tanpa setup). Pesanan berbayar belum bisa dibuat; bag/cart hanya untuk decant.',
       settingsNotificationsTitle: 'Notifications',
       settingsNotificationsBody: 'Belum ada preferensi notifikasi yang dikonfigurasi. Bel notifikasi di header menampilkan state kosong sampai ada notifikasi.',
       settingsBillingTitle: 'Billing',
@@ -2676,34 +2595,6 @@ export const translations: Record<Locale, Translations> = {
       previewStateOffline: 'Offline',
       previewStateDestructive: 'Destruktif',
     },
-    tryItFirstModal: {
-      title: 'Daftar Tunggu Try It First',
-      subtitle: 'Pilih ukuran decant yang kamu minati. Konfirmasi lewat email diperlukan agar minatmu dihitung.',
-      sizeHeading: 'Pilih Ukuran Decant yang Diminati:',
-      sizeLabel5: '5 ml Decant',
-      sizeDesc5: '~75 semprot',
-      sizeLabel10: '10 ml Travel',
-      sizeDesc10: '~150 semprot',
-      emailLabel: 'Email Penerima Kabar:',
-      emailPlaceholder: 'kolektor@email.com',
-      phoneLabel: 'Nomor WhatsApp (+62, opsional):',
-      notifHeading: 'Prioritas Notifikasi:',
-      notifWhatsapp: 'WhatsApp',
-      notifEmail: 'Email',
-      notifBoth: 'Keduanya',
-      submitWaitlist: 'Daftar Antrean ({0} ml)',
-      submitting: 'Mendaftarkan…',
-      successTitle: 'Permintaan Tercatat!',
-      successBodyEmail: 'Kami mengirim tautan konfirmasi ke email kamu. Klik tautan itu agar minatmu dihitung sebagai permintaan terkonfirmasi.',
-      successBodyNoEmail: 'Entri kamu tercatat, tetapi email konfirmasi belum dapat dikirim karena layanan email belum aktif. Entri ini belum dihitung sebagai minat terkonfirmasi.',
-      alreadyTitle: 'Kamu Sudah Terdaftar',
-      alreadyBody: 'Email ini sudah terdaftar untuk parfum dan ukuran ini. Cek email kamu untuk tautan konfirmasi.',
-      errorBody: 'Pendaftaran gagal. Periksa email dan ukuran, lalu coba lagi.',
-      errorBackend: 'Layanan daftar tunggu belum dapat dihubungi. Coba lagi nanti.',
-      errorTimeout: 'Permintaan terlalu lama (lebih dari 20 detik). Periksa koneksimu lalu coba lagi.',
-      priceNote: 'Harga diumumkan saat peluncuran.',
-      closeWindow: 'Tutup Jendela',
-    },
     legalModal: {
       closeAria: 'Tutup jendela hukum',
       kicker: 'KEPATUHAN REGULASI & HUKUM INDONESIA',
@@ -2750,7 +2641,7 @@ export const translations: Record<Locale, Translations> = {
       privacyS4H: '4. Penyimpanan dan keamanan',
       privacyS4B: 'Data akun tersimpan selama akun Anda aktif. Jurnal (wear log dan cerita aroma) bersifat privat: tidak pernah ditampilkan kepada pengguna lain. Kami tidak menampilkan data pribadi Anda di halaman publik mana pun.',
       privacyS5H: '5. Pelacakan, Retensi & Catatan Pemrosesan',
-      privacyS5B: 'Senstoria tidak memakai pelacak pihak ketiga (tidak ada Google Analytics, Meta Pixel, atau sejenisnya). Satu-satunya pencatatan adalah klik afiliasi di server — tanpa identitas pengguna — dan laporan error yang telah disanitasi: alamat email, token, kata sandi, dan URL berisi rahasia tidak pernah dikirim. Data akun disimpan selama akun aktif; setelah penghapusan, dokumen Firestore pengguna dan akun login dihapus. Pengecualian: entri waitlist dikunci hash dan hanya dapat dibaca admin, sehingga penghapusan waitlist memerlukan permintaan ke dpo@senstoria.id; klik afiliasi tidak terkait pengguna sehingga tidak ada yang perlu dihapus.',
+      privacyS5B: 'Senstoria tidak memakai pelacak pihak ketiga (tidak ada Google Analytics, Meta Pixel, atau sejenisnya). Satu-satunya pencatatan adalah klik afiliasi di server — tanpa identitas pengguna — dan laporan error yang telah disanitasi: alamat email, token, kata sandi, dan URL berisi rahasia tidak pernah dikirim. Data akun disimpan selama akun aktif; setelah penghapusan, dokumen Firestore pengguna dan akun login dihapus. Klik afiliasi tidak terkait pengguna sehingga tidak ada yang perlu dihapus.',
       // Fase N10 (C-05): kebijakan cookie sebagai bagian ke-6 Privasi.
       privacyS6H: '6. Cookie',
       privacyS6B: 'Senstoria tidak memakai cookie pelacak pihak ketiga (tanpa Google Analytics, Meta Pixel, atau sejenisnya). Penyimpanan di perangkatmu hanya dipakai agar aplikasi berfungsi: sesi masuk, pilihan bahasa, status onboarding, wishlist, dan keranjang decant. Menghapus data aplikasi di perangkatmu akan menghapus simpanan lokal ini.',
@@ -2782,8 +2673,6 @@ export const translations: Record<Locale, Translations> = {
       faqA3: 'Brand resmi tidak menyatakan field tersebut, jadi kami menampilkannya kosong. Kami tidak menebak notes, family, ketahanan, atau occasion dari listing marketplace.',
       faqQ4: 'Apakah Jurnal saya privat?',
       faqA4: 'Ya. Wear log dan cerita aroma hanya terlihat oleh Anda. Ulasan berbeda: ulasan tampil publik hanya setelah disetujui moderasi.',
-      faqQ5: 'Bagaimana cara kerja daftar tunggu Try It First?',
-      faqA5: 'Anda mendaftarkan email untuk satu parfum dan ukuran (5/10 ml). Kami mengirim tautan konfirmasi ke email Anda; entri baru dihitung sebagai minat terkonfirmasi setelah Anda mengklik tautan itu. Harga diumumkan saat peluncuran.',
       faqQ6: 'Bagaimana cara mengekspor atau menghapus data saya?',
       faqA6: 'Ekspor JSON tersedia lewat menu Hak Data di aplikasi. Penghapusan data akun dapat diajukan lewat email DPO (dpo@senstoria.id); penghapusan server penuh sedang disiapkan untuk tahap beta.',
       faqQ7: 'Apakah Senstoria menjual parfum?',
@@ -2831,7 +2720,6 @@ export const translations: Record<Locale, Translations> = {
       opsiPembelianRepurchaseResmi: "Opsi Pembelian & Repurchase Resmi",
       opsiPembelianKatalog: 'Opsi Pembelian',
       beliDiEcommerce: 'Beli di E-Commerce',
-      cobaDuluGabungWaitlist: 'Try It First — Gabung Waitlist',
       hargaReferensi: "Harga Referensi:",
       pilihMitraMarketplaceResmi: "Pilih Mitra Marketplace Resmi:",
       beliResmiDiShopeeMall: "Beli Resmi di Shopee Mall",
@@ -2989,19 +2877,12 @@ export const translations: Record<Locale, Translations> = {
       valuasiKoleksi: "Valuasi Koleksi",
       tambahBotolKeLemari: "Tambah Botol ke Lemari",
       sedangDipakai: "Sedang Dipakai",
-      inginDicobaWishlist: "Wishlist",
       favorit2: "Favorit",
       kenanganBotolHabis: "Kenangan & Botol Habis",
       dashboardScentDna: "Analisis Scent DNA",
-      waitlistShelfTitle: "Waitlist",
       shelfButtonWearing: "Dipakai",
-      shelfButtonWishlist: "Diinginkan",
-      shelfButtonWaitlist: "Dinanti",
       shelfButtonFavorites: "Disukai",
       shelfButtonMemories: "Kenangan",
-      waitlistShelfBody: "Daftar decant yang ingin kamu coba. Entri daftar tunggu decant dikonfirmasi lewat email dan saat ini belum ditampilkan per pengguna di rak ini — entri tersebut dikunci hash dan hanya dapat dibaca admin demi privasi.",
-      waitlistShelfNote: "Untuk bergabung, buka parfum di Katalog atau Detail lalu pakai tombol Coba Dulu. Setelah bergabung, konfirmasi dikirim lewat email.",
-      waitlistShelfCta: "Jelajahi Katalog",
       botolAktifYangSaatIniTersediaDiMeja: "Botol aktif yang saat ini tersedia di meja rias atau lemari aromamu. Klik \"Catat Semprot\" untuk melacak pengurangan volume secara otomatis.",
       bukaBukuHarianCerita: "Buka Buku Harian & Cerita →",
       menipis20: "Menipis (≤20%)",
@@ -3012,7 +2893,6 @@ export const translations: Record<Locale, Translations> = {
       sudahPunyaPindahKeLemari: "Sudah Punya (Pindah ke Lemari)",
       cobaDulu: "Coba Dulu",
       lihatDetail: "Lihat Detail",
-      openWishlist: "Buka Wishlist",
       wewangianYangMenjadiIdentitasKhasDan: "Wewangian yang menjadi identitas khas dan signature scent terbaik dalam rotasimu.",
       aromaKhasYangSelaluMemberiRasaTenang: "Aroma khas yang selalu memberi rasa tenang dan percaya diri setiap hari.",
       catatanDiary: "Catatan diary",
@@ -3078,6 +2958,19 @@ export const translations: Record<Locale, Translations> = {
       sizeSheetTitle: 'Ukuran — {0}',
       sizeSheetSubtitle: 'Pilih ukuran botol sebelum masuk Lemari.',
       addToLibrary: 'Tambahkan ke Lemari',
+    },
+    // Discover (Des 2026) — hub penemuan: 4 kartu ke layar yang sudah ada.
+    discoverView: {
+      title: 'Temukan',
+      intro: 'Semua jalan menemukan aroma yang cocok — kuis, kurator, coba decant, dan daftar parfum yang ingin kamu coba.',
+      curatorTitle: 'Tanya Kurator',
+      curatorBody: 'Tanya soal aroma dengan kata-katamu sendiri. Kurator memandu ke Finder — ia tidak memilih produk dan tidak mengubah skor.',
+      finderTitle: 'Scent Finder',
+      finderBody: 'Jawab kuis singkat dan lihat % kecocokan parfum dengan seleramu.',
+      tryItFirstTitle: 'Coba Dulu',
+      tryItFirstBody: 'Lihat decant 5 ml atau 10 ml yang akan hadir. Harga diumumkan saat peluncuran.',
+      wishlistTitle: 'Wishlist',
+      wishlistBody: 'Daftar parfum yang ingin kamu coba.',
     },
     curatorView: {
       title: 'Tanya Kurator',
@@ -3639,7 +3532,6 @@ export const translations: Record<Locale, Translations> = {
       diWishlist: "Di Wishlist",
       simpanWishlist: "Simpan Wishlist",
       diKomparasi: "Di Komparasi",
-      cobaSampleDulu: "Coba Sample Dulu",
       lihatDetailSpecs: "Lihat Detail Specs",
       beliResmiDiShopeeMall: "Beli Resmi di Shopee Mall",
       alternatifTerkualifikasi: "Alternatif Terkualifikasi",
@@ -3709,7 +3601,7 @@ export const translations: Record<Locale, Translations> = {
       pyramidBaseShort: 'Base:',
     },
     tryItFirstView: {
-      kicker: 'TRY IT FIRST · DAFTAR TUNGGU',
+      kicker: 'TRY IT FIRST',
       title: 'Coba Dulu Sebelum Memutuskan',
       subtitle: 'Daftarkan minatmu untuk decant 5 ml atau 10 ml dari parfum katalog. Konfirmasi lewat email diperlukan agar minatmu dihitung.',
       pillar1Title: 'Daftar Minat',
@@ -3718,37 +3610,23 @@ export const translations: Record<Locale, Translations> = {
       pillar2Body: 'Klik tautan konfirmasi di email kamu agar minatmu dihitung.',
       pillar3Title: 'Kabar Saat Batch Dibuka',
       pillar3Body: 'Kami memberi kabar lewat kontak yang kamu daftarkan saat batch dibuka.',
-      publishedCount: '{0} parfum tersedia untuk daftar tunggu',
-      emptyCatalog: 'Belum ada parfum yang diterbitkan untuk daftar tunggu.',
       notesLabel: 'Aroma utama:',
       priceNote: 'Harga diumumkan saat peluncuran.',
       detailButton: 'Lihat Detail',
-      joinButton: 'Daftar Antrean',
       tabListLabel: 'Kategori Try It First',
       tabFeed: 'Feed',
       tabInStock: 'In Stock',
       tabUpcoming: 'Upcoming',
-      tabWaitlist: 'Waitlist',
-      decantComingSoonLabel: 'Decant · Daftar Tunggu · Segera Hadir',
-      inStockEmptyTitle: 'Belum ada decant tersedia',
-      inStockEmptyBody: 'Decant hanya dijual setelah Stage 2 Try It First dibuka. Saat ini semua decant masih berstatus Daftar Tunggu / Segera Hadir — belum ada stok, harga, atau pembelian decant di sini.',
-      upcomingIntro: 'Decant di bawah ini masih berstatus Daftar Tunggu / Segera Hadir. Sebuah decant baru pindah ke In Stock bila dua syarat terpenuhi: jumlah daftar tunggu memenuhi kuota minimum DAN botol penuh sudah dipesan Senstoria dari brand. Tidak ada tanggal, jumlah, atau klaim pemenuhan syarat untuk parfum mana pun di halaman ini.',
-      waitlistTitle: 'Daftar tunggu kamu belum bisa ditampilkan di sini',
-      waitlistBody: 'Entri daftar tunggu tidak bisa dibaca langsung oleh aplikasi — hanya admin yang bisa mengaksesnya, dan belum ada endpoint untuk menampilkan entri milikmu sendiri. Karena itu halaman ini tidak menampilkan daftar, jumlah, atau progres apa pun. Untuk mendaftar, kembali ke Feed dan tekan Daftar Antrean pada parfum yang kamu minati, lalu konfirmasi lewat email agar minatmu dihitung.',
-      waitlistBackButton: 'Kembali ke Feed',
       searchPlaceholder: 'Cari decant, brand, atau notes…',
       filterListLabel: 'Filter status decant',
       // Fase N9 (U-14): label filter kini Indonesia (dulu chip EN).
       filterAll: 'Semua Decant',
       filterInStock: 'Tersedia',
       filterUpcoming: 'Segera Hadir',
-      filterWaitlist: 'Daftar Tunggu',
       dummyBadge: 'Dummy',
-      dummyNotice: 'Kartu di bawah ini adalah dummy preview UI — bukan stok, harga, atau penawaran nyata. Data decant nyata tetap berstatus Daftar Tunggu / Segera Hadir.',
       sizeLabel: 'Decant {0} ml',
       buyButton: 'Buy',
       preOrderButton: 'Pre-Order',
-      interestButton: 'Interest',
       dummyBuyNotice: 'Ini kartu dummy preview — checkout decant belum tersedia, jadi tidak ada pembelian, pesanan, atau stok yang dibuat dari tombol ini.',
       dummyPreOrderNotice: 'Ini kartu dummy preview — pre-order decant belum tersedia, jadi tidak ada pesanan atau antrean yang dibuat dari tombol ini.',
       decantCount: '{0} decant dummy ditampilkan',
@@ -4342,6 +4220,7 @@ export const translations: Record<Locale, Translations> = {
       library: 'Library',
       diary: 'Journal',
       catalog: 'Catalog',
+      discover: 'Discover',
       tryItFirst: 'Try it First',
       profile: 'Profile',
       bag: 'Bag',
@@ -4393,8 +4272,6 @@ export const translations: Record<Locale, Translations> = {
       libraryWearingTitle: 'No bottles in rotation',
       libraryWearingBody: "Your shelf is empty. Add a perfume you're wearing now.",
       libraryWearingCta: 'Find a Perfume',
-      libraryWishlistTitle: 'Your wishlist is empty',
-      libraryWishlistBody: "Your wishlist is empty. Explore perfumes you'd like to try.",
       libraryWishlistCta: 'Browse Catalog',
       libraryFavoritesTitle: 'No favorites yet',
       libraryFavoritesBody: 'No favorite perfumes yet. Mark bottles you love with a heart.',
@@ -4471,7 +4348,6 @@ export const translations: Record<Locale, Translations> = {
       buyOfficialShopee: 'Buy on Shopee Mall',
       buyOfficialTokopedia: 'Buy on Tokopedia',
       affiliateDisclosure: 'We may earn a commission if you purchase through these links. It never changes your Match Score or recommendation ranking.',
-      wantToTry: 'Want to Try (Waitlist)',
       hampirHabis: 'Almost empty'
     },
     finder: {
@@ -4529,7 +4405,6 @@ export const translations: Record<Locale, Translations> = {
       matchPercent: '{0}% match',
       finderButton: 'Finder',
       finderButtonAria: 'Open the Finder quiz',
-      tryItFirstWaitlistButton: 'Try It First (Sample Waitlist)',
       closeDialog: 'Close dialog',
     },
     app: {
@@ -4555,7 +4430,6 @@ export const translations: Record<Locale, Translations> = {
       maksimal3ParfumDapatDibandingkanSecar: "You can compare up to 3 perfumes. Remove one to add another.",
       dihapusDariWishlist: "Removed from Wishlist",
       ditambahkanKeWishlist: "Added to Wishlist",
-      permintaanSampelDecantBerhasilDidaftar: "Decant sample waitlist entry submitted!",
       pesananSampel0BerhasilDibuatSimulasi: "Sample order #{0} placed (Simulation)!",
       parfum0BerhasilDitambahkanKeKatalog: "Perfume \"{0}\" added to catalog!",
       parfum0BerhasilDiperbarui: "Perfume \"{0}\" updated!",
@@ -4646,7 +4520,6 @@ export const translations: Record<Locale, Translations> = {
       tabAnalytics: '📊 Analytics & Funnel',
       tabCatalog: '📦 Perfume Catalog ({0})',
       tabReviews: '⭐ Review Moderation ({0} Pending)',
-      tabWaitlist: 'Waitlist ({0})',
       tabFlags: '🚩 Feature Flags',
       funnelTitle: 'Scent Finder Quiz Funnel Drop-off (FIND-01)',
       funnelSubtitle: 'Completion rate for the 7 fragrance personalization quiz questions',
@@ -4664,10 +4537,8 @@ export const translations: Record<Locale, Translations> = {
       seriesSprays: 'Total Sprays (Wears)',
       seriesUsers: 'Active Users',
       chart2Kicker: 'Platform & Ecosystem Growth',
-      chart2Title: 'Collection & Waitlist Growth Trend',
       chart2Subtitle: 'Growth of bottles stored in wardrobes vs sample decant requests',
       seriesBottles: 'Bottles Stored',
-      seriesWaitlist: 'Waitlist Requests',
       clicksTitle: 'Shopee / Tokopedia Affiliate Click Log (AFF-02)',
       clicksSubtitle: '302 redirect flow with X-Robots-Tag noindex header and tracking parameter logging',
       refresh: 'Refresh',
@@ -4701,18 +4572,7 @@ export const translations: Record<Locale, Translations> = {
       confirmDeleteCancel: 'Cancel',
       confirmDeleteReviewLabel: 'review',
       cancelButton: 'Cancel',
-      waitlistTitle: 'Try It First Waitlist',
-      waitlistSubtitle: 'Entries from the waitlist backend. Only confirmed entries count as demand.',
-      registeredCount: '{0} Registered Applicants',
       exportCsv: 'Export CSV',
-      waitlistEmpty: 'No waitlist registrants recorded yet.',
-      waitlistConfirmed: 'Confirmed: {0}',
-      waitlistPending: 'Awaiting confirmation: {0}',
-      waitlistLoading: 'Loading waitlist…',
-      waitlistLoadError: 'Failed to load the waitlist.',
-      thSize: 'Size',
-      thContact: 'Contact',
-      thStatus: 'Status',
       flagsTitle: 'Feature Flag Settings (ADM-10)',
       flagsSubtitle: 'Control app functionality dynamically without redeploying.',
       flagsReadOnlyNote: 'Values below are code configuration (not switches): changes require a new deployment.',
@@ -4737,7 +4597,6 @@ export const translations: Record<Locale, Translations> = {
       formSave: 'Save Changes',
       formAdd: 'Add to Catalog',
       headerTitle: 'Senstoria Control Center & Analytics',
-      statWaitlistDemand: 'Waitlist Demand',
       thClickId: 'Click ID',
       thSource: 'Source Placement',
       thPerfumeBrand: 'Perfume & Brand',
@@ -4785,7 +4644,6 @@ export const translations: Record<Locale, Translations> = {
       navBrands: 'Brands',
       navProducts: 'Products',
       navReviews: 'Review Moderation',
-      navWaitlist: 'Waitlist',
       navOrders: 'Orders',
       navShared: 'Shared Stories',
       navFlags: 'Feature Flags',
@@ -4794,9 +4652,9 @@ export const translations: Record<Locale, Translations> = {
       sidebarRole: 'Super Admin',
       productsComingSoon: 'The Products section is being built — the Try It First decant list will appear here.',
       productsTitle: 'Decant Products (Try It First)',
-      productsSubtitle: 'Decant products sold by Senstoria itself. Currently Waitlist / Coming Soon only.',
-      productsDummyNotice: 'Dummy / preview data — not real stock, prices, or offers. This list only previews how decant products look; real decant products are still Waitlist / Coming Soon.',
-      productsRealStatus: 'Waitlist / Coming Soon',
+      productsSubtitle: 'Decant products sold by Senstoria itself. Currently Coming Soon only.',
+      productsDummyNotice: 'Dummy / preview data — not real stock, prices, or offers. This list only previews how decant products look; real decant products are still Coming Soon.',
+      productsRealStatus: 'Coming Soon',
       productsEmpty: 'No decant preview products yet.',
       productsThProduct: 'Product',
       productsThSize: 'Size',
@@ -4912,9 +4770,9 @@ export const translations: Record<Locale, Translations> = {
       navPromotions: 'Promotions',
       navAnalytics: 'Analytics',
       inventoryTitle: 'Inventory',
-      inventorySubtitle: 'Stock, reorders, and purchasing — Senstoria holds no bottle stock; Stage 1 decants are Waitlist / Coming Soon only.',
+      inventorySubtitle: 'Stock, reorders, and purchasing — Senstoria holds no bottle stock; Stage 1 decants are Coming Soon only.',
       inventoryLedgerTitle: 'Stock ledger',
-      inventoryLedgerBody: 'No stock records yet. Senstoria holds no bottle stock — the catalog is an affiliate-link product list, and decants are still Waitlist / Coming Soon.',
+      inventoryLedgerBody: 'No stock records yet. Senstoria holds no bottle stock — the catalog is an affiliate-link product list, and decants are still Coming Soon.',
       inventoryReorderTitle: 'Reorder queue',
       inventoryReorderBody: 'No reorder queue yet. No stock is tracked, so there is no reorder threshold.',
       inventoryPurchaseTitle: 'Purchase orders',
@@ -4959,7 +4817,7 @@ export const translations: Record<Locale, Translations> = {
       settingsTeamNote: 'Team management (invite/remove admins) is not set up yet — admins are added via Firebase Console by the founder.',
       settingsPaymentsTitle: 'Payments',
       settingsPaymentsBody: 'Order payments use Midtrans — currently disabled.',
-      settingsPaymentsNote: 'The founder postponed Midtrans (no keys, no setup). Paid orders cannot be created yet; the bag/cart is for Waitlist decants only.',
+      settingsPaymentsNote: 'The founder postponed Midtrans (no keys, no setup). Paid orders cannot be created yet; the bag/cart is for decants only.',
       settingsNotificationsTitle: 'Notifications',
       settingsNotificationsBody: 'No notification preferences configured yet. The header bell shows an empty state until there are notifications.',
       settingsBillingTitle: 'Billing',
@@ -5035,34 +4893,6 @@ export const translations: Record<Locale, Translations> = {
       previewStateOffline: 'Offline',
       previewStateDestructive: 'Destructive',
     },
-    tryItFirstModal: {
-      title: 'Try It First Waitlist',
-      subtitle: 'Choose the decant size you are interested in. Email confirmation is required for your interest to count.',
-      sizeHeading: 'Choose the decant size you are interested in:',
-      sizeLabel5: '5 ml Decant',
-      sizeDesc5: '~75 sprays',
-      sizeLabel10: '10 ml Travel',
-      sizeDesc10: '~150 sprays',
-      emailLabel: 'Email for updates:',
-      emailPlaceholder: 'collector@email.com',
-      phoneLabel: 'WhatsApp number (+62, optional):',
-      notifHeading: 'Notification preference:',
-      notifWhatsapp: 'WhatsApp',
-      notifEmail: 'Email',
-      notifBoth: 'Both',
-      submitWaitlist: 'Join Waitlist ({0} ml)',
-      submitting: 'Registering…',
-      successTitle: 'Request Recorded!',
-      successBodyEmail: 'We sent a confirmation link to your email. Click that link for your interest to count as a confirmed request.',
-      successBodyNoEmail: 'Your entry is recorded, but the confirmation email could not be sent because the email service is not active yet. This entry does not yet count as confirmed interest.',
-      alreadyTitle: 'You Are Already Registered',
-      alreadyBody: 'This email is already registered for this perfume and size. Check your email for the confirmation link.',
-      errorBody: 'Registration failed. Check your email and size, then try again.',
-      errorBackend: 'The waitlist service could not be reached. Try again later.',
-      errorTimeout: 'The request took too long (over 20 seconds). Check your connection and try again.',
-      priceNote: 'Prices announced at launch.',
-      closeWindow: 'Close Window',
-    },
     legalModal: {
       closeAria: 'Close the legal window',
       kicker: 'INDONESIAN REGULATORY & LEGAL COMPLIANCE',
@@ -5109,7 +4939,7 @@ export const translations: Record<Locale, Translations> = {
       privacyS4H: '4. Storage and security',
       privacyS4B: 'Account data is stored while your account is active. Your Journal (wear logs and scent stories) is private: it is never shown to other users. We do not display your personal data on any public page.',
       privacyS5H: '5. Tracking, Retention & Processing Notes',
-      privacyS5B: 'Senstoria uses no third-party trackers (no Google Analytics, Meta Pixel, or similar). The only logging is server-side affiliate clicks — with no user identity — and sanitized error reports: email addresses, tokens, passwords, and secret-bearing URLs are never sent. Account data is kept while the account is active; after deletion, the user\'s Firestore documents and login account are deleted. Exceptions: waitlist entries are hash-keyed and admin-read-only, so waitlist erasure needs a request to dpo@senstoria.id; affiliate clicks are not user-linked, so there is nothing to erase there.',
+      privacyS5B: 'Senstoria uses no third-party trackers (no Google Analytics, Meta Pixel, or similar). The only logging is server-side affiliate clicks — with no user identity — and sanitized error reports: email addresses, tokens, passwords, and secret-bearing URLs are never sent. Account data is kept while the account is active; after deletion, the user\'s Firestore documents and login account are deleted. Affiliate clicks are not user-linked, so there is nothing to erase there.',
       // Fase N10 (C-05): cookie policy as Privacy section 6.
       privacyS6H: '6. Cookies',
       privacyS6B: 'Senstoria uses no third-party tracking cookies (no Google Analytics, Meta Pixel, or similar). Storage on your device is only used to make the app work: your sign-in session, language choice, onboarding status, wishlist, and decant bag. Clearing the app data on your device removes this local storage.',
@@ -5141,8 +4971,6 @@ export const translations: Record<Locale, Translations> = {
       faqA3: 'The official brand does not state that field, so we show it empty. We never guess notes, family, longevity, or occasion from marketplace listings.',
       faqQ4: 'Is my Journal private?',
       faqA4: 'Yes. Wear logs and scent stories are visible only to you. Reviews are different: a review appears publicly only after moderation approval.',
-      faqQ5: 'How does the Try It First waitlist work?',
-      faqA5: 'You register your email for one perfume and size (5/10 ml). We send a confirmation link to your email; an entry only counts as confirmed interest after you click that link. Prices are announced at launch.',
       faqQ6: 'How do I export or delete my data?',
       faqA6: 'JSON export is available through the in-app Data Rights menu. Account data erasure can be requested via the DPO email (dpo@senstoria.id); full server-side erasure is being prepared for the beta stage.',
       faqQ7: 'Does Senstoria sell perfumes?',
@@ -5190,7 +5018,6 @@ export const translations: Record<Locale, Translations> = {
       opsiPembelianRepurchaseResmi: "Official Purchase & Repurchase Options",
       opsiPembelianKatalog: 'Buy Options',
       beliDiEcommerce: 'Buy in E-Commerce',
-      cobaDuluGabungWaitlist: 'Try It First — Join Waitlist',
       hargaReferensi: "Reference Price:",
       pilihMitraMarketplaceResmi: "Select Official Marketplace Partner:",
       beliResmiDiShopeeMall: "Buy on Shopee Mall",
@@ -5348,19 +5175,12 @@ export const translations: Record<Locale, Translations> = {
       valuasiKoleksi: "Total Value",
       tambahBotolKeLemari: "Add Bottle to Shelf",
       sedangDipakai: "Currently Wearing",
-      inginDicobaWishlist: "Wishlist",
       favorit2: "Favorites",
       kenanganBotolHabis: "Memories & Empties",
       dashboardScentDna: "Scent DNA Analysis",
-      waitlistShelfTitle: "Waitlist",
       shelfButtonWearing: "Wearing",
-      shelfButtonWishlist: "Wishlist",
-      shelfButtonWaitlist: "Waitlist",
       shelfButtonFavorites: "Favorites",
       shelfButtonMemories: "Memories",
-      waitlistShelfBody: "Decants you want to try. Decant waitlist entries are confirmed by email and are not yet listed per user on this shelf — entries are hash-locked and admin-read-only for privacy.",
-      waitlistShelfNote: "To join, open a perfume in Catalog or Detail and use the Try It First button. After joining, a confirmation is sent by email.",
-      waitlistShelfCta: "Browse Catalog",
       botolAktifYangSaatIniTersediaDiMeja: "Active bottles in your current fragrance rotation. Tap \"Log Wear\" to automatically track bottle level depletion.",
       bukaBukuHarianCerita: "Open Scent Diary & Journal →",
       menipis20: "Low (≤20%)",
@@ -5371,7 +5191,6 @@ export const translations: Record<Locale, Translations> = {
       sudahPunyaPindahKeLemari: "Add to Collection",
       cobaDulu: "Try First",
       lihatDetail: "View Detail",
-      openWishlist: "Open Wishlist",
       wewangianYangMenjadiIdentitasKhasDan: "Fragrances marked as your signature favourites, carrying higher weight in your Scent DNA.",
       aromaKhasYangSelaluMemberiRasaTenang: "A signature companion that brings effortless presence and calm throughout the day.",
       catatanDiary: "Why I love it",
@@ -5437,6 +5256,19 @@ export const translations: Record<Locale, Translations> = {
       sizeSheetTitle: 'Size — {0}',
       sizeSheetSubtitle: 'Choose a bottle size before adding it to your Collection.',
       addToLibrary: 'Add to Collection',
+    },
+    // Discover (Dec 2026) — discovery hub: 4 cards to existing screens.
+    discoverView: {
+      title: 'Discover',
+      intro: 'Every way to find a scent that fits — the quiz, the curator, decant trials, and the perfumes you want to try.',
+      curatorTitle: 'Ask the Curator',
+      curatorBody: 'Ask about scent in your own words. The curator guides you to Finder — it never picks a product and never changes a score.',
+      finderTitle: 'Scent Finder',
+      finderBody: 'Answer a short quiz and see each perfume’s match % for your taste.',
+      tryItFirstTitle: 'Try it First',
+      tryItFirstBody: 'Preview upcoming 5 ml or 10 ml decants. Price announced at launch.',
+      wishlistTitle: 'Wishlist',
+      wishlistBody: 'Perfumes you want to try.',
     },
     curatorView: {
       title: 'Ask the Curator',
@@ -5998,7 +5830,6 @@ export const translations: Record<Locale, Translations> = {
       diWishlist: "Wishlisted",
       simpanWishlist: "Add to Wishlist",
       diKomparasi: "Compared",
-      cobaSampleDulu: "Try Sample First",
       lihatDetailSpecs: "View Full Specs",
       beliResmiDiShopeeMall: "Buy Official on Shopee",
       alternatifTerkualifikasi: "Qualified Alternatives",
@@ -6068,7 +5899,7 @@ export const translations: Record<Locale, Translations> = {
       pyramidBaseShort: 'Base:',
     },
     tryItFirstView: {
-      kicker: 'TRY IT FIRST · WAITLIST',
+      kicker: 'TRY IT FIRST',
       title: 'Try Before You Decide',
       subtitle: 'Register your interest for 5 ml or 10 ml decants from catalog perfumes. Email confirmation is required for your interest to count.',
       pillar1Title: 'Register Interest',
@@ -6077,36 +5908,22 @@ export const translations: Record<Locale, Translations> = {
       pillar2Body: 'Click the confirmation link in your email for your interest to count.',
       pillar3Title: 'News When a Batch Opens',
       pillar3Body: 'We notify you through your registered contact when a batch opens.',
-      publishedCount: '{0} perfumes open for the waitlist',
-      emptyCatalog: 'No published perfumes are open for the waitlist yet.',
       notesLabel: 'Key notes:',
       priceNote: 'Prices announced at launch.',
       detailButton: 'View Detail',
-      joinButton: 'Join Waitlist',
       tabListLabel: 'Try It First categories',
       tabFeed: 'Feed',
       tabInStock: 'In Stock',
       tabUpcoming: 'Upcoming',
-      tabWaitlist: 'Waitlist',
-      decantComingSoonLabel: 'Decant · Waitlist · Coming Soon',
-      inStockEmptyTitle: 'No decants available yet',
-      inStockEmptyBody: 'Decants are only sold once Stage 2 of Try It First opens. Right now every decant is still Waitlist / Coming Soon — there is no stock, price, or decant purchase here.',
-      upcomingIntro: 'The decants below are still Waitlist / Coming Soon. A decant only moves to In Stock when two conditions are met: the waitlist meets its minimum quota AND Senstoria has ordered the full bottle from the brand. There is no date, count, or claim that either condition is met for any perfume on this page.',
-      waitlistTitle: 'Your waitlist cannot be shown here yet',
-      waitlistBody: 'Waitlist entries cannot be read directly by the app — only admins can access them, and there is no endpoint to show your own entries yet. That is why this page shows no list, count, or progress. To join, go back to the Feed and press Join Waitlist on a perfume you are interested in, then confirm by email so your interest counts.',
-      waitlistBackButton: 'Back to Feed',
       searchPlaceholder: 'Search decant, brand, or notes…',
       filterListLabel: 'Decant status filter',
       filterAll: 'All Decant',
       filterInStock: 'In-Stock',
       filterUpcoming: 'Upcoming',
-      filterWaitlist: 'Waitlist',
       dummyBadge: 'Dummy',
-      dummyNotice: 'The cards below are dummy UI previews — not real stock, prices, or offers. Real decant data is still Waitlist / Coming Soon.',
       sizeLabel: 'Decant {0} ml',
       buyButton: 'Buy',
       preOrderButton: 'Pre-Order',
-      interestButton: 'Interest',
       dummyBuyNotice: 'This is a dummy preview card — decant checkout is not available yet, so no purchase, order, or stock was created by this button.',
       dummyPreOrderNotice: 'This is a dummy preview card — decant pre-order is not available yet, so no order or queue entry was created by this button.',
       decantCount: '{0} dummy decants shown',

@@ -645,7 +645,6 @@ describe('Phase 8 Hardening: Compliance, Shipping, Payment & Accessibility Invar
       senstoria_wear_logs: JSON.stringify([{ id: 'w_1', user_id: 'usr_99' }]),
       senstoria_scent_stories: JSON.stringify([{ id: 's_1', user_id: 'usr_99' }]),
       senstoria_quiz_answers: JSON.stringify({ primaryFamily: 'Woody' }),
-      senstoria_waitlist_entries: JSON.stringify([{ id: 'wl_1', email: 'delete-me@senstoria.id' }])
     };
 
     const keysToPurge = [
@@ -657,7 +656,6 @@ describe('Phase 8 Hardening: Compliance, Shipping, Payment & Accessibility Invar
       'senstoria_quiz_answers',
       'senstoria_saved_taste_profile',
       'senstoria_sample_orders',
-      'senstoria_waitlist_entries'
     ];
 
     // Simulate purge

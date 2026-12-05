@@ -43,7 +43,6 @@ describe('Admin audit log P0 (admin_actions, append-only)', () => {
     assert.strictEqual(ADMIN_ACTIONS.reviewReject, 'review.reject');
     assert.strictEqual(ADMIN_ACTIONS.reviewSoftDelete, 'review.soft_delete');
     assert.strictEqual(ADMIN_ACTIONS.sharedStoryRevoke, 'shared_story.revoke');
-    assert.strictEqual(ADMIN_ACTIONS.waitlistExportCsv, 'waitlist.export_csv');
     assert.strictEqual(ADMIN_ACTIONS.orderAdvance, 'order.advance');
     assert.strictEqual(ADMIN_ACTIONS.orderTracking, 'order.tracking');
   });
