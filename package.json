@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "test": "tsx --test src/lib/derivedCalculations.test.ts src/lib/scentScoring.test.ts src/lib/tryItFirst.test.ts src/lib/admin.test.ts src/lib/hardening.test.ts src/lib/sprint2.test.ts src/lib/sprint3.test.ts src/lib/waitlist.test.ts src/lib/authErrors.test.ts src/lib/catalogShop.test.ts src/lib/detailN4.test.ts src/lib/wishlistN5.test.ts src/lib/profileN6.test.ts src/lib/onboardingN7.test.ts src/lib/curatorN8.test.ts src/lib/decantCartN9.test.ts src/lib/senstoriaN10.test.ts src/lib/senstoriaN11.test.ts src/lib/senstoriaN12.test.ts src/lib/senstoriaN13.test.ts src/lib/username.test.ts src/lib/adminAudit.test.ts src/lib/catalogFirestore.test.ts src/lib/googleDrive.test.ts src/lib/sfpFamilies.test.ts src/lib/brands.test.ts",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "lint:design": "oxlint src --max-warnings 2072"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -19,15 +20,18 @@
     "lucide-react": "^0.546.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "react-is": "^19.3.1",
     "recharts": "^3.10.1",
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@shadcn/lint": "^0.2.5",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
+    "oxlint": "^1.96.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"

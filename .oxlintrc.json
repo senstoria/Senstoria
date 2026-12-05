@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": [
+    "@shadcn/lint"
+  ],
+  "rules": {
+    "shadcn/no-arbitrary-values": "warn",
+    "shadcn/no-inline-styles": "warn",
+    "shadcn/no-raw-colors": [
+      "warn",
+      {
+        "deny": [
+          "*-white",
+          "*-black"
+        ],
+        "message": "Use an Arah G theme color from src/index.css for \"{{className}}\"."
+      }
+    ],
+    "shadcn/no-restyle": [
+      "warn",
+      {
+        "allow": [
+          "layout"
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "shadcn": {
+      "note": "Senstoria Arah G: warna hanya dari token @theme di src/index.css (nilai yang sama di src/lib/palette.ts).",
+      "ui": "src/components"
+    }
+  },
+  "categories": {
+    "correctness": "off",
+    "nursery": "off",
+    "pedantic": "off",
+    "perf": "off",
+    "restriction": "off",
+    "style": "off",
+    "suspicious": "off"
+  }
+}
