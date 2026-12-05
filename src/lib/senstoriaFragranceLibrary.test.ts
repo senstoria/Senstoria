@@ -97,6 +97,21 @@ test('FragranceLibrary — rute /fragrancelibrary terdaftar di semua tempat wiri
   assert.ok(existsSync(path.join(__dirname, '../components/FragranceLibraryView.tsx')), 'file FragranceLibraryView.tsx tidak ada');
 });
 
+// ── Direct open harus sampai ke index.html (SPA) ──
+test('FragranceLibrary — vercel.json punya rewrite /fragrancelibrary/:path* → /index.html', () => {
+  // 5 Des 2026: /fragrancelibrary 404 di produksi karena rewrite ini
+  // tidak ada saat PR #128 merge — buka langsung jatuh ke 404 Vercel,
+  // bukan ke SPA. Tanpa catch-all (pola yang sama seperti /admin).
+  const vercel = JSON.parse(readFileSync(path.join(__dirname, '../../vercel.json'), 'utf-8')) as {
+    rewrites: { source: string; destination: string }[];
+  };
+  assert.ok(
+    vercel.rewrites.some(r => r.source === '/fragrancelibrary/:path*' && r.destination === '/index.html'),
+    'vercel.json harus punya rewrite /fragrancelibrary/:path* → /index.html',
+  );
+  assert.ok(!vercel.rewrites.some(r => r.source === '/:path*' || r.source === '/(.*)'), 'jangan tambah catch-all');
+});
+
 // ── Chrome: tanpa tab bar / header / footer / tray ──
 test('FragranceLibrary — chrome aplikasi disembunyikan (preseden sharedStory)', () => {
   const src = appSrc();
