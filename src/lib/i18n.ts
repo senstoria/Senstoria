@@ -1063,6 +1063,10 @@ export interface Translations {
     wishlistTitle: string;
     wishlistBody: string;
   };
+  fragranceLibrary: {
+    title: string;
+    subtitle: string;
+  };
   curatorView: {
     title: string;
     intro: string;
@@ -2980,6 +2984,10 @@ export const translations: Record<Locale, Translations> = {
       tryItFirstBody: 'Decant 5 ml / 10 ml — hadir saat peluncuran.',
       wishlistTitle: 'Wishlist',
       wishlistBody: 'Daftar parfum yang ingin kamu coba.',
+    },
+    fragranceLibrary: {
+      title: 'Fragrance Library',
+      subtitle: 'Katalog afiliasi — semua parfum terbit, beli resmi lewat Shopee dan Tokopedia.',
     },
     curatorView: {
       title: 'Tanya Kurator',
@@ -5283,6 +5291,10 @@ export const translations: Record<Locale, Translations> = {
       tryItFirstBody: 'Decant 5 ml / 10 ml — coming at launch.',
       wishlistTitle: 'Wishlist',
       wishlistBody: 'Perfumes you want to try.',
+    },
+    fragranceLibrary: {
+      title: 'Fragrance Library',
+      subtitle: 'Affiliate catalog — every published perfume, buy officially via Shopee and Tokopedia.',
     },
     curatorView: {
       title: 'Ask the Curator',
