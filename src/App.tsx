@@ -3354,7 +3354,15 @@ export default function App() {
         )}
 
         {/* ── MAIN VIEWPORT CONTENT (WCAG 2.1 AA Landmark) ── */}
-        <main id="main-content" tabIndex={-1} className={`flex-1 mx-auto w-full ${view === 'admin' ? 'p-0' : `px-4 md:px-6 lg:px-8 ${view === 'home' ? 'pt-3' : 'pt-8'} space-y-8 pb-36 lg:pb-12`} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus`}>
+        {/* pb bawah main: pb-36 (144px) adalah ruang alir di bawah footer,
+            BUKAN clearance tab bar — clearance itu hidup di wrapper luar
+            (pb-[calc(6rem+safe-area)], 96px + inset, lihat komentar di
+            atas) dan tidak disentuh. Di Discover, halaman hub yang pendek,
+            pb-36 menyisakan pita mati ~180px (audit P1-6, Des 2026), jadi
+            Discover memakai pb-20 (80px, −64px) — hanya Discover, layar
+            lain tetap pb-36. Mengurangi pb main tidak bisa menutupi footer:
+            footer berada di ATAS padding ini. */}
+        <main id="main-content" tabIndex={-1} className={`flex-1 mx-auto w-full ${view === 'admin' ? 'p-0' : `px-4 md:px-6 lg:px-8 ${view === 'home' ? 'pt-3' : 'pt-8'} space-y-8 ${view === 'discover' ? 'pb-20' : 'pb-36'} lg:pb-12`} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus`}>
           {/* Tahap 2 (§4): bar pratinjau `?state=…` + banner offline.
               Di luar container animasi layar supaya tidak ikut beranimasi
               ulang saat pindah tab. Banner tampil saat offline nyata
@@ -3877,6 +3885,7 @@ export default function App() {
               onDeleteBottle={handleDeleteBottle}
               onNavigateToDiary={() => setView('diary')}
               onNavigateToCatalog={() => setView('catalog')}
+              onNavigateToDiscover={() => setView('discover')}
               locale={locale}
               previewState={statePreview}
               onClearPreview={clearStatePreview}

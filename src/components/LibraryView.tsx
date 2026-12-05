@@ -147,6 +147,10 @@ interface LibraryViewProps {
   onDeleteBottle: (bottleId: string) => void;
   onNavigateToDiary?: () => void;
   onNavigateToCatalog?: () => void;
+  // Arah A Discover (Des 2026, P1-7): Wishlist pindah ke Discover —
+  // penunjuk dari Pustaka supaya pengguna lama tetap menemukannya.
+  // Opsional agar LibraryView tetap bisa dipakai tanpa aksi ini.
+  onNavigateToDiscover?: () => void;
   wearLogs?: WearState[];
   stories?: ScentStoryState[];
   reviews?: ReviewState[];
@@ -173,6 +177,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   onDeleteBottle,
   onNavigateToDiary,
   onNavigateToCatalog,
+  onNavigateToDiscover,
   wearLogs: wearLogsProp = [],
   stories = [],
   reviews = [],
@@ -819,13 +824,27 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       {/* ══════════════ SCENT DNA ANALYSIS — SEPARATE SECTION AT THE BOTTOM (not a shelf) ══════════════ */}
       <section id="shelf-dna" className="space-y-6 scroll-mt-24"><div className="border-b border-hairline pb-3 flex items-baseline justify-between gap-2"><h3 className="font-display text-[24px] leading-[32px] text-ink">{translations[locale].libraryView.dashboardScentDna}</h3></div>
         {profilePerfumesCount < 3 ? (
-          <EmptyState
-            title={translations[locale].libraryView.profilScentDnaMembutuhkanMinimal3Par}
-            body={translations[locale].libraryView.tambahkanMinimal3ParfumKeLemarimuUnt}
-            ctaLabel={translations[locale].emptyStates.libraryWishlistCta}
-            onCtaClick={() => onNavigateToCatalog ? onNavigateToCatalog() : undefined}
-            iconType="shelf"
-          />
+          <>
+            <EmptyState
+              title={translations[locale].libraryView.profilScentDnaMembutuhkanMinimal3Par}
+              body={translations[locale].libraryView.tambahkanMinimal3ParfumKeLemarimuUnt}
+              ctaLabel={translations[locale].emptyStates.libraryWishlistCta}
+              onCtaClick={() => onNavigateToCatalog ? onNavigateToCatalog() : undefined}
+              iconType="shelf"
+            />
+            {/* P1-7: penunjuk Wishlist di Discover — CTA Katalog di atas
+                tidak berubah; tautan ini hanya tambahan. */}
+            {onNavigateToDiscover ? (
+              <button
+                type="button"
+                onClick={onNavigateToDiscover}
+                className="mx-auto flex min-h-[44px] items-center justify-center gap-1 px-2 text-[14px] leading-[20px] font-semibold text-ink underline underline-offset-4 hover:text-secondary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                {translations[locale].libraryView.lihatWishlistDiDiscover}
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
+          </>
         ) : (
           <div className="space-y-8 bg-card p-6 md:p-8 border border-hairline">
             

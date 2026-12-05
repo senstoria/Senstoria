@@ -31,10 +31,13 @@ export interface DiscoverCardDef {
   route: string;
 }
 
-/** Urutan kartu di halaman Discover — dikunci, jangan diubah diam-diam. */
+/** Urutan kartu di halaman Discover — Finder dulu (Arah A, Des 2026,
+    disetujui founder 5 Des 2026): Finder satu-satunya alat yang
+    menghasilkan hasil; Kurator mengantar ke Finder; Coba Dulu pratinjau;
+    Wishlist daftar pribadi. Jangan diubah diam-diam. */
 export const DISCOVER_CARDS: ReadonlyArray<DiscoverCardDef> = [
-  { id: 'curator', view: 'curator', route: '/tanya-kurator' },
   { id: 'finder', view: 'finder', route: '/finder' },
+  { id: 'curator', view: 'curator', route: '/tanya-kurator' },
   { id: 'tryItFirst', view: 'tryItFirst', route: '/try-it-first' },
   { id: 'wishlist', view: 'wishlist', route: '/wishlist' },
 ];
