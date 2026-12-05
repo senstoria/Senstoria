@@ -169,22 +169,11 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const mainBuySectionRef = useRef<HTMLDivElement>(null);
   const [isPastMainBuy, setIsPastMainBuy] = useState(false);
 
-  // Fase N4 (N-02): sembunyikan buy-bar pill saat footer mulai terlihat
-  // — pill fixed menutupi footer saat scroll penuh. Footer dirender App
-  // (selalu ada di DOM); rootMargin -170px = tinggi pill (~106px) +
-  // bottom-16 (64px), jadi bar hilang tepat saat footer mencapai pill,
-  // bukan saat footer baru mengintip di tepi bawah viewport.
-  const [isFooterVisible, setIsFooterVisible] = useState(false);
-  useEffect(() => {
-    const footer = document.querySelector('footer');
-    if (!footer || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsFooterVisible(entry.isIntersecting),
-      { threshold: 0, rootMargin: '0px 0px -170px 0px' }
-    );
-    observer.observe(footer);
-    return () => observer.disconnect();
-  }, []);
+  // Des 2026 (footer → Profil): footer aplikasi dihapus, jadi tidak ada
+  // lagi elemen <footer> yang bisa menutupi pill — observer
+  // visibilitas-footer (dulu N-02) dihapus; pill tampil selama pengguna
+  // sudah scroll melewati seksi buy utama. Pill fixed bottom-16 tetap
+  // melayang di atas tab bar, bukan menutupi konten.
 
   useEffect(() => {
     const el = mainBuySectionRef.current;
@@ -1524,9 +1513,10 @@ Ulasan & Piramida Aroma di Senstoria:`;
           60dp clearance, sama seperti sebelumnya), tombol CTA 60px
           membulat penuh. TANPA harga di dalam tombol. Baris disclosure
           afiliasi tetap di bawah tombol.
-          Fase N4 (N-02): bar disembunyikan saat footer terlihat
-          (isFooterVisible) — pill fixed menutupi footer saat scroll penuh. */}
-      {isPastMainBuy && !isFooterVisible && (
+          Des 2026 (footer → Profil): syarat visibilitas-footer dihapus —
+          footer aplikasi sudah tidak ada, jadi tidak ada yang perlu
+          dihindari pill saat scroll penuh. */}
+      {isPastMainBuy && (
         <div className="fixed bottom-16 left-4 right-4 z-30 bg-paper border border-bar rounded-[40px] shadow-sheet p-3 lg:hidden animate-sheet-enter">
           <div className="grid grid-cols-2 gap-2">
             <a 
