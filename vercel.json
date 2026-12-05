@@ -9,6 +9,23 @@
     { "source": "/finder/:path*", "destination": "/index.html" },
     { "source": "/try-it-first/:path*", "destination": "/index.html" },
     { "source": "/compare/:path*", "destination": "/index.html" },
-    { "source": "/admin/:path*", "destination": "/index.html" }
+    { "source": "/admin/:path*", "destination": "/index.html" },
+    { "source": "/wishlist/:path*", "destination": "/index.html" },
+    { "source": "/tanya-kurator/:path*", "destination": "/index.html" },
+    { "source": "/keranjang/:path*", "destination": "/index.html" },
+    { "source": "/bag/:path*", "destination": "/index.html" },
+    { "source": "/checkout/:path*", "destination": "/index.html" },
+    { "source": "/profile/:path*", "destination": "/index.html" },
+    { "source": "/edit-profile/:path*", "destination": "/index.html" },
+    { "source": "/settings/:path*", "destination": "/index.html" },
+    { "source": "/language/:path*", "destination": "/index.html" },
+    { "source": "/inbox/:path*", "destination": "/index.html" },
+    { "source": "/notifications/:path*", "destination": "/index.html" },
+    { "source": "/visibility/:path*", "destination": "/index.html" },
+    { "source": "/about/:path*", "destination": "/index.html" },
+    { "source": "/membership/:path*", "destination": "/index.html" },
+    { "source": "/orders/:path*", "destination": "/index.html" },
+    { "source": "/scent-dna/:path*", "destination": "/index.html" },
+    { "source": "/s/:path*", "destination": "/index.html" }
   ]
 }
