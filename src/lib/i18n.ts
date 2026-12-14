@@ -1110,6 +1110,36 @@ export interface Translations {
     shortcutsLabel: string;
     backToHome: string;
   };
+  streakInvite: {
+    cardLabel: string;
+    cardLabelSingular: string;
+    shareButton: string;
+    shareSheetTitle: string;
+    shareText: string;
+    shareTextSingular: string;
+    shareAction: string;
+    copyText: string;
+    copied: string;
+    todayPending: string;
+    todayDone: string;
+    weekStripSummary: string;
+    guestTitle: string;
+    guestBody: string;
+    emptyTitle: string;
+    emptyBody: string;
+    inviteHeading: string;
+    inviteRowSub: string;
+    inviteSheetTitle: string;
+    inviteBody: string;
+    inviteTransparency: string;
+    copyLink: string;
+    shareLink: string;
+    inviteShareText: string;
+    noHandleTitle: string;
+    noHandleBody: string;
+    qrAlt: string;
+    invitedBy: string;
+  };
   username: {
     label: string;
     set: string;
@@ -3032,6 +3062,36 @@ export const translations: Record<Locale, Translations> = {
       legalHeading: 'Informasi & Legal',
       shortcutsLabel: 'Jalan pintas profil',
       backToHome: 'Kembali ke Beranda',
+    },
+    streakInvite: {
+      cardLabel: 'hari berturut-turut memakai parfum',
+      cardLabelSingular: 'hari berturut-turut memakai parfum',
+      shareButton: 'Bagikan streak',
+      shareSheetTitle: 'Bagikan streakmu',
+      shareText: '{0} hari berturut-turut memakai parfum',
+      shareTextSingular: '{0} hari berturut-turut memakai parfum',
+      shareAction: 'Bagikan',
+      copyText: 'Salin teks',
+      copied: 'Tersalin',
+      todayPending: 'Catat semprot hari ini untuk melanjutkannya.',
+      todayDone: 'Sudah tercatat hari ini.',
+      weekStripSummary: '{0} dari 7 hari terakhir tercatat',
+      guestTitle: 'Streak semprotmu',
+      guestBody: 'Masuk untuk mulai menghitung hari berturut-turut kamu memakai parfum. Jurnalmu tetap privat.',
+      emptyTitle: 'Mulai streak pertamamu',
+      emptyBody: 'Catat semprot di hari yang sama saat kamu memakai parfum, dan hari itu terhitung. Streak adalah catatan ritme pribadimu — bukan lomba. Catat lewat tombol Catat Semprot di Lemari.',
+      inviteHeading: 'Ajak teman',
+      inviteRowSub: 'Tautan undangan pribadimu',
+      inviteSheetTitle: 'Ajak teman ke Senstoria',
+      inviteBody: 'Kirim tautan pribadimu. Teman yang bergabung lewat tautan ini tahu kamu yang mengajaknya — tanpa hadiah, tanpa peringkat.',
+      inviteTransparency: 'Temanmu akan melihat @handle-mu di halaman undangan. Jurnalmu tetap privat.',
+      copyLink: 'Salin tautan',
+      shareLink: 'Bagikan tautan',
+      inviteShareText: 'Aku memakai Senstoria untuk mencatat parfumku. Gabung lewat tautanku: {0}',
+      noHandleTitle: 'Kamu belum punya @handle',
+      noHandleBody: 'Tautan undangan memakai @handle-mu. Atur username dulu di Edit Profil, lalu kembali ke sini.',
+      qrAlt: 'Kode QR tautan undanganmu',
+      invitedBy: 'Diajak oleh @{0}',
     },
     username: {
       label: "Username",
@@ -5340,6 +5400,36 @@ export const translations: Record<Locale, Translations> = {
       legalHeading: 'Information & Legal',
       shortcutsLabel: 'Profile shortcuts',
       backToHome: 'Back to Home',
+    },
+    streakInvite: {
+      cardLabel: 'days in a row wearing perfume',
+      cardLabelSingular: 'day in a row wearing perfume',
+      shareButton: 'Share streak',
+      shareSheetTitle: 'Share your streak',
+      shareText: '{0} days in a row wearing perfume',
+      shareTextSingular: '{0} day in a row wearing perfume',
+      shareAction: 'Share',
+      copyText: 'Copy text',
+      copied: 'Copied',
+      todayPending: 'Log a spray today to keep it going.',
+      todayDone: 'Logged for today.',
+      weekStripSummary: '{0} of the last 7 days logged',
+      guestTitle: 'Your spray streak',
+      guestBody: 'Sign in to start counting the days in a row you wear perfume. Your journal stays private.',
+      emptyTitle: 'Start your first streak',
+      emptyBody: 'Log a spray on the same day you wear perfume, and that day counts. A streak is a record of your own rhythm — not a race. Log it with the Log Wear button in your Library.',
+      inviteHeading: 'Invite friends',
+      inviteRowSub: 'Your personal invite link',
+      inviteSheetTitle: 'Invite a friend to Senstoria',
+      inviteBody: 'Send your personal link. A friend who joins through it will know you invited them — no rewards, no rankings.',
+      inviteTransparency: 'Your friend will see your @handle on the invite page. Your journal stays private.',
+      copyLink: 'Copy link',
+      shareLink: 'Share link',
+      inviteShareText: 'I use Senstoria to keep track of my perfumes. Join through my link: {0}',
+      noHandleTitle: "You don't have an @handle yet",
+      noHandleBody: 'Your invite link uses your @handle. Set a username in Edit Profile first, then come back here.',
+      qrAlt: 'QR code for your invite link',
+      invitedBy: 'Invited by @{0}',
     },
     username: {
       label: "Username",

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { translations, type Locale } from '../lib/i18n.ts';
+import { translations, fmt, type Locale } from '../lib/i18n.ts';
 import { PUBLISHED_PERFUMES } from '../data/seedPerfumes.ts';
 import {
   applyGenderToFinder,
@@ -39,6 +39,8 @@ type OnboardingStep = 'splash' | 'welcome' | 'opener' | 'q1' | 'q2' | 'done';
 
 interface OnboardingViewProps {
   locale: Locale;
+  /** @handle of the inviter from `?invited_by=`, when present and valid. */
+  invitedBy?: string | null;
   onFinish: () => void;
   onGoAuth: () => void;
 }
@@ -62,7 +64,7 @@ const INTEREST_OPTIONS: { value: OnboardingInterest; labelKey: 'q2Woody' | 'q2Fl
   { value: 'night', labelKey: 'q2Night' },
 ];
 
-export const OnboardingView: React.FC<OnboardingViewProps> = ({ locale, onFinish, onGoAuth }) => {
+export const OnboardingView: React.FC<OnboardingViewProps> = ({ locale, invitedBy, onFinish, onGoAuth }) => {
   const t = translations[locale].onboardingView;
   const [step, setStep] = useState<OnboardingStep>('splash');
   // Mockup 05: "Untuk saya — semua" sudah terpilih di awal.
@@ -131,6 +133,11 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ locale, onFinish
                 <span className="block">{featuredPerfume?.name}</span>
               </h1>
               <p className="text-small mt-2 text-muted">{t.welcomeCopy}</p>
+              {invitedBy ? (
+                <p data-testid="onboarding-invited-by" className="mt-3 inline-flex items-center rounded-full bg-gray-100 px-4 py-2 text-[13px] leading-[18px] font-bold text-ink">
+                  {fmt(translations[locale].streakInvite.invitedBy, invitedBy)}
+                </p>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setStep('opener')}

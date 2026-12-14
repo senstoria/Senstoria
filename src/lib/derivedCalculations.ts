@@ -30,6 +30,12 @@ export interface WearLogState {
   weather?: string; // 'Panas Tropis' | 'Ruang Ber-AC' | 'Hujan Sejuk' | 'Malam Hangat'
   note?: string; // 140 chars note
   client_op_id?: string;
+  // Streak foundation (14 Dec 2026): client ISO timestamp of when the log
+  // was created. A streak day counts only when worn_at's local date equals
+  // created_at's local date — backdated logs enter the Journal but never
+  // extend the streak. Legacy logs without created_at are grandfathered
+  // (counted by worn_at) so existing history is not erased.
+  created_at?: string;
   deleted_at?: string | null;
 }
 
@@ -633,11 +639,106 @@ export function computeSharedBottleStats(
 }
 
 /**
+ * Streak computation (founder-delegated decisions, 4 Dec 2026; Stage 1
+ * foundation 14 Dec 2026). Pure and timezone-local:
+ * - One streak day = one wear log created on that same calendar day.
+ *   A log counts for its worn_at local date ONLY when created_at falls on
+ *   the same local date; backdated logs never extend the streak.
+ * - Legacy logs without created_at are grandfathered (count by worn_at).
+ * - Deleted logs never count. Sample/demo data is excluded by callers
+ *   (demo seed logs are never passed as a signed-in user's logs).
+ * - Current streak = consecutive counted days ending today or yesterday,
+ *   else 0. A missed day breaks it; there is no freeze or recovery.
+ */
+export interface StreakSummary {
+  currentStreak: number;
+  longestStreak: number;
+  todayLogged: boolean;
+  /** Oldest → today, exactly 7 entries. */
+  last7Days: { dateKey: string; counted: boolean; isToday: boolean }[];
+}
+
+export function localDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Local date key for an ISO date or timestamp; null when unparseable. */
+function localDateKeyOf(iso: string | undefined): string | null {
+  if (!iso) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return localDateKey(parsed);
+}
+
+/** The local date a wear log counts toward the streak, or null. */
+export function streakCountedDateKey(log: WearLogState): string | null {
+  if (log.deleted_at) return null;
+  const wornKey = localDateKeyOf(log.worn_at);
+  if (!wornKey) return null;
+  if (!log.created_at) return wornKey; // legacy grandfathering
+  const createdKey = localDateKeyOf(log.created_at);
+  if (!createdKey) return wornKey; // unparseable created_at: treat as legacy
+  return createdKey === wornKey ? wornKey : null;
+}
+
+function shiftDateKey(dateKey: string, deltaDays: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return localDateKey(new Date(y, m - 1, d + deltaDays));
+}
+
+export function computeStreak(wearLogs: WearLogState[], now: Date = new Date()): StreakSummary {
+  const counted = new Set<string>();
+  for (const log of wearLogs) {
+    const key = streakCountedDateKey(log);
+    if (key) counted.add(key);
+  }
+
+  const todayKey = localDateKey(now);
+  const yesterdayKey = shiftDateKey(todayKey, -1);
+  const todayLogged = counted.has(todayKey);
+
+  let currentStreak = 0;
+  if (todayLogged || counted.has(yesterdayKey)) {
+    let cursor = todayLogged ? todayKey : yesterdayKey;
+    while (counted.has(cursor)) {
+      currentStreak += 1;
+      cursor = shiftDateKey(cursor, -1);
+    }
+  }
+
+  let longestStreak = 0;
+  for (const key of counted) {
+    if (counted.has(shiftDateKey(key, -1))) continue; // not a run start
+    let run = 0;
+    let cursor = key;
+    while (counted.has(cursor)) {
+      run += 1;
+      cursor = shiftDateKey(cursor, 1);
+    }
+    if (run > longestStreak) longestStreak = run;
+  }
+
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const dateKey = shiftDateKey(todayKey, i - 6);
+    return { dateKey, counted: counted.has(dateKey), isToday: dateKey === todayKey };
+  });
+
+  return { currentStreak, longestStreak, todayLogged, last7Days };
+}
+
+/**
  * Computes diary statistics including compliments, most worn perfume, and active streak.
+ * Journal stats stay Most worn (founder decision); activeStreakDays is kept
+ * for compatibility and now uses the same-day streak rule.
  */
 export function computeDiaryStats(
   wearLogs: WearLogState[],
-  stories: StoryState[] = []
+  stories: StoryState[] = [],
+  now: Date = new Date()
 ): DiaryStats {
   const activeWears = wearLogs.filter(w => !w.deleted_at);
   const publishedStories = stories.filter(s => !s.deleted_at && s.status === 'published');
@@ -646,7 +747,6 @@ export function computeDiaryStats(
   const perfumeCounts: Record<string, number> = {};
   const moodCounts: Record<string, number> = {};
   const occasionCounts: Record<string, number> = {};
-  const datesSet = new Set<string>();
 
   for (const wear of activeWears) {
     if (wear.compliments) {
@@ -658,9 +758,6 @@ export function computeDiaryStats(
     }
     if (wear.occasion) {
       occasionCounts[wear.occasion] = (occasionCounts[wear.occasion] || 0) + 1;
-    }
-    if (wear.worn_at) {
-      datesSet.add(wear.worn_at.split('T')[0]);
     }
   }
 
@@ -693,22 +790,9 @@ export function computeDiaryStats(
     }
   }
 
-  // Calculate streak based on consecutive dates
-  const sortedDates = Array.from(datesSet).sort().reverse();
-  let streak = 0;
-  if (sortedDates.length > 0) {
-    streak = 1;
-    for (let i = 0; i < sortedDates.length - 1; i++) {
-      const d1 = new Date(sortedDates[i]);
-      const d2 = new Date(sortedDates[i + 1]);
-      const diffDays = Math.round((d1.getTime() - d2.getTime()) / (1000 * 3600 * 24));
-      if (diffDays === 1) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-  }
+  // Same-day streak rule (see computeStreak): backdated logs do not count,
+  // and the run must end today or yesterday.
+  const streak = computeStreak(wearLogs, now).currentStreak;
 
   // Sprint 2 (logs win): total wears is the count of wear-log events.
   const bottleWearsTotal = activeWears.length;

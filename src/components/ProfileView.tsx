@@ -1,13 +1,19 @@
-import React from 'react';
-import { ChevronRight, User as UserIcon } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, Copy, Share2, User as UserIcon, UserPlus } from 'lucide-react';
 import { translations, fmt, type Locale } from '../lib/i18n.ts';
 import { initialFromName, memberSinceYear, type ProfileVisibility } from '../lib/profileN6.ts';
+import { computeStreak, type WearLogState } from '../lib/derivedCalculations.ts';
+import { buildInviteLink, buildInviteShareText, buildStreakShareText } from '../lib/streakInvite.ts';
+import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
 import type { UserProfile } from '../context/AuthContext.tsx';
 
 interface ProfileViewProps {
   user: UserProfile | null;
   isDemoMode: boolean;
   username?: string;
+  /** Real wear logs for the streak card. Demo seed logs are never shown
+   *  as a streak: the card keys on `user`, and demo mode has no user. */
+  wearLogs: WearLogState[];
   visibility: ProfileVisibility;
   onNavigateToEditProfile: () => void;
   onNavigateToOrders: () => void;
@@ -54,6 +60,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
   isDemoMode,
   username,
+  wearLogs,
   visibility,
   onNavigateToEditProfile,
   onNavigateToOrders,
@@ -79,6 +86,76 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     visibility === 'everyone' ? t.visibilityView.optionEveryone
     : visibility === 'members' ? t.visibilityView.optionMembers
     : t.visibilityView.optionPrivate;
+
+  // Streak + Invite friends, Stage 1 (14 Dec 2026). Streak lives here on
+  // Profile; Journal stats stay Most worn. Guests (and demo mode, which
+  // has no user) see a sign-in invitation — never a number, and sample
+  // data never counts as a streak.
+  const si = t.streakInvite;
+  const streak = useMemo(() => computeStreak(wearLogs), [wearLogs]);
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  const [inviteSheetOpen, setInviteSheetOpen] = useState(false);
+  const [copied, setCopied] = useState<'streak' | 'invite' | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
+  }, []);
+
+  const inviteLink = username ? buildInviteLink(username) : null;
+
+  useEffect(() => {
+    if (!inviteSheetOpen || !inviteLink) return;
+    let cancelled = false;
+    import('qrcode')
+      .then(QRCode => QRCode.toDataURL(inviteLink, {
+        width: 264,
+        margin: 1,
+        color: { dark: '#070404', light: '#FFFFFF' },
+      }))
+      .then(url => { if (!cancelled) setQrDataUrl(url); })
+      .catch(() => { if (!cancelled) setQrDataUrl(null); });
+    return () => { cancelled = true; };
+  }, [inviteSheetOpen, inviteLink]);
+
+  const markCopied = (which: 'streak' | 'invite') => {
+    setCopied(which);
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopied(null), 2000);
+  };
+
+  const copyText = async (text: string, which: 'streak' | 'invite') => {
+    try {
+      await navigator.clipboard.writeText(text);
+      markCopied(which);
+    } catch {
+      // Clipboard unavailable: the text stays visible in the sheet to
+      // copy manually; never fake a "copied" state.
+    }
+  };
+
+  // Opt-in per tap, system share sheet first, copy as fallback. The
+  // payload is built by streakInvite.ts and contains only what the
+  // founder-delegated decisions allow.
+  const shareText = async (text: string, which: 'streak' | 'invite') => {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+      }
+    }
+    await copyText(text, which);
+  };
+
+  const weekdayNarrow = (dateKey: string) => {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    return new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { weekday: 'narrow' })
+      .format(new Date(y, m - 1, d));
+  };
+  const countedLast7 = streak.last7Days.filter(day => day.counted).length;
 
   const shortcuts = [
     { label: t.profileView.orders, onClick: onNavigateToOrders },
@@ -110,22 +187,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Header: avatar 64px + nama + email (mockup 02). */}
       <div className="flex items-center gap-4">
         <span
-          className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-[24px] font-extrabold text-ink flex-none"
+          className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-2xl font-extrabold text-ink flex-none"
           aria-label={t.profileView.title}
         >
           {initial ? initial : <UserIcon className="w-7 h-7 text-secondary" aria-hidden="true" />}
         </span>
         <div className="min-w-0">
-          <h1 className="text-[24px] leading-[28px] font-extrabold tracking-[-0.02em] text-ink truncate">
+          <h1 className="text-2xl leading-7 font-extrabold tracking-[-0.02em] text-ink truncate">
             {user ? user.nickname : t.profileView.guestName}
           </h1>
           {username ? (
-            <p className="text-[16px] font-bold text-ink break-all">@{username}</p>
+            <p className="text-base font-bold text-ink break-all">@{username}</p>
           ) : (user || isDemoMode) && (
             <button
               type="button"
               onClick={onNavigateToEditProfile}
-              className="min-h-[44px] text-[14px] font-bold text-ink underline focus-visible:ring-2 focus-visible:ring-focus"
+              className="min-h-11 text-sm font-bold text-ink underline focus-visible:ring-2 focus-visible:ring-focus"
             >
               {t.username.set}
             </button>
@@ -149,7 +226,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <button
             type="button"
             onClick={onNavigateToEditProfile}
-            className="inline-flex items-center justify-center min-h-[48px] rounded-full px-6 text-[14px] font-bold border border-border bg-paper text-ink hover:bg-surface transition active:scale-[0.97] cursor-pointer"
+            className="inline-flex items-center justify-center min-h-12 rounded-full px-6 text-sm font-bold border border-border bg-paper text-ink hover:bg-surface transition active:scale-[0.97] cursor-pointer"
           >
             {t.profileView.editProfile}
           </button>
@@ -158,12 +235,86 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <button
             type="button"
             onClick={onSignIn}
-            className="inline-flex items-center justify-center min-h-[48px] rounded-full px-6 text-[14px] font-bold bg-bar hover:bg-ink text-paper transition active:scale-[0.97] cursor-pointer"
+            className="inline-flex items-center justify-center min-h-12 rounded-full px-6 text-sm font-bold bg-bar hover:bg-ink text-paper transition active:scale-[0.97] cursor-pointer"
           >
             {t.profileView.signIn}
           </button>
         )}
       </div>
+
+      {/* Kartu streak hitam (Opsi A, Tahap 1). Tamu: undangan masuk
+          tanpa angka. Streak 0: empty state tenang, bukan "0 hari".
+          Berjalan: angka besar + strip 7 hari + Bagikan streak. */}
+      <section
+        data-testid="streak-card"
+        aria-label={si.guestTitle}
+        className="rounded-banner bg-ink text-paper p-5"
+      >
+        {!user ? (
+          <>
+            <h2 className="text-xl leading-6 font-extrabold tracking-tight">{si.guestTitle}</h2>
+            <p className="mt-2 text-sm leading-5 text-white/70">{si.guestBody}</p>
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="mt-4 inline-flex min-h-12 items-center justify-center rounded-full bg-paper px-6 text-sm font-bold text-ink transition active:scale-[0.97] cursor-pointer"
+            >
+              {t.profileView.signIn}
+            </button>
+          </>
+        ) : streak.currentStreak === 0 ? (
+          <>
+            <h2 className="text-xl leading-6 font-extrabold tracking-tight">{si.emptyTitle}</h2>
+            <p className="mt-2 text-sm leading-5 text-white/70">{si.emptyBody}</p>
+          </>
+        ) : (
+          <>
+            <p className="flex items-baseline gap-3">
+              <span data-testid="streak-number" className="text-[52px] leading-[52px] font-extrabold tracking-tight">
+                {streak.currentStreak}
+              </span>
+              <span className="text-sm leading-5 font-bold text-white/70">
+                {streak.currentStreak === 1 ? si.cardLabelSingular : si.cardLabel}
+              </span>
+            </p>
+            <div
+              className="mt-4 flex items-start gap-4"
+              role="img"
+              aria-label={fmt(si.weekStripSummary, String(countedLast7))}
+            >
+              {streak.last7Days.map(day => (
+                <span key={day.dateKey} className="flex flex-col items-center gap-1.5" aria-hidden="true">
+                  <span
+                    className={
+                      day.isToday
+                        ? day.counted
+                          ? 'size-3 rounded-full bg-brick'
+                          : 'size-3 rounded-full border-2 border-brick'
+                        : day.counted
+                          ? 'size-3 rounded-full bg-paper'
+                          : 'size-3 rounded-full bg-white/25'
+                    }
+                  />
+                  <span className="text-[11px] leading-3.5 font-bold text-white/50">
+                    {weekdayNarrow(day.dateKey)}
+                  </span>
+                </span>
+              ))}
+            </div>
+            <p className="mt-3 text-sm leading-5 text-white/70">
+              {streak.todayLogged ? si.todayDone : si.todayPending}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShareSheetOpen(true)}
+              className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-paper px-6 text-sm font-bold text-ink transition active:scale-[0.97] cursor-pointer"
+            >
+              <Share2 className="w-4 h-4" aria-hidden="true" />
+              {si.shareButton}
+            </button>
+          </>
+        )}
+      </section>
 
       {/* 4 shortcut (mockup 02: grid 4 kolom, panel gray-100). */}
       <div className="grid grid-cols-4 gap-2" aria-label={t.profileView.shortcutsLabel}>
@@ -172,7 +323,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             key={s.label}
             type="button"
             onClick={s.onClick}
-            className="bg-gray-100 rounded-lg min-h-[56px] text-[13px] leading-[16px] font-bold text-ink cursor-pointer px-1 py-2 hover:bg-gray-200 transition active:scale-[0.97]"
+            className="bg-gray-100 rounded-lg min-h-14 text-[13px] leading-[16px] font-bold text-ink cursor-pointer px-1 py-2 hover:bg-gray-200 transition active:scale-[0.97]"
           >
             {s.label}
           </button>
@@ -186,10 +337,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             key={row.label}
             type="button"
             onClick={row.onClick}
-            className="flex w-full items-center justify-between gap-3 bg-paper border-b border-hairline py-4 text-left min-h-[48px] cursor-pointer"
+            className="flex w-full items-center justify-between gap-3 bg-paper border-b border-hairline py-4 text-left min-h-12 cursor-pointer"
           >
             <span className="min-w-0">
-              <span className="block text-[14px] leading-[20px] font-bold text-ink">{row.label}</span>
+              <span className="block text-sm leading-5 font-bold text-ink">{row.label}</span>
               {row.sub ? (
                 <span className="block text-[13px] leading-[18px] text-muted">{row.sub}</span>
               ) : null}
@@ -198,6 +349,35 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
         ))}
       </nav>
+
+      {/* Ajak teman (Tahap 1): baris permanen yang tenang, sistem baris
+          yang sama dengan Informasi & Legal. Hanya untuk pengguna masuk —
+          tautan undangan butuh akun + @handle. Tanpa hadiah/peringkat;
+          jumlah teman bergabung tidak ditampilkan karena rules
+          Firestore tidak mengizinkan pengundang membacanya (list users
+          hanya admin) dan angka tidak boleh dikarang. */}
+      {user && (
+        <section aria-label={si.inviteHeading}>
+          <h2 className="text-sm leading-5 font-bold text-ink pt-2 pb-1">
+            {si.inviteHeading}
+          </h2>
+          <button
+            type="button"
+            data-testid="invite-row"
+            onClick={() => setInviteSheetOpen(true)}
+            className="flex w-full items-center justify-between gap-3 bg-paper border-b border-hairline py-4 text-left min-h-12 cursor-pointer"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <UserPlus className="w-5 h-5 text-ink flex-none" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block text-sm leading-5 font-bold text-ink">{si.inviteHeading}</span>
+                <span className="block text-[13px] leading-[18px] text-muted">{si.inviteRowSub}</span>
+              </span>
+            </span>
+            <ChevronRight className="w-5 h-5 text-secondary flex-none" aria-hidden="true" />
+          </button>
+        </section>
+      )}
 
       {/* Seksi Informasi & Legal — pindahan footer aplikasi (Des 2026).
           Gaya baris sama dengan nav di atas; tanpa sub-label, seperti
@@ -214,7 +394,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               key={row.label}
               type="button"
               onClick={row.onClick}
-              className="flex w-full items-center justify-between gap-3 bg-paper border-b border-hairline py-4 text-left min-h-[48px] cursor-pointer"
+              className="flex w-full items-center justify-between gap-3 bg-paper border-b border-hairline py-4 text-left min-h-12 cursor-pointer"
             >
               <span className="min-w-0">
                 <span className="block text-sm leading-5 font-bold text-ink">{row.label}</span>
@@ -227,6 +407,108 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {t.footer.integrityStatement}
         </p>
       </section>
+
+      {/* Pratinjau kartu bagikan streak: angka + wordmark + tautan saja,
+          persis payload yang dibagikan. Opt-in per ketuk. */}
+      <BottomSheetOrModal
+        isOpen={shareSheetOpen}
+        onClose={() => setShareSheetOpen(false)}
+        locale={locale}
+        title={si.shareSheetTitle}
+      >
+        <div data-testid="streak-share-card" className="rounded-banner bg-ink text-paper p-6 text-center">
+          <p className="text-6xl leading-none font-extrabold tracking-tight">
+            {streak.currentStreak}
+          </p>
+          <p className="mt-1 text-sm leading-5 font-bold text-white/70">
+            {streak.currentStreak === 1 ? si.cardLabelSingular : si.cardLabel}
+          </p>
+          <p className="mt-6 text-xl leading-6 font-extrabold tracking-tight">Senstoria</p>
+          <p className="mt-1 text-sm leading-5 text-white/70">senstoria.app</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void shareText(buildStreakShareText(streak.currentStreak, locale), 'streak')}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-paper transition active:scale-[0.97] cursor-pointer"
+        >
+          <Share2 className="w-4 h-4" aria-hidden="true" />
+          {si.shareAction}
+        </button>
+        <button
+          type="button"
+          onClick={() => void copyText(buildStreakShareText(streak.currentStreak, locale), 'streak')}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-paper px-6 text-sm font-bold text-ink transition active:scale-[0.97] cursor-pointer"
+        >
+          <Copy className="w-4 h-4" aria-hidden="true" />
+          {copied === 'streak' ? si.copied : si.copyText}
+        </button>
+        <p aria-live="polite" className="sr-only">
+          {copied === 'streak' ? si.copied : ''}
+        </p>
+      </BottomSheetOrModal>
+
+      {/* Sheet ajak teman: QR + salin tautan + bagikan + catatan
+          transparansi. Tanpa @handle: katakan apa adanya dan arahkan
+          ke Edit Profil — handle tidak pernah dikarang. */}
+      <BottomSheetOrModal
+        isOpen={inviteSheetOpen}
+        onClose={() => setInviteSheetOpen(false)}
+        locale={locale}
+        title={si.inviteSheetTitle}
+      >
+        {inviteLink && username ? (
+          <>
+            <p className="text-sm leading-5 text-muted">{si.inviteBody}</p>
+            {qrDataUrl ? (
+              <img
+                src={qrDataUrl}
+                alt={si.qrAlt}
+                width={176}
+                height={176}
+                className="mx-auto rounded-photo border border-hairline"
+              />
+            ) : null}
+            <p data-testid="invite-link" className="break-all rounded-photo bg-gray-100 px-4 py-3 text-center text-sm leading-5 font-bold text-ink">
+              {inviteLink}
+            </p>
+            <button
+              type="button"
+              onClick={() => void copyText(inviteLink, 'invite')}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-paper transition active:scale-[0.97] cursor-pointer"
+            >
+              <Copy className="w-4 h-4" aria-hidden="true" />
+              {copied === 'invite' ? si.copied : si.copyLink}
+            </button>
+            <button
+              type="button"
+              onClick={() => void shareText(buildInviteShareText(username, locale), 'invite')}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-paper px-6 text-sm font-bold text-ink transition active:scale-[0.97] cursor-pointer"
+            >
+              <Share2 className="w-4 h-4" aria-hidden="true" />
+              {si.shareLink}
+            </button>
+            <p aria-live="polite" className="sr-only">
+              {copied === 'invite' ? si.copied : ''}
+            </p>
+            <p className="text-sm leading-5 text-muted">{si.inviteTransparency}</p>
+          </>
+        ) : (
+          <>
+            <h3 className="text-base leading-6 font-extrabold text-ink">{si.noHandleTitle}</h3>
+            <p className="text-sm leading-5 text-muted">{si.noHandleBody}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setInviteSheetOpen(false);
+                onNavigateToEditProfile();
+              }}
+              className="flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-6 text-sm font-bold text-paper transition active:scale-[0.97] cursor-pointer"
+            >
+              {t.username.set}
+            </button>
+          </>
+        )}
+      </BottomSheetOrModal>
     </div>
   );
 };

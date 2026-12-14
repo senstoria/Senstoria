@@ -176,7 +176,9 @@ describe('Senstoria Derived Calculations & Invariants', () => {
       { id: 's1', perfume_id: 'prf_001', body: 'Story 1 with more than 20 characters', status: 'published' }
     ];
 
-    const stats = computeDiaryStats(wears, stories);
+    // Same-day streak rule: legacy logs (no created_at) are grandfathered,
+    // and the run must end today or yesterday — pin "now" to the last log day.
+    const stats = computeDiaryStats(wears, stories, new Date(2026, 9, 18, 12, 0, 0));
     assert.strictEqual(stats.totalWears, 3);
     assert.strictEqual(stats.totalCompliments, 3);
     assert.strictEqual(stats.mostWornPerfumeId, 'prf_001');
