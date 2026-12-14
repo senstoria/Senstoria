@@ -113,12 +113,18 @@ export function resolveWearWrite(
       updatedBottle: { ...clientBottle, remaining_ml: serverBottle.remaining_ml, status: serverBottle.status },
     };
   }
+  // One instant for both fields: a log written through this path is by
+  // construction created on the day it was worn, so it counts toward the
+  // streak. created_at is what lets the streak rule tell same-day logs
+  // from backdated ones (Stage 1, 14 Dec 2026).
+  const nowIso = new Date().toISOString();
   const wearLog: WearLogState = {
     id: wearLogId,
     user_id: userId,
     bottle_id: input.bottleId,
     perfume_id: input.perfumeId,
-    worn_at: new Date().toISOString(),
+    worn_at: nowIso,
+    created_at: nowIso,
     sprays: input.sprays,
     ml_used: input.mlUsed,
     compliments: input.compliments ?? 0,
@@ -171,6 +177,10 @@ export async function logWearTransaction(
             typeof (existingSnap.data() as DocumentData).worn_at === 'string'
               ? (existingSnap.data() as DocumentData).worn_at
               : new Date().toISOString(),
+          created_at:
+            typeof (existingSnap.data() as DocumentData).created_at === 'string'
+              ? (existingSnap.data() as DocumentData).created_at
+              : undefined,
           sprays: (existingSnap.data() as DocumentData).sprays,
           ml_used: (existingSnap.data() as DocumentData).ml_used,
           compliments: (existingSnap.data() as DocumentData).compliments ?? 0,
@@ -184,7 +194,7 @@ export async function logWearTransaction(
       : null;
     const resolved = resolveWearWrite(existing, bottle, serverBottle, userId, input, clientOpId, wearLogId);
     if (resolved.deduped) return resolved;
-    tx.set(wearLogRef, { ...resolved.wearLog, created_at: new Date().toISOString() });
+    tx.set(wearLogRef, { ...resolved.wearLog });
     tx.update(bottleRef, {
       remaining_ml: resolved.updatedBottle.remaining_ml,
       status: resolved.updatedBottle.status,

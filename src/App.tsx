@@ -75,6 +75,7 @@ import { AuthPageView } from './components/AuthPageView.tsx';
 import { OnboardingView } from './components/OnboardingView.tsx';
 import { SignedInView } from './components/SignedInView.tsx';
 import { hasSeenOnboarding, markOnboardingSeen as markOnboardingSeenLocal } from './lib/onboardingN7.ts';
+import { captureInvitedBy } from './lib/streakInvite.ts';
 import { HomeHeader, HomeShowcase } from './components/HomeShowcase.tsx';
 import { LowBottleBanner } from './components/LowBottleBanner.tsx';
 import { InstallPrompt } from './components/InstallPrompt.tsx';
@@ -570,6 +571,16 @@ export default function App() {
       return !hasSeenOnboarding(localStorage) && window.location.pathname === '/';
     } catch {
       return false;
+    }
+  });
+  // Invite friends (Stage 1): capture `?invited_by=@handle` on load and
+  // persist it through onboarding; signup records it on the new user's
+  // own document (AuthContext). Invalid values are ignored.
+  const [invitedBy] = useState<string | null>(() => {
+    try {
+      return captureInvitedBy(window.location.search, localStorage);
+    } catch {
+      return null;
     }
   });
   // A12 — layar konfirmasi masuk (null = tidak tampil).
@@ -1925,12 +1936,14 @@ export default function App() {
       } else {
         const { newRemainingMl, newStatus } = planWear(target, decrement);
         newRemaining = newRemainingMl;
+        const nowIso = new Date().toISOString();
         newWearLog = {
           id: 'wear_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
           user_id: 'usr_senstoria',
           bottle_id: bottleId,
           perfume_id: target.perfume_id,
-          worn_at: new Date().toISOString(),
+          worn_at: nowIso,
+          created_at: nowIso,
           sprays: 3,
           ml_used: decrement,
           compliments: 0,
@@ -2098,12 +2111,14 @@ export default function App() {
       } else {
         const { newRemainingMl, newStatus } = planWear(target, decrement);
         newRemaining = newRemainingMl;
+        const nowIso = new Date().toISOString();
         newWearLog = {
           id: 'wear_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
           user_id: 'usr_senstoria',
           bottle_id: data.bottleId,
           perfume_id: target.perfume_id,
-          worn_at: new Date().toISOString(),
+          worn_at: nowIso,
+          created_at: nowIso,
           sprays: data.spraysCount,
           ml_used: decrement,
           compliments: data.compliments,
@@ -4025,6 +4040,7 @@ export default function App() {
               user={user}
               isDemoMode={isDemoMode}
               username={isDemoMode ? demoUsername : user?.username}
+              wearLogs={wearLogs}
               visibility={profileVisibility}
               onNavigateToEditProfile={() => setView('editProfile')}
               onNavigateToOrders={() => setView('orders')}
@@ -4654,7 +4670,7 @@ export default function App() {
             penuh di atas shell (header/tab bar tertutup; z-70 di atas
             toast z-50). Bukan rute URL. */}
         {showOnboarding && (
-          <OnboardingView locale={locale} onFinish={finishOnboarding} onGoAuth={handleOnboardingGoAuth} />
+          <OnboardingView locale={locale} invitedBy={invitedBy} onFinish={finishOnboarding} onGoAuth={handleOnboardingGoAuth} />
         )}
 
         {/* Fase N7 (A12): layar konfirmasi masuk setelah sign-in. */}

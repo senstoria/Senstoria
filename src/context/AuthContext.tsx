@@ -17,6 +17,7 @@ import {
 import { doc, setDoc, getDoc, getDocFromServer, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured, BackendNotConfiguredError } from '../lib/firebase.ts';
 import { isValidUsername, normalizeUsername, stageUsernameChange } from '../lib/username.ts';
+import { clearInvitedBy, readInvitedBy } from '../lib/streakInvite.ts';
 import { translations } from '../lib/i18n.ts';
 
 /**
@@ -40,6 +41,31 @@ import { translations } from '../lib/i18n.ts';
 export type UserRole = 'user' | 'admin';
 
 export const CONSENT_VERSION = '1.0';
+
+/**
+ * Invite friends (Stage 1): record the inviter's @handle on the new
+ * user's OWN document, best-effort, as a separate merge write after the
+ * main user-document create — a rules rejection here must never break
+ * signup. The stored handle is cleared only after a successful write.
+ * Note: the inviter cannot read this back (users list is admin-only in
+ * firestore.rules), so no joined-friends count is shown anywhere.
+ */
+async function recordInvitedBy(uid: string): Promise<void> {
+  if (!db) return;
+  let handle: string | null = null;
+  try {
+    handle = readInvitedBy(localStorage);
+  } catch {
+    return;
+  }
+  if (!handle) return;
+  try {
+    await setDoc(doc(db, 'users', uid), { invited_by: handle }, { merge: true });
+    clearInvitedBy(localStorage);
+  } catch {
+    // Best-effort only; signup already succeeded without it.
+  }
+}
 
 export interface UserProfile {
   id: string;
@@ -303,6 +329,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         locale,
         created_at: serverTimestamp(),
       });
+      await recordInvitedBy(firebaseUser.uid);
       // The new account stays signed in but unverified; login() will refuse
       // it until verification. Sign out now so no unverified session lingers.
       await signOut(auth);
@@ -372,6 +399,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               locale,
               created_at: serverTimestamp(),
             });
+            await recordInvitedBy(firebaseUser.uid);
           }
         } catch {
           // Profile document is optional for sign-in; never block auth on it.
