@@ -12,7 +12,7 @@
 import React from 'react';
 import { AlertCircle, PackageOpen, SearchX, WifiOff, X } from 'lucide-react';
 import { translations, type Locale } from '../lib/i18n.ts';
-import type { StatePreview } from '../lib/statePreview.ts';
+import { useDelayedFlag, type StatePreview } from '../lib/statePreview.ts';
 import { STATE_PREVIEW_VALUES } from '../lib/statePreview.ts';
 import { fmt } from '../lib/i18n.ts';
 
@@ -23,11 +23,14 @@ export type SkeletonLayout =
   | 'catalog'
   | 'detail'
   | 'tryitfirst'
-  | 'finder';
+  | 'finder'
+  | 'discover'
+  | 'profile'
+  | 'list';
 
-/** Blok skeleton: permukaan kartu + garis-garis yang meniru isi aslinya. */
+/** Blok skeleton: abu foto Arah G (#E4E4E4) meniru isi aslinya. */
 function Skel({ className = '' }: { className?: string }) {
-  return <div aria-hidden="true" className={`bg-hairline ${className}`} />;
+  return <div aria-hidden="true" className={`bg-photo ${className}`} />;
 }
 
 /** Skeleton per layar — bentuknya mengikuti layout asli layar itu. */
@@ -40,7 +43,7 @@ export function ViewSkeleton({
 }) {
   const t = translations[locale].stateViews;
   return (
-    <div role="status" aria-label={t.loadingLabel} className="animate-pulse space-y-8">
+    <div role="status" aria-busy="true" aria-label={t.loadingLabel} className="animate-pulse space-y-8">
       <span className="sr-only">{t.loadingLabel}</span>
       {layout === 'home' && (
         <>
@@ -81,7 +84,7 @@ export function ViewSkeleton({
           </div>
           {[0, 1].map(i => (
             <div key={i} className="bg-surface border border-hairline p-5 flex gap-4">
-              <Skel className="h-24 w-20 shrink-0" />
+              <Skel className="h-24 w-20 shrink-0 rounded-photo" />
               <div className="flex-1 space-y-3">
                 <Skel className="h-5 w-2/3" />
                 <Skel className="h-4 w-1/2" />
@@ -123,7 +126,7 @@ export function ViewSkeleton({
           <div className="grid grid-cols-2 gap-4">
             {[0, 1, 2, 3].map(i => (
               <div key={i} className="bg-surface border border-hairline p-4 space-y-3">
-                <Skel className="h-32 w-full" />
+                <Skel className="h-32 w-full rounded-photo" />
                 <Skel className="h-4 w-3/4" />
                 <Skel className="h-3 w-1/2" />
               </div>
@@ -139,7 +142,7 @@ export function ViewSkeleton({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
             <div className="md:col-span-5 bg-surface border border-hairline p-8">
-              <Skel className="h-64 w-full" />
+              <Skel className="h-64 w-full rounded-photo" />
             </div>
             <div className="md:col-span-7 space-y-4">
               <Skel className="h-3 w-32" />
@@ -174,7 +177,7 @@ export function ViewSkeleton({
           <div className="grid grid-cols-2 gap-4">
             {[0, 1].map(i => (
               <div key={i} className="bg-surface border border-hairline p-4 space-y-3">
-                <Skel className="h-28 w-full" />
+                <Skel className="h-28 w-full rounded-photo" />
                 <Skel className="h-4 w-3/4" />
                 <Skel className="h-10 w-full rounded-full" />
               </div>
@@ -194,8 +197,101 @@ export function ViewSkeleton({
           <Skel className="h-12 w-full rounded-full" />
         </div>
       )}
+      {layout === 'discover' && (
+        <div className="mx-auto w-full max-w-2xl space-y-6">
+          <div className="space-y-2">
+            <Skel className="h-8 w-48" />
+            <Skel className="h-4 w-72 max-w-full" />
+          </div>
+          <div className="flex items-center gap-4 rounded-photo border border-hairline bg-card px-5 py-6">
+            <Skel className="h-11 w-11 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skel className="h-6 w-2/3" />
+              <Skel className="h-4 w-1/2" />
+              <Skel className="h-4 w-24" />
+            </div>
+          </div>
+          <Skel className="h-4 w-32" />
+          <div className="space-y-3">
+            {[0, 1, 2].map(i => (
+              <div
+                key={i}
+                className="flex items-center gap-4 rounded-photo border border-hairline bg-card px-4 py-4"
+              >
+                <Skel className="h-11 w-11 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skel className="h-5 w-1/2" />
+                  <Skel className="h-4 w-2/3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {layout === 'profile' && (
+        <>
+          <div className="flex items-center gap-4">
+            <Skel className="h-16 w-16 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skel className="h-7 w-44 max-w-full" />
+              <Skel className="h-4 w-28" />
+              <Skel className="h-4 w-36" />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Skel className="h-12 w-36 rounded-full" />
+            <Skel className="h-12 w-36 rounded-full" />
+          </div>
+          <Skel className="h-40 w-full rounded-banner" />
+          <div className="grid grid-cols-2 gap-3">
+            <Skel className="h-24 w-full rounded-banner" />
+            <Skel className="h-24 w-full rounded-banner" />
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {[0, 1, 2, 3].map(i => (
+              <Skel key={i} className="h-14 w-full rounded-lg" />
+            ))}
+          </div>
+        </>
+      )}
+      {layout === 'list' && (
+        <>
+          <div className="space-y-2">
+            <Skel className="h-8 w-48" />
+            <Skel className="h-4 w-64 max-w-full" />
+          </div>
+          <div>
+            {[0, 1, 2, 3, 4].map(i => (
+              <div
+                key={i}
+                className="flex min-h-12 items-center justify-between gap-3 border-b border-hairline py-4"
+              >
+                <Skel className="h-4 w-40 max-w-[60%]" />
+                <Skel className="h-4 w-16" />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
+}
+
+/**
+ * Fallback Suspense layar lazy: pola tertunda yang sama dengan Beranda
+ * (§4) — tidak menampilkan apa pun sebelum ambang 300ms supaya muat
+ * chunk yang cepat tidak berkedip, lalu skeleton sesuai layout layar.
+ */
+export function DelayedViewSkeleton({
+  locale,
+  layout,
+}: {
+  locale: Locale;
+  layout: SkeletonLayout;
+}) {
+  const show = useDelayedFlag(true);
+  if (!show) return null;
+  return <ViewSkeleton locale={locale} layout={layout} />;
 }
 
 /** Keadaan error: kata biasa, input tidak hilang, tombol coba lagi. */
