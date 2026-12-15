@@ -139,6 +139,7 @@ import {
   ViewEmptyResults,
   ViewError,
   ViewSkeleton,
+  DelayedViewSkeleton,
 } from './components/StateViews.tsx';
 import {
   saveBottleToFirestore,
@@ -3884,11 +3885,7 @@ export default function App() {
 
           {/* ══════════════ 2. CATALOG VIEW (PHASE 2 CORE) ══════════════ */}
           {view === 'catalog' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="catalog" />}>
             <CatalogView
               perfumes={publicPerfumes}
               onSelectPerfume={id => {
@@ -3917,11 +3914,7 @@ export default function App() {
               header / footer (disembunyikan App.tsx untuk view ini) dan
               tanpa tautan masuk dari dalam aplikasi — hanya URL langsung. */}
           {view === 'fragranceLibrary' && (
-            <React.Suspense fallback={
-              <div className="h-65 flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="catalog" />}>
             <FragranceLibraryView
               perfumes={publicPerfumes}
               affiliateLinks={affiliateLinks}
@@ -3937,11 +3930,7 @@ export default function App() {
               (Kurator, Finder, Try it First, Wishlist). Layar tingkat atas —
               tab bar tampil seperti di Home/Pustaka/Jurnal. */}
           {view === 'discover' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="discover" />}>
             <DiscoverView
               locale={locale}
               onOpenCard={(target) => setView(target)}
@@ -3951,11 +3940,7 @@ export default function App() {
 
           {/* ══════════════ 3. PRODUCT DETAIL VIEW (PHASE 2 CORE) ══════════════ */}
           {view === 'detail' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="detail" />}>
             <ProductDetailView
               perfume={selectedPerfume}
               onBackToCatalog={handleBackFromDetail}
@@ -4012,11 +3997,7 @@ export default function App() {
               view, jadi URL, Back/Forward, dan kembali-dari-Detail ikut
               benar tanpa state segmen terpisah. */}
           {(view === 'library' || view === 'diary') && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout={view === 'diary' ? 'diary' : 'library'} />}>
             <LibraryView
               barsHidden={barsHidden}
               bottles={bottles}
@@ -4079,11 +4060,7 @@ export default function App() {
 
           {/* ══════════════ 5A. WISHLIST (FASE N5 — E1–E2 + P3) ══════════════ */}
           {view === 'wishlist' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="catalog" />}>
             <WishlistView
               wishlistIds={wishlistIds}
               perfumes={allActivePerfumes}
@@ -4102,11 +4079,7 @@ export default function App() {
 
           {/* ══════════════ 5B. TANYA KURATOR (FASE N8 — G10 + P5) ══════════════ */}
           {view === 'curator' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <CuratorView
               locale={locale}
               onBack={() => setView('home')}
@@ -4121,11 +4094,7 @@ export default function App() {
 
           {/* ══════════════ 5D. PROFILE / SETTINGS / BAHASA (FASE N6 — G1, G2, G7, G8, G12, G13, G15, G16 + P1, P10, P12, P13) ══════════════ */}
           {view === 'profile' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="profile" />}>
             <ProfileView
               user={user}
               isDemoMode={isDemoMode}
@@ -4153,11 +4122,7 @@ export default function App() {
           )}
 
           {view === 'editProfile' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <EditProfileView
               key={isDemoMode ? 'demo' : user?.uid ?? 'guest'}
               user={user}
@@ -4175,11 +4140,7 @@ export default function App() {
           )}
 
           {view === 'settings' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <SettingsView
               user={user}
               languageLabel={languageLabel(locale)}
@@ -4200,11 +4161,7 @@ export default function App() {
           )}
 
           {view === 'language' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <LanguageView
               locale={locale}
               onSelectLocale={setLocale}
@@ -4214,11 +4171,7 @@ export default function App() {
           )}
 
           {view === 'inbox' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <InboxView
               onBack={() => setView('profile')}
               onNavigateToCatalog={() => setView('catalog')}
@@ -4230,11 +4183,7 @@ export default function App() {
           )}
 
           {view === 'notifications' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <NotificationsView
               onBack={() => setView('settings')}
               onToast={showToast}
@@ -4244,11 +4193,7 @@ export default function App() {
           )}
 
           {view === 'visibility' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <VisibilityView
               onVisibilityChange={setProfileVisibility}
               onBack={() => setView('settings')}
@@ -4259,11 +4204,7 @@ export default function App() {
           )}
 
           {view === 'about' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <AboutView
               onBack={() => setView('settings')}
               locale={locale}
@@ -4272,11 +4213,7 @@ export default function App() {
           )}
 
           {view === 'membership' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <MembershipView
               user={user}
               onBack={() => setView('profile')}
@@ -4287,11 +4224,7 @@ export default function App() {
           )}
 
           {view === 'orders' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <OrdersView
               user={user}
               orders={userOrders}
@@ -4307,11 +4240,7 @@ export default function App() {
           )}
 
           {view === 'scentDna' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="list" />}>
             <ScentDnaScreen
               familyBreakdown={homeScentDna.familyBreakdown}
               perfumesCount={profilePerfumesCount}
@@ -4331,11 +4260,7 @@ export default function App() {
               disembunyikan untuk view ini). Token tidak dikenal/dicabut
               ditangani komponennya sendiri dengan halaman jujur. */}
           {view === 'sharedStory' && sharedStoryToken && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="detail" />}>
               <SharedStoryView
                 token={sharedStoryToken}
                 locale={locale}
@@ -4421,11 +4346,7 @@ export default function App() {
 
           {/* ══════════════ 6. SCENT FINDER VIEW (Phase 5) ══════════════ */}
           {view === 'finder' && (
-            <React.Suspense fallback={
-              <div className="h-[260px] flex items-center justify-center font-mono text-xs text-secondary">
-                {translations[locale].common.loading}
-              </div>
-            }>
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="finder" />}>
             <ScentFinderView
               perfumes={publicPerfumes}
               ownedPerfumeIds={ownedPerfumeIds}
