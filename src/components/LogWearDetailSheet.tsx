@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { Minus, Plus, Heart, Droplet, Check } from 'lucide-react';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
-import { BottleState, WearLogState, mlForSprays } from '../lib/derivedCalculations.ts';
+import { BottleState, WearLogState, mlForSprays, isLoggableBottle } from '../lib/derivedCalculations.ts';
 import { SeedPerfume } from '../data/seedPerfumes.ts';
 import { translations, Locale } from '../lib/i18n.ts';
 
 interface LogWearDetailSheetProps {
   isOpen: boolean;
   onClose: () => void;
+  // Empty state escape hatch (OpenBot critique #1): with no loggable
+  // bottle the sheet must offer a path to the Library, not only Close.
+  onOpenLibrary?: () => void;
   bottles: BottleState[];
   perfumes: SeedPerfume[];
   initialBottleId?: string;
@@ -30,6 +33,7 @@ interface LogWearDetailSheetProps {
 export const LogWearDetailSheet: React.FC<LogWearDetailSheetProps> = ({
   isOpen,
   onClose,
+  onOpenLibrary,
   bottles,
   perfumes,
   initialBottleId,
@@ -37,7 +41,9 @@ export const LogWearDetailSheet: React.FC<LogWearDetailSheetProps> = ({
   onSaveLog,
   locale
 }) => {
-  const activeBottles = bottles.filter(b => b.remaining_ml > 0);
+  // Same "anything to log?" rule as Home's primary CTA — finished,
+  // deleted, or empty bottles are not offered for logging.
+  const activeBottles = bottles.filter(isLoggableBottle);
   const defaultBottleId = initialBottleId || activeBottles[0]?.id || '';
 
   const [selectedBottleId, setSelectedBottleId] = useState<string>(defaultBottleId);
@@ -108,13 +114,24 @@ export const LogWearDetailSheet: React.FC<LogWearDetailSheetProps> = ({
           <p className="text-[12px] text-secondary">
             {translations[locale].logWear.belumAdaBotolAktifDiLemarimuSilakan}
           </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] px-4 py-2 bg-bar text-paper text-[12px] font-medium"
-          >
-            {translations[locale].compareView.tutup}
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {onOpenLibrary && (
+              <button
+                type="button"
+                onClick={onOpenLibrary}
+                className="min-h-11 rounded-full bg-bar px-5 py-2 text-sm font-semibold text-paper transition active:scale-[0.97] cursor-pointer"
+              >
+                {translations[locale].home.openLibraryButton}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-11 rounded-full border border-hairline px-5 py-2 text-sm font-medium text-ink transition active:scale-[0.97] cursor-pointer"
+            >
+              {translations[locale].compareView.tutup}
+            </button>
+          </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 text-[12px]">

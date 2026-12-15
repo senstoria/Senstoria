@@ -909,7 +909,11 @@ describe('Arah G F2 — Home showcase', () => {
     }));
 
     const current = render();
-    assert.match(current, /aria-label="Lihat [^"]+"/);
+    // OpenBot critique #3 (15 Dec 2026): one tap target per card — one
+    // button wraps photo+name+meta with the perfume name as its label,
+    // and there is no separate "Lihat/View" pill button anymore.
+    assert.doesNotMatch(current, /aria-label="(Lihat|View) [^"]+"/);
+    assert.match(current, new RegExp(`<button[^>]*aria-label="${PUBLISHED_PERFUMES[0].name}"`));
     assert.match(current, /aria-pressed="true"[^>]*class="absolute/);
     assert.doesNotMatch(current, /Rp\s*\d|>NEW<|LIMITED DROP|>EXTRAIT</);
     assert.match(render(new Date(Date.now() - 86400000).toISOString()), />NEW</);

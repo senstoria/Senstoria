@@ -147,6 +147,23 @@ export function isLowBottle(bottle: BottleState, thresholdPct = 20): boolean {
 }
 
 /**
+ * A bottle can be logged only while it is in the active rotation
+ * (sealed/in_use, same source as the Home rotation), not deleted, and
+ * still has liquid. This is the single "is there anything to log?"
+ * rule: Home's primary CTA and the log sheet's bottle list both use
+ * it, so the CTA never invites a log the sheet cannot fulfil.
+ */
+export function isLoggableBottle(bottle: BottleState): boolean {
+  return !bottle.deleted_at
+    && (bottle.status === 'in_use' || bottle.status === 'sealed')
+    && bottle.remaining_ml > 0;
+}
+
+export function hasLoggableBottles(bottles: BottleState[]): boolean {
+  return bottles.some(isLoggableBottle);
+}
+
+/**
  * Computes all derived values for the user's collection in one single place (XC-01).
  * UI components must call this function and never calculate counts or valuations themselves.
  */

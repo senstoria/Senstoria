@@ -13,11 +13,17 @@ interface HomeHeaderProps {
   name?: string;
   bagCount: number;
   desktop?: boolean;
+  // Signed-out guests get a visible sign-in path in the header
+  // (OpenBot critique #2, 15 Dec 2026): the bell is meaningless
+  // signed out, so it is replaced by a Masuk/Sign in pill that opens
+  // the same auth view Profile uses. Signed-in keeps bell + bag.
+  isGuest?: boolean;
+  onSignIn?: () => void;
   onOpenNotifications: () => void;
   onOpenBag: () => void;
 }
 
-export function HomeHeader({ locale, name, bagCount, desktop = false, onOpenNotifications, onOpenBag }: HomeHeaderProps) {
+export function HomeHeader({ locale, name, bagCount, desktop = false, isGuest = false, onSignIn, onOpenNotifications, onOpenBag }: HomeHeaderProps) {
   const hour = new Date().getHours();
   const greeting = locale === 'id'
     ? (hour < 11 ? 'Selamat pagi,' : hour < 15 ? 'Selamat siang,' : hour < 19 ? 'Selamat sore,' : 'Selamat malam,')
@@ -32,9 +38,19 @@ export function HomeHeader({ locale, name, bagCount, desktop = false, onOpenNoti
         <p className="text-base font-bold text-ink">{name?.trim() || t.profileView.guestName}</p>
       </div>
       <div className="flex shrink-0 gap-2">
-        <button type="button" className={actionClass} onClick={onOpenNotifications} aria-label={locale === 'id' ? 'Notifikasi' : 'Notifications'}>
-          <Bell size={19} aria-hidden="true" />
-        </button>
+        {isGuest ? (
+          <button
+            type="button"
+            onClick={onSignIn}
+            className="flex min-h-11 items-center rounded-pill bg-ink px-4 text-sm font-semibold text-paper active:scale-[0.97]"
+          >
+            {t.profileView.signIn}
+          </button>
+        ) : (
+          <button type="button" className={actionClass} onClick={onOpenNotifications} aria-label={locale === 'id' ? 'Notifikasi' : 'Notifications'}>
+            <Bell size={19} aria-hidden="true" />
+          </button>
+        )}
         <button type="button" className={actionClass} onClick={onOpenBag} data-testid={desktop ? 'header-bag-button-desktop' : 'header-bag-button'} aria-label={`${t.nav.bag} (${bagCount})`}>
           <ShoppingBag size={19} aria-hidden="true" />
           {bagCount > 0 && (
@@ -136,7 +152,7 @@ export function HomeShowcase({ locale, perfumes, wishlistIds, activeWearLogs, on
               const age = now - publishedAt;
               const isNew = age >= 0 && age < NEW_WINDOW_MS;
               return (
-                <li key={perfume.id} className="flex min-w-0 flex-col gap-2">
+                <li key={perfume.id} className="relative flex min-w-0 flex-col gap-2">
                   {/* Foto kartu Popular Now = salinan panel foto katalog
                       (catatan perbaikan founder 28 Nov 2026 19:10 WIB:
                       "Popular Now hanya menjadi salinan dari produk di
@@ -147,50 +163,51 @@ export function HomeShowcase({ locale, perfumes, wishlistIds, activeWearLogs, on
                       kartu ini punya markup foto sendiri (bg-photo
                       #E4E4E4 + p-3 + object-contain + bayangan blur),
                       sehingga foto ter-letterbox dan berbeda dari katalog.
-                      PENTING: aspect-square ada di TOMBOL (panelnya
-                      sendiri), bukan di div pembungkus — seperti panel
-                      div katalog. Bila aspect-square hanya di pembungkus
-                      sementara tombol memakai size-full, tinggi tombol
+                      PENTING: aspect-square ada di PANELNYA sendiri,
+                      bukan di div pembungkus — seperti panel div
+                      katalog. Bila aspect-square hanya di pembungkus
+                      sementara isinya memakai size-full, tinggi panel
                       jatuh ke konten dan foto portrait (Hawas Ice,
                       Liquid Brun) membuat panel jadi persegi panjang
-                      169x253, bukan 1:1 (terbukti di probe). */}
-                  <div className="relative">
-                    <button
-                      type="button"
-                      aria-label={perfume.name}
-                      onClick={() => onSelectPerfume(perfume.id)}
-                      className="relative isolate flex aspect-square w-full items-center justify-center overflow-hidden rounded-photo bg-white"
-                    >
+                      169x253, bukan 1:1 (terbukti di probe).
+                      OpenBot critique #3 (15 Des 2026): satu target
+                      ketuk per kartu — satu tombol membungkus panel
+                      foto + nama + meta (span, bukan heading di dalam
+                      tombol), aria-label nama parfum. Stretched-link
+                      ::after dicoba dan DIBUANG: klik pada pseudo
+                      tombol mendarat di <li>, bukan tombolnya
+                      (terbukti probe headless). Hati tetap tombol
+                      saudara absolut (z-10), tidak bersarang. Pill
+                      "Lihat/View" terpisah dihapus. */}
+                  <button
+                    type="button"
+                    aria-label={perfume.name}
+                    onClick={() => onSelectPerfume(perfume.id)}
+                    className="block w-full rounded-photo text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+                  >
+                    <span className="relative isolate flex aspect-square w-full items-center justify-center overflow-hidden rounded-photo bg-white">
                       {perfume.image_url ? (
                         <img src={perfume.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
                       ) : (
                         <PerfumeTypePlaceholder brand={perfume.brand} name={perfume.name} />
                       )}
-                    </button>
-                    {isNew && <span className="label-caps absolute left-3 top-3 rounded-full bg-ink px-2 py-1 text-paper">NEW</span>}
-                    <button
-                      type="button"
-                      aria-label={`${t.saveToWishlistAria} · ${perfume.name}`}
-                      aria-pressed={saved}
-                      onClick={() => onToggleWishlist(perfume.id)}
-                      className="absolute right-1 top-1 grid size-11 place-items-center text-wishlist active:scale-[0.97]"
-                    >
-                      <span className="grid size-9 place-items-center rounded-full bg-paper">
-                        <Heart size={17} className={saved ? 'fill-current' : undefined} aria-hidden="true" />
-                      </span>
-                    </button>
-                  </div>
-                  <div className="min-w-0 break-words">
-                    <h3 className="text-card-name text-ink">{perfume.name}</h3>
-                    <p className="text-small text-muted">{[perfume.primary_family, perfume.concentration].filter(Boolean).join(', ')}</p>
-                  </div>
+                    </span>
+                    <span className="mt-2 block min-w-0 break-words">
+                      <span className="text-card-name block text-ink">{perfume.name}</span>
+                      <span className="block text-[13px] leading-4.5 text-muted">{[perfume.primary_family, perfume.concentration].filter(Boolean).join(', ')}</span>
+                    </span>
+                  </button>
+                  {isNew && <span className="label-caps absolute left-3 top-3 rounded-full bg-ink px-2 py-1 text-paper">NEW</span>}
                   <button
                     type="button"
-                    onClick={() => onSelectPerfume(perfume.id)}
-                    aria-label={`${isId ? 'Lihat' : 'View'} ${perfume.name}`}
-                    className="mt-auto flex min-h-11 items-center self-end rounded-pill active:scale-[0.97]"
+                    aria-label={`${t.saveToWishlistAria} · ${perfume.name}`}
+                    aria-pressed={saved}
+                    onClick={() => onToggleWishlist(perfume.id)}
+                    className="absolute right-1 top-1 z-10 grid size-11 place-items-center text-wishlist active:scale-[0.97]"
                   >
-                    <span className="rounded-pill bg-ink px-4 py-1.5 text-xs font-semibold text-paper">{isId ? 'Lihat' : 'View'}</span>
+                    <span className="grid size-9 place-items-center rounded-full bg-paper">
+                      <Heart size={17} className={saved ? 'fill-current' : undefined} aria-hidden="true" />
+                    </span>
                   </button>
                 </li>
               );

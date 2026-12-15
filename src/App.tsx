@@ -59,6 +59,7 @@ import {
   computeCollectionSummary, 
   calculateRemainingPercentage, 
   isLowBottle,
+  hasLoggableBottles,
   computeScentDna,
   computeSharedBottleStats,
   mlForSprays
@@ -3145,6 +3146,8 @@ export default function App() {
       name={user?.nickname}
       desktop={desktop}
       bagCount={salesBagUnitCount(salesBag)}
+      isGuest={!user}
+      onSignIn={() => goAuth('signin')}
       onOpenNotifications={() => setView('inbox')}
       onOpenBag={() => setView('bag')}
     />
@@ -3200,7 +3203,7 @@ export default function App() {
       {/* Skip to Main Content Link (WCAG 2.1 AA) */}
       <a 
         href="#main-content" 
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-bar focus:text-paper focus:ring-2 focus:ring-focus focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus font-semibold text-xs shadow-sheet border border-bar"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:flex focus:min-h-11 focus:items-center focus:px-4 focus:py-2 focus:bg-bar focus:text-paper focus:ring-2 focus:ring-focus focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus font-semibold text-xs shadow-sheet border border-bar"
       >
         {translations[locale].app.skipToContent}
       </a>
@@ -3593,20 +3596,39 @@ export default function App() {
                     "Catat Semprot" yang sama menduplikasi aksi ini;
                     Tambah Botol tetap lewat tab Pustaka, Finder lewat
                     banner Katalog/Detail, Katalog lewat tab bar. */}
-                <p className="flex items-center gap-2 text-[14px] leading-[20px] font-bold text-ink">
-                  <span aria-hidden="true" className={`w-2.5 h-2.5 rounded-full shrink-0 ${loggedToday ? 'bg-success-text' : 'bg-error-text'}`} />
-                  {loggedToday ? t.home.todayStatusLogged : t.home.todayStatusNotLogged}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWearDetailInitialBottleId(undefined);
-                    setIsLogWearDetailOpen(true);
-                  }}
-                  className="w-full min-h-[48px] rounded-full bg-bar hover:bg-ink text-paper text-[14px] font-bold transition active:scale-[0.97] cursor-pointer flex items-center justify-center"
-                >
-                  {t.home.quickLog}
-                </button>
+                {/* OpenBot critique #1 (15 Des 2026): tanpa botol yang
+                    bisa dicatat, status "Belum dicatat hari ini" +
+                    Catat Semprot adalah jalan buntu (sheet kosong
+                    hanya menawarkan Tutup). 0 botol loggable → status
+                    disembunyikan dan CTA utama menjadi tambah botol
+                    pertama ke Lemari. Aturan sama untuk tamu/demo:
+                    mengikuti data botol, bukan status akun. */}
+                {hasLoggableBottles(bottles) ? (
+                  <>
+                    <p className="flex items-center gap-2 text-[14px] leading-[20px] font-bold text-ink">
+                      <span aria-hidden="true" className={`w-2.5 h-2.5 rounded-full shrink-0 ${loggedToday ? 'bg-success-text' : 'bg-error-text'}`} />
+                      {loggedToday ? t.home.todayStatusLogged : t.home.todayStatusNotLogged}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWearDetailInitialBottleId(undefined);
+                        setIsLogWearDetailOpen(true);
+                      }}
+                      className="w-full min-h-[48px] rounded-full bg-bar hover:bg-ink text-paper text-[14px] font-bold transition active:scale-[0.97] cursor-pointer flex items-center justify-center"
+                    >
+                      {t.home.quickLog}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setView('library')}
+                    className="w-full min-h-12 rounded-full bg-bar hover:bg-ink text-paper text-sm font-bold transition active:scale-[0.97] cursor-pointer flex items-center justify-center"
+                  >
+                    {t.home.addFirstBottle}
+                  </button>
+                )}
 
                 {/* Pilihan Kurator — Fase N2 (P6): satu pilihan editorial
                     manusia. Kurator/penulisnya BELUM diputuskan founder,
@@ -4684,6 +4706,10 @@ export default function App() {
         <LogWearDetailSheet
           isOpen={isLogWearDetailOpen}
           onClose={() => setIsLogWearDetailOpen(false)}
+          onOpenLibrary={() => {
+            setIsLogWearDetailOpen(false);
+            setView('library');
+          }}
           bottles={bottles}
           perfumes={allActivePerfumes}
           initialBottleId={wearDetailInitialBottleId}
