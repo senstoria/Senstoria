@@ -7,6 +7,7 @@ import { TILE_FAMILY_IDS } from '../lib/catalogShop.ts';
 import { perfumeMatchesFamily } from '../lib/derivedCalculations.ts';
 import { translations, type Locale } from '../lib/i18n.ts';
 import { PerfumeTypePlaceholder } from './PerfumeTypePlaceholder.tsx';
+import { FamilyPill, GenderPhotoPill } from './PerfumeCardPills.tsx';
 
 interface HomeHeaderProps {
   locale: Locale;
@@ -191,10 +192,25 @@ export function HomeShowcase({ locale, perfumes, wishlistIds, activeWearLogs, on
                       ) : (
                         <PerfumeTypePlaceholder brand={perfume.brand} name={perfume.name} />
                       )}
+                      {/* Pill gender kiri bawah foto (referensi Dossier
+                          15 Des 2026); NEW kiri atas, hati kanan atas.
+                          Dekoratif di dalam satu target ketuk kartu. */}
+                      <GenderPhotoPill genderLabel={perfume.gender_label} locale={locale} />
                     </span>
                     <span className="mt-2 block min-w-0 break-words">
                       <span className="text-card-name block text-ink">{perfume.name}</span>
-                      <span className="block text-[13px] leading-4.5 text-muted">{[perfume.primary_family, perfume.concentration].filter(Boolean).join(', ')}</span>
+                      {/* Pill keluarga di bawah nama (kartu 2 kolom
+                          sempit — di samping nama akan terpotong);
+                          keluarga keluar dari baris meta supaya tidak
+                          dobel, meta menyisakan konsentrasi. */}
+                      {perfume.primary_family && (
+                        <span className="mt-1.5 block">
+                          <FamilyPill primaryFamily={perfume.primary_family} />
+                        </span>
+                      )}
+                      {perfume.concentration && (
+                        <span className="mt-1 block text-[13px] leading-4.5 text-muted">{perfume.concentration}</span>
+                      )}
                     </span>
                   </button>
                   {isNew && <span className="label-caps absolute left-3 top-3 rounded-full bg-ink px-2 py-1 text-paper">NEW</span>}

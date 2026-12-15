@@ -16,6 +16,7 @@ import {
 import { SeedPerfume, CanonicalOccasionTag } from '../data/seedPerfumes.ts';
 import { translations, fmt, Locale, formatCurrency } from '../lib/i18n.ts';
 import { PerfumeTypePlaceholder } from './PerfumeTypePlaceholder.tsx';
+import { FamilyPill, GenderPhotoPill } from './PerfumeCardPills.tsx';
 import { FilterRightDrawer } from './FilterRightDrawer.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { perfumeMatchesFamily } from '../lib/derivedCalculations.ts';
@@ -1826,6 +1827,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           ) : (
                             <PerfumeTypePlaceholder brand={perfume.brand} name={perfume.name} />
                           )}
+                          {/* Pill gender kiri bawah foto + pill keluarga
+                              di bawah nama (referensi Dossier 15 Des
+                              2026) — dekoratif, perilaku afiliasi dan
+                              tombol brand tidak disentuh. */}
+                          <GenderPhotoPill genderLabel={perfume.gender_label} locale={locale} />
                         </div>
 
                         <div className="min-w-0 space-y-1">
@@ -1845,6 +1851,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               <h3 className="text-[20px] leading-[26px] font-bold text-ink line-clamp-2">
                                 {perfume.name}
                               </h3>
+                              {perfume.primary_family && (
+                                <div className="pt-1">
+                                  <FamilyPill primaryFamily={perfume.primary_family} />
+                                </div>
+                              )}
                             </div>
 
                             {renderAffiliateButtons(perfume.id)}
@@ -1906,6 +1917,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           ) : (
                             <PerfumeTypePlaceholder brand={perfume.brand} name={perfume.name} />
                           )}
+                          {/* Pill gender kiri bawah foto (referensi
+                              Dossier 15 Des 2026); badge Terpilih mode
+                              bandingkan tetap kiri atas, hati kanan
+                              atas. Dekoratif di dalam satu target
+                              ketuk kartu. */}
+                          <GenderPhotoPill genderLabel={perfume.gender_label} locale={locale} />
                         </span>
 
                         <span className="mt-3 block min-w-0 space-y-1">
@@ -1915,6 +1932,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           <span className="block text-xl leading-6.5 font-bold text-ink line-clamp-2">
                             {perfume.name}
                           </span>
+                          {perfume.primary_family && (
+                            <span className="block pt-0.5">
+                              <FamilyPill primaryFamily={perfume.primary_family} />
+                            </span>
+                          )}
                           {/* Sprint 3: match % from saved quiz answers;
                               di dalam tombol kartu supaya ketukannya
                               sama dengan sisa kartu — aria-label tombol

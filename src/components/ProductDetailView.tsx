@@ -43,6 +43,7 @@ import { Bottle } from './Bottle.tsx';
 import type { StatePreview } from '../lib/statePreview.ts';
 import { useDelayedFlag } from '../lib/statePreview.ts';
 import { ViewEmptyResults, ViewError, ViewNotFound, ViewSkeleton } from './StateViews.tsx';
+import { FamilyPill, GenderTextPill } from './PerfumeCardPills.tsx';
 
 const DEMO_REVIEW_IDS = new Set(INITIAL_REVIEWS.map(review => review.id));
 
@@ -1193,6 +1194,16 @@ Ulasan & Piramida Aroma di Senstoria:`;
                     <h3 className="font-sans text-[18px] leading-[24px] font-medium text-ink line-clamp-2 h-[48px]">
                       {rel.name}
                     </h3>
+                    {/* Pill keluarga + gender (referensi Dossier 15 Des
+                        2026). Kartu terkait tidak punya panel foto,
+                        jadi pill gender sejajar pill keluarga di blok
+                        teks, bukan di foto seperti kartu lain. */}
+                    {(rel.primary_family || rel.gender_label !== 'unknown') && (
+                      <div className="flex flex-wrap gap-1.5">
+                        <FamilyPill primaryFamily={rel.primary_family} />
+                        <GenderTextPill genderLabel={rel.gender_label} locale={locale} />
+                      </div>
+                    )}
                     <p className="text-[12px] text-secondary line-clamp-1">{rel.top_notes}</p>
                   </div>
                   <div className="pt-3 flex justify-between items-baseline text-[12px] font-mono border-t border-hairline">
