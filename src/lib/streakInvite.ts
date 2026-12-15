@@ -1,5 +1,5 @@
 /**
- * Streak + Invite friends — Stage 1 pure helpers (14 Dec 2026).
+ * Streak + Invite friends — Stage 1–2 pure helpers (14 Dec 2026).
  *
  * Founder-delegated decisions (4 Dec 2026), not reopened here:
  * - Share streak shares ONLY the number, the app name, and the link.
@@ -92,4 +92,30 @@ export function buildStreakShareText(days: number, locale: Locale): string {
 /** Invite share text: one personal sentence plus the personal link. */
 export function buildInviteShareText(handle: string, locale: Locale): string {
   return fmt(translations[locale].streakInvite.inviteShareText, buildInviteLink(handle));
+}
+
+/**
+ * Stage 2 (Option B) stat-card visibility on Profile.
+ * - Guests (and demo mode, which has no user): no stat cards — the
+ *   Stage 1 sign-in invitation card already speaks for them.
+ * - Signed-in but never counted a day (longest 0): hidden — two zero
+ *   cards would be noise next to the black card's empty state.
+ * - Otherwise both cards show honestly, including current 0 with a
+ *   recorded longest. The share icon is a second entry point to the
+ *   Stage 1 share sheet and appears only when a streak is running —
+ *   a 0 streak is never offered for sharing.
+ */
+export function streakStatVisibility(
+  hasUser: boolean,
+  currentStreak: number,
+  longestStreak: number,
+): { showStats: boolean; showShare: boolean } {
+  const showStats = hasUser && longestStreak > 0;
+  return { showStats, showShare: showStats && currentStreak > 0 };
+}
+
+/** Stat-card value with unit, e.g. "12 hari" / "1 day" / "12 days". */
+export function formatStreakDays(days: number, locale: Locale): string {
+  const t = translations[locale].streakInvite;
+  return fmt(days === 1 ? t.statDaysSingular : t.statDays, String(days));
 }
