@@ -108,6 +108,22 @@ describe('Senstoria Derived Calculations & Invariants', () => {
     assert.strictEqual(summary.totalJournalStoriesCount, 1); // Only 1 published story >= 20 chars
     // Collection value includes active bottles only (300k + 500k = 800k)
     assert.strictEqual(summary.totalCollectionValueIdr, 800000);
+    assert.strictEqual(summary.pricedBottlesCount, 2);
+  });
+
+  it('Sisa Batch 1: no priced bottles means no valuation to show (never "Rp 0")', () => {
+    // Empty library and unpriced-only library both report zero priced
+    // bottles; LibraryView hides the valuation stat on this signal.
+    const empty = computeCollectionSummary([]);
+    assert.strictEqual(empty.pricedBottlesCount, 0);
+    assert.strictEqual(empty.totalCollectionValueIdr, 0);
+
+    const unpriced = computeCollectionSummary([
+      { id: 'b1', perfume_id: 'p1', status: 'in_use', size_ml: 50, remaining_ml: 40, is_favorite: false },
+      { id: 'b2', perfume_id: 'p2', status: 'sealed', size_ml: 100, remaining_ml: 100, price_idr: 0, is_favorite: false }
+    ]);
+    assert.strictEqual(unpriced.pricedBottlesCount, 0);
+    assert.strictEqual(unpriced.totalCollectionValueIdr, 0);
   });
 
   it('Phase 3: Scent DNA computes family distribution, top notes, and climate suitability', () => {

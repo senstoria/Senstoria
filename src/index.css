@@ -73,6 +73,17 @@
      harus ikut runtuh bersama header atau shelf akan mengambang. */
   --banner-height: calc(69px + env(safe-area-inset-top, 0px));
 
+  /* Sisa Batch 1 lanjutan (15 Des 2026): tinggi header desktop
+     (App.tsx header.vt-header-d — py-5 20px + baris nav min-h 44px
+     + py-5 20px + border 1px = 85px). Terukur persis 85px di 1280px
+     pada Home/Library/Discover/Profile, ID + EN, tamu; kontrol kanan
+     (Masuk, Bag, Compare, nickname/logout) semuanya < 44px sehingga
+     status auth tidak mengubahnya. Header desktop tidak pernah
+     sembunyi (hide-on-scroll mobile saja), jadi offset shelf nav di
+     ≥lg tetap di nilai ini — sebelumnya memakai --banner-height
+     mobile 69px sehingga 16px teratas nav meluncur di bawah header. */
+  --banner-height-desktop: 85px;
+
   /* Token warna Nike v2 (Fase N1, 27 Nov 2026 — rencana §5.5):
      ground putih, kartu/surface netral tetap putih. Nama token
      dipertahankan supaya class pemakai tidak berubah. */
@@ -997,6 +1008,29 @@ a:active {
 }
 .chrome-hidden-tabbar {
   transform: translateY(calc(100% + 24px));
+}
+
+/* Sisa Batch 1 (15 Des 2026): offset sticky nav rak Library mengikuti
+   header mobile hide-on-scroll — header tampil: di bawah header
+   (--banner-height); header sembunyi (kelas collapsed dari LibraryView
+   saat barsHidden): menempel ke atas layar, tanpa celah. Transisi top
+   seirama chrome-anim (250ms, kurva sama); reduced-motion global di
+   bawah memangkas durasinya. Di ≥lg header desktop tidak pernah
+   sembunyi dan tingginya 85px (--banner-height-desktop), jadi offset
+   di sana tetap di bawah header desktop, tidak pernah collapse. */
+.shelf-nav-sticky {
+  top: var(--banner-height);
+  transition: top 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 1024px) {
+  .shelf-nav-sticky {
+    top: var(--banner-height-desktop);
+  }
+}
+@media (max-width: 1023.98px) {
+  .shelf-nav-sticky-collapsed {
+    top: 0;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════ */

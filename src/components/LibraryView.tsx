@@ -176,6 +176,12 @@ interface LibraryViewProps {
   // dikonfirmasi App, dibuka dari `?state=destructive` di App).
   previewState?: StatePreview | null;
   onClearPreview?: () => void;
+  // Sisa Batch 1 (15 Des 2026): header mobile sembunyi saat scroll turun
+  // (hide-on-scroll App). Offset sticky nav rak mengikuti: header tampil
+  // → di bawah header (--banner-height); header sembunyi → menempel ke
+  // atas layar, tanpa celah 69px. Desktop header tidak pernah sembunyi,
+  // jadi offset desktop tidak berubah. Opsional: default header tampil.
+  barsHidden?: boolean;
 }
 
 export const LibraryView: React.FC<LibraryViewProps> = ({
@@ -201,6 +207,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   locale,
   previewState = null,
   onClearPreview,
+  barsHidden = false,
 }) => {
   const t = translations[locale];
   // Tahap 2 (§4): `?state=empty` — lemari kosong: data diperlakukan
@@ -489,14 +496,21 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
       {/* Nike Fase 2: hero valuasi Pustaka — bukan lagi kartu biru;
           angka valuasi sebagai Display md Archivo tebal di atas putih;
-          hitungan botol/favorit tetap di header. */}
+          hitungan botol/favorit tetap di header.
+          Sisa Batch 1 (15 Des 2026): label + angka valuasi HANYA tampil
+          bila ada botol berharga (pricedBottlesCount > 0). Lemari kosong
+          atau botol tanpa harga tidak punya valuasi terukur — "Rp 0"
+          terbaca sebagai total hasil ukur, jadi stat-nya disembunyikan;
+          hitungan botol/favorit (nol yang jujur) tetap tampil. */}
       <div className="space-y-1">
+        {summary.pricedBottlesCount > 0 && (<>
         <span className="label-caption block">
           {translations[locale].libraryView.valuasiKoleksi}
         </span>
         <p key={summary.totalCollectionValueIdr} className="display-md text-ink animate-num-change">
           {formatCurrency(summary.totalCollectionValueIdr, locale)}
         </p>
+        </>)}
         <p className="text-[14px] leading-[20px] text-secondary">
           <span className="block">{summary.currentlyWearingCount} {translations[locale].libraryView.botolAktif}</span>
           <span className="block">{summary.favoritesCount} {translations[locale].libraryView.favorit}</span>
@@ -504,7 +518,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       </div>
 
       {/* ── SHELF BUTTONS (single-active; buttons only, never anchors) ── */}
-      <nav aria-label="Library shelves" className="sticky top-[var(--banner-height)] z-20 bg-app/95 backdrop-blur-xs py-2 border-b border-hairline flex flex-wrap desktop:flex-nowrap items-center gap-1.5 desktop:gap-2 desktop:overflow-x-auto desktop:scrollbar-none -mx-4 px-4 desktop:mx-0 desktop:px-0">
+      <nav aria-label="Library shelves" className={`sticky shelf-nav-sticky z-20 bg-app/95 backdrop-blur-xs py-2 border-b border-hairline flex flex-wrap desktop:flex-nowrap items-center gap-1.5 desktop:gap-2 desktop:overflow-x-auto desktop:scrollbar-none -mx-4 px-4 desktop:mx-0 desktop:px-0 ${barsHidden ? 'shelf-nav-sticky-collapsed' : ''}`}>
         <button
           type="button"
           onClick={() => setActiveShelf('wearing')}
@@ -987,10 +1001,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                     <span className="text-secondary">{translations[locale].libraryView.totalVolumeTersisa}</span>
                     <span className="font-mono tabular-nums font-bold">{scentDna.totalVolumeMl} ml</span>
                   </div>
+                  {/* Sisa Batch 1 (15 Des 2026): baris nilai koleksi hanya
+                      bila ada botol berharga — tanpa itu "Rp 0" bukan
+                      total terukur. Volume tetap (nol terukur dari botol). */}
+                  {summary.pricedBottlesCount > 0 && (
                   <div className="flex justify-between">
                     <span className="text-secondary">{translations[locale].libraryView.totalNilaiKoleksi}</span>
                     <span className="font-mono tabular-nums font-bold">{formatCurrency(summary.totalCollectionValueIdr, locale)}</span>
                   </div>
+                  )}
                 </div>
 
               </div>
