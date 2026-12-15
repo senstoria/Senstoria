@@ -1144,6 +1144,11 @@ export interface Translations {
     statLongestLabel: string;
     statDays: string;
     statDaysSingular: string;
+    momentDayTitle: string;
+    momentExtendBody: string;
+    momentRestartBody: string;
+    momentStartBody: string;
+    momentDismiss: string;
   };
   username: {
     label: string;
@@ -3102,6 +3107,11 @@ export const translations: Record<Locale, Translations> = {
       statLongestLabel: 'Streak terpanjang',
       statDays: '{0} hari',
       statDaysSingular: '{0} hari',
+      momentDayTitle: 'Hari ke-{0}',
+      momentExtendBody: 'Streak-mu berlanjut hari ini.',
+      momentRestartBody: 'Awal baru untuk ritmemu.',
+      momentStartBody: 'Streak pertamamu dimulai hari ini.',
+      momentDismiss: 'Lanjut',
     },
     username: {
       label: "Username",
@@ -5445,6 +5455,11 @@ export const translations: Record<Locale, Translations> = {
       statLongestLabel: 'Longest streak',
       statDays: '{0} days',
       statDaysSingular: '{0} day',
+      momentDayTitle: 'Day {0}',
+      momentExtendBody: 'Your streak continues today.',
+      momentRestartBody: 'A fresh start for your rhythm.',
+      momentStartBody: 'Your first streak starts today.',
+      momentDismiss: 'Continue',
     },
     username: {
       label: "Username",

@@ -6,11 +6,11 @@ import { computeStreak, type WearLogState } from '../lib/derivedCalculations.ts'
 import {
   buildInviteLink,
   buildInviteShareText,
-  buildStreakShareText,
   formatStreakDays,
   streakStatVisibility,
 } from '../lib/streakInvite.ts';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
+import { StreakShareSheet, StreakWeekStrip } from './StreakShareSheet.tsx';
 import type { UserProfile } from '../context/AuthContext.tsx';
 
 interface ProfileViewProps {
@@ -165,13 +165,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     await copyText(text, which);
   };
 
-  const weekdayNarrow = (dateKey: string) => {
-    const [y, m, d] = dateKey.split('-').map(Number);
-    return new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { weekday: 'narrow' })
-      .format(new Date(y, m - 1, d));
-  };
-  const countedLast7 = streak.last7Days.filter(day => day.counted).length;
-
   const shortcuts = [
     { label: t.profileView.orders, onClick: onNavigateToOrders },
     { label: t.profileView.scentDna, onClick: onNavigateToScentDna },
@@ -292,29 +285,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {streak.currentStreak === 1 ? si.cardLabelSingular : si.cardLabel}
               </span>
             </p>
-            <div
-              className="mt-4 flex items-start gap-4"
-              role="img"
-              aria-label={fmt(si.weekStripSummary, String(countedLast7))}
-            >
-              {streak.last7Days.map(day => (
-                <span key={day.dateKey} className="flex flex-col items-center gap-1.5" aria-hidden="true">
-                  <span
-                    className={
-                      day.isToday
-                        ? day.counted
-                          ? 'size-3 rounded-full bg-brick'
-                          : 'size-3 rounded-full border-2 border-brick'
-                        : day.counted
-                          ? 'size-3 rounded-full bg-paper'
-                          : 'size-3 rounded-full bg-white/25'
-                    }
-                  />
-                  <span className="text-[11px] leading-3.5 font-bold text-white/50">
-                    {weekdayNarrow(day.dateKey)}
-                  </span>
-                </span>
-              ))}
+            <div className="mt-4">
+              <StreakWeekStrip last7Days={streak.last7Days} locale={locale} />
             </div>
             <p className="mt-3 text-sm leading-5 text-white/70">
               {streak.todayLogged ? si.todayDone : si.todayPending}
@@ -468,44 +440,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </p>
       </section>
 
-      {/* Pratinjau kartu bagikan streak: angka + wordmark + tautan saja,
-          persis payload yang dibagikan. Opt-in per ketuk. */}
-      <BottomSheetOrModal
+      {/* Pratinjau kartu bagikan streak: komponen bersama Tahap 1/3. */}
+      <StreakShareSheet
         isOpen={shareSheetOpen}
         onClose={() => setShareSheetOpen(false)}
         locale={locale}
-        title={si.shareSheetTitle}
-      >
-        <div data-testid="streak-share-card" className="rounded-banner bg-ink text-paper p-6 text-center">
-          <p className="text-6xl leading-none font-extrabold tracking-tight">
-            {streak.currentStreak}
-          </p>
-          <p className="mt-1 text-sm leading-5 font-bold text-white/70">
-            {streak.currentStreak === 1 ? si.cardLabelSingular : si.cardLabel}
-          </p>
-          <p className="mt-6 text-xl leading-6 font-extrabold tracking-tight">Senstoria</p>
-          <p className="mt-1 text-sm leading-5 text-white/70">senstoria.app</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void shareText(buildStreakShareText(streak.currentStreak, locale), 'streak')}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-paper transition active:scale-[0.97] cursor-pointer"
-        >
-          <Share2 className="w-4 h-4" aria-hidden="true" />
-          {si.shareAction}
-        </button>
-        <button
-          type="button"
-          onClick={() => void copyText(buildStreakShareText(streak.currentStreak, locale), 'streak')}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-paper px-6 text-sm font-bold text-ink transition active:scale-[0.97] cursor-pointer"
-        >
-          <Copy className="w-4 h-4" aria-hidden="true" />
-          {copied === 'streak' ? si.copied : si.copyText}
-        </button>
-        <p aria-live="polite" className="sr-only">
-          {copied === 'streak' ? si.copied : ''}
-        </p>
-      </BottomSheetOrModal>
+        days={streak.currentStreak}
+      />
 
       {/* Sheet ajak teman: QR + salin tautan + bagikan + catatan
           transparansi. Tanpa @handle: katakan apa adanya dan arahkan

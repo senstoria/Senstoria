@@ -75,7 +75,8 @@ import { AuthPageView } from './components/AuthPageView.tsx';
 import { OnboardingView } from './components/OnboardingView.tsx';
 import { SignedInView } from './components/SignedInView.tsx';
 import { hasSeenOnboarding, markOnboardingSeen as markOnboardingSeenLocal } from './lib/onboardingN7.ts';
-import { captureInvitedBy } from './lib/streakInvite.ts';
+import { captureInvitedBy, streakMomentAfterLog } from './lib/streakInvite.ts';
+import { StreakMomentSheet, type StreakMoment } from './components/StreakMomentSheet.tsx';
 import { HomeHeader, HomeShowcase } from './components/HomeShowcase.tsx';
 import { LowBottleBanner } from './components/LowBottleBanner.tsx';
 import { InstallPrompt } from './components/InstallPrompt.tsx';
@@ -1606,6 +1607,27 @@ export default function App() {
   // (navigasi biasa tidak memicu ulang).
   const [libraryAddRequest, setLibraryAddRequest] = useState<number>(0);
   const [wearDetailInitialBottleId, setWearDetailInitialBottleId] = useState<string | undefined>(undefined);
+  // Momen streak setelah Catat Semprot (Opsi C, Tahap 3): hanya saat log
+  // yang berhasil adalah log terhitung pertama hari ini (keputusan
+  // pemicu murni di streakInvite.ts). Momen menggantikan toast
+  // konfirmasi untuk log itu — Urungkan/Tambah rincian ikut di dalamnya
+  // supaya kesempatan undo tidak hilang. Bila sheet rincian masih
+  // terbuka (keadaan sukses internalnya), momen diantrekan dan tampil
+  // begitu sheet tertutup; log sudah berhasil sebelum momen tampil.
+  const [streakMoment, setStreakMoment] = useState<{
+    moment: StreakMoment;
+    onUndo?: () => void;
+    onAddDetail?: () => void;
+  } | null>(null);
+  const pendingStreakMomentRef = useRef<typeof streakMoment>(null);
+  const isLogWearDetailOpenRef = useRef(false);
+  useEffect(() => {
+    isLogWearDetailOpenRef.current = isLogWearDetailOpen;
+    if (!isLogWearDetailOpen && pendingStreakMomentRef.current) {
+      setStreakMoment(pendingStreakMomentRef.current);
+      pendingStreakMomentRef.current = null;
+    }
+  }, [isLogWearDetailOpen]);
 
   // Try It First (Phase 6) State & Feature Flag
 
@@ -1808,6 +1830,35 @@ export default function App() {
     setToastExtraLabel(extraLabel || null);
     startToastTimer(TOAST_DURATION_MS);
   };
+  // Tahap 3: putuskan momen streak untuk log yang BARU berhasil.
+  // Mengembalikan true bila momen tampil (atau diantrekan) — pemanggil
+  // lalu melewatkan toast konfirmasi biasa untuk log itu. Tamu/demo,
+  // log backdated, log kedua hari yang sama, dan tulis deduped tidak
+  // pernah memicu momen (streakMomentAfterLog, teruji unit).
+  const queueStreakMoment = (
+    previousLogs: WearLogState[],
+    newLog: WearLogState,
+    deduped: boolean,
+    actions: { onUndo?: () => void; onAddDetail?: () => void },
+  ): boolean => {
+    const decision = streakMomentAfterLog({
+      hasUser: Boolean(user),
+      previousLogs,
+      newLog,
+      deduped,
+    });
+    if (!decision.show || !decision.kind) return false;
+    const payload = {
+      moment: { days: decision.days, kind: decision.kind, last7Days: decision.last7Days },
+      ...actions,
+    };
+    if (isLogWearDetailOpenRef.current) {
+      pendingStreakMomentRef.current = payload;
+    } else {
+      setStreakMoment(payload);
+    }
+    return true;
+  };
   // Swipe-to-dismiss toast (pointer events, mutasi style langsung —
   // App terlalu besar untuk me-render ulang tiap pointermove).
   const handleToastPointerDown = (e: React.PointerEvent) => {
@@ -1905,9 +1956,11 @@ export default function App() {
     const prevStatus = target.status;
     const decrement = target.ml_per_wear || 0.5;
     const clientOpId = newClientOpId();
+    const previousLogs = wearLogs;
     try {
       let newWearLog: WearLogState;
       let newRemaining: number;
+      let deduped = false;
       if (user) {
         const result = await logWearTransaction(user.uid, target, {
           bottleId,
@@ -1921,6 +1974,7 @@ export default function App() {
           clientOpId,
         });
         newWearLog = result.wearLog;
+        deduped = result.deduped;
         newRemaining = result.updatedBottle.remaining_ml;
         const updatedBottle = result.updatedBottle;
         setBottles(prev => {
@@ -1973,34 +2027,18 @@ export default function App() {
 
       // Undo retracts the write: server transaction for signed-in users
       // (delete log + restore volume atomically), local revert otherwise.
-      // The bottle fill and % bar animate down over 200ms before the toast.
-      const triggerToast = () => {
-        showToast(
-          msg,
-          async () => {
-            const prevPct = target.size_ml > 0 ? Math.round((prevMl / target.size_ml) * 100) : 0;
-            setLiveAnnouncement(fmt(translations[locale].app.dibatalkan0Tersisa, prevPct));
-            if (user) {
-              try {
-                const restored = await retractWearLogTransaction(user.uid, newWearLog.id, target, prevMl, prevStatus);
-                setBottles(prev => {
-                  const reverted = prev.map(b => (b.id === bottleId ? restored : b));
-                  localStorage.setItem('senstoria_user_bottles', JSON.stringify(reverted));
-                  return reverted;
-                });
-                setWearLogs(prev => {
-                  const reverted = prev.filter(w => w.id !== newWearLog.id);
-                  localStorage.setItem('senstoria_wear_logs', JSON.stringify(reverted));
-                  return reverted;
-                });
-              } catch (err) {
-                console.warn('Undo wear log failed:', err);
-                showToast(translations[locale].app.gagalMenyimpanPerubahanCobaLagi);
-              }
-              return;
-            }
+      // The bottle fill and % bar animate down over 200ms before the
+      // confirmation (toast, or the Stage 3 streak moment when this log
+      // is the first counted log of today — the moment carries the same
+      // Undo + Tambah rincian actions so nothing is lost).
+      const undoWear = async () => {
+        const prevPct = target.size_ml > 0 ? Math.round((prevMl / target.size_ml) * 100) : 0;
+        setLiveAnnouncement(fmt(translations[locale].app.dibatalkan0Tersisa, prevPct));
+        if (user) {
+          try {
+            const restored = await retractWearLogTransaction(user.uid, newWearLog.id, target, prevMl, prevStatus);
             setBottles(prev => {
-              const reverted = prev.map(b => (b.id === bottleId ? { ...b, remaining_ml: prevMl, status: prevStatus } : b));
+              const reverted = prev.map(b => (b.id === bottleId ? restored : b));
               localStorage.setItem('senstoria_user_bottles', JSON.stringify(reverted));
               return reverted;
             });
@@ -2009,18 +2047,38 @@ export default function App() {
               localStorage.setItem('senstoria_wear_logs', JSON.stringify(reverted));
               return reverted;
             });
-          },
-          () => {
-            setWearDetailInitialBottleId(bottleId);
-            setIsLogWearDetailOpen(true);
-          },
-          translations[locale].app.tambahRincian);
+          } catch (err) {
+            console.warn('Undo wear log failed:', err);
+            showToast(translations[locale].app.gagalMenyimpanPerubahanCobaLagi);
+          }
+          return;
+        }
+        setBottles(prev => {
+          const reverted = prev.map(b => (b.id === bottleId ? { ...b, remaining_ml: prevMl, status: prevStatus } : b));
+          localStorage.setItem('senstoria_user_bottles', JSON.stringify(reverted));
+          return reverted;
+        });
+        setWearLogs(prev => {
+          const reverted = prev.filter(w => w.id !== newWearLog.id);
+          localStorage.setItem('senstoria_wear_logs', JSON.stringify(reverted));
+          return reverted;
+        });
+      };
+      const addDetail = () => {
+        setWearDetailInitialBottleId(bottleId);
+        setIsLogWearDetailOpen(true);
+      };
+      const triggerConfirmation = () => {
+        if (queueStreakMoment(previousLogs, newWearLog, deduped, { onUndo: undoWear, onAddDetail: addDetail })) {
+          return;
+        }
+        showToast(msg, undoWear, addDetail, translations[locale].app.tambahRincian);
       };
 
       if (prefersReducedMotion) {
-        triggerToast();
+        triggerConfirmation();
       } else {
-        setTimeout(triggerToast, 200);
+        setTimeout(triggerConfirmation, 200);
       }
     } catch (err) {
       // Honest failure: nothing was applied above, so displayed numbers
@@ -2079,9 +2137,11 @@ export default function App() {
     const prevStatus = target.status;
     const decrement = mlForSprays(data.spraysCount);
     const clientOpId = newClientOpId();
+    const previousLogs = wearLogs;
     try {
       let newWearLog: WearLogState;
       let newRemaining: number;
+      let deduped = false;
       if (user) {
         const result = await logWearTransaction(user.uid, target, {
           bottleId: data.bottleId,
@@ -2096,6 +2156,7 @@ export default function App() {
           clientOpId,
         });
         newWearLog = result.wearLog;
+        deduped = result.deduped;
         newRemaining = result.updatedBottle.remaining_ml;
         const updatedBottle = result.updatedBottle;
         setBottles(prev => {
@@ -2142,7 +2203,7 @@ export default function App() {
         });
       }
       const msg = t.toast.loggedWear;
-      showToast(msg, async () => {
+      const undoWear = async () => {
         if (user) {
           try {
             const restored = await retractWearLogTransaction(user.uid, newWearLog.id, target, prevMl, prevStatus);
@@ -2172,7 +2233,13 @@ export default function App() {
           localStorage.setItem('senstoria_wear_logs', JSON.stringify(reverted));
           return reverted;
         });
-      });
+      };
+      // Tahap 3: momen streak menggantikan toast bila log ini log
+      // terhitung pertama hari ini; diantrekan sampai sheet rincian
+      // (keadaan sukses internalnya) tertutup. Selain itu toast biasa.
+      if (!queueStreakMoment(previousLogs, newWearLog, deduped, { onUndo: undoWear })) {
+        showToast(msg, undoWear);
+      }
     } catch (err) {
       console.warn('Log Wear detail failed:', err);
       showToast(translations[locale].app.gagalMenyimpanPerubahanCobaLagi);
@@ -4622,6 +4689,17 @@ export default function App() {
           initialBottleId={wearDetailInitialBottleId}
           onSaveWearDetail={handleLogWearDetail}
           locale={locale}
+        />
+
+        {/* ── MOMEN STREAK SETELAH CATAT SEMPROT (Opsi C, Tahap 3) ──
+            Hanya tampil saat log yang berhasil adalah log terhitung
+            pertama hari ini; menggantikan toast konfirmasi log itu. */}
+        <StreakMomentSheet
+          moment={streakMoment?.moment ?? null}
+          onClose={() => setStreakMoment(null)}
+          locale={locale}
+          onUndo={streakMoment?.onUndo}
+          onAddDetail={streakMoment?.onAddDetail}
         />
 
         {/* ── THUMB-ZONE FLOATING ACTION BUTTON: DIHAPUS (Tahap 0, 26 Nov 2026, D-5) ──
