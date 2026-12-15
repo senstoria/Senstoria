@@ -7,8 +7,10 @@ import {
   buildStreakShareText,
   captureInvitedBy,
   clearInvitedBy,
+  formatStreakDays,
   parseInvitedBy,
   readInvitedBy,
+  streakStatVisibility,
 } from './streakInvite.ts';
 
 // Fixed "now": Monday 14 Dec 2026, midday local time.
@@ -186,5 +188,32 @@ describe('Invite friends Stage 1 — link parsing and share payload', () => {
       buildInviteShareText('jafar', 'id'),
       'Aku memakai Senstoria untuk mencatat parfumku. Gabung lewat tautanku: https://senstoria.app/?invited_by=@jafar',
     );
+  });
+
+  // Stage 2 (Option B) stat cards: visibility matrix.
+  it('stat cards hidden for guests even with a recorded streak', () => {
+    assert.deepStrictEqual(streakStatVisibility(false, 5, 9), { showStats: false, showShare: false });
+  });
+
+  it('stat cards hidden when signed in but never counted a day', () => {
+    assert.deepStrictEqual(streakStatVisibility(true, 0, 0), { showStats: false, showShare: false });
+  });
+
+  it('stat cards show current 0 with a recorded longest, without share', () => {
+    assert.deepStrictEqual(streakStatVisibility(true, 0, 9), { showStats: true, showShare: false });
+  });
+
+  it('stat cards and share icon show while a streak is running', () => {
+    assert.deepStrictEqual(streakStatVisibility(true, 3, 9), { showStats: true, showShare: true });
+    assert.deepStrictEqual(streakStatVisibility(true, 1, 1), { showStats: true, showShare: true });
+  });
+
+  it('stat value carries the unit in both locales, singular included', () => {
+    assert.strictEqual(formatStreakDays(0, 'id'), '0 hari');
+    assert.strictEqual(formatStreakDays(1, 'id'), '1 hari');
+    assert.strictEqual(formatStreakDays(12, 'id'), '12 hari');
+    assert.strictEqual(formatStreakDays(0, 'en'), '0 days');
+    assert.strictEqual(formatStreakDays(1, 'en'), '1 day');
+    assert.strictEqual(formatStreakDays(12, 'en'), '12 days');
   });
 });

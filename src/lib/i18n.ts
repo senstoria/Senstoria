@@ -1139,6 +1139,11 @@ export interface Translations {
     noHandleBody: string;
     qrAlt: string;
     invitedBy: string;
+    statHeading: string;
+    statCurrentLabel: string;
+    statLongestLabel: string;
+    statDays: string;
+    statDaysSingular: string;
   };
   username: {
     label: string;
@@ -3092,6 +3097,11 @@ export const translations: Record<Locale, Translations> = {
       noHandleBody: 'Tautan undangan memakai @handle-mu. Atur username dulu di Edit Profil, lalu kembali ke sini.',
       qrAlt: 'Kode QR tautan undanganmu',
       invitedBy: 'Diajak oleh @{0}',
+      statHeading: 'Streak',
+      statCurrentLabel: 'Streak saat ini',
+      statLongestLabel: 'Streak terpanjang',
+      statDays: '{0} hari',
+      statDaysSingular: '{0} hari',
     },
     username: {
       label: "Username",
@@ -5430,6 +5440,11 @@ export const translations: Record<Locale, Translations> = {
       noHandleBody: 'Your invite link uses your @handle. Set a username in Edit Profile first, then come back here.',
       qrAlt: 'QR code for your invite link',
       invitedBy: 'Invited by @{0}',
+      statHeading: 'Streak',
+      statCurrentLabel: 'Current streak',
+      statLongestLabel: 'Longest streak',
+      statDays: '{0} days',
+      statDaysSingular: '{0} day',
     },
     username: {
       label: "Username",

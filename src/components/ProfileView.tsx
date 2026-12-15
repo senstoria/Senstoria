@@ -3,7 +3,13 @@ import { ChevronRight, Copy, Share2, User as UserIcon, UserPlus } from 'lucide-r
 import { translations, fmt, type Locale } from '../lib/i18n.ts';
 import { initialFromName, memberSinceYear, type ProfileVisibility } from '../lib/profileN6.ts';
 import { computeStreak, type WearLogState } from '../lib/derivedCalculations.ts';
-import { buildInviteLink, buildInviteShareText, buildStreakShareText } from '../lib/streakInvite.ts';
+import {
+  buildInviteLink,
+  buildInviteShareText,
+  buildStreakShareText,
+  formatStreakDays,
+  streakStatVisibility,
+} from '../lib/streakInvite.ts';
 import { BottomSheetOrModal } from './BottomSheetOrModal.tsx';
 import type { UserProfile } from '../context/AuthContext.tsx';
 
@@ -93,6 +99,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   // data never counts as a streak.
   const si = t.streakInvite;
   const streak = useMemo(() => computeStreak(wearLogs), [wearLogs]);
+  // Stage 2 (Option B): quiet stat cards under the black card. Hidden
+  // for guests and for signed-in users who never counted a day; the
+  // share icon is a second entry to the same share sheet, only while
+  // a streak is running. Rules live in streakInvite.ts, unit-tested.
+  const statVisibility = streakStatVisibility(
+    Boolean(user),
+    streak.currentStreak,
+    streak.longestStreak,
+  );
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [inviteSheetOpen, setInviteSheetOpen] = useState(false);
   const [copied, setCopied] = useState<'streak' | 'invite' | null>(null);
@@ -315,6 +330,51 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </>
         )}
       </section>
+
+      {/* Stat streak tenang (Opsi B, Tahap 2): saat ini / terpanjang,
+          nilai tebal di atas label muted, permukaan gray-100 yang sama
+          dengan panel shortcut, radius banner menyamai kartu hitam.
+          Ikon bagikan di baris judul adalah pintu kedua ke sheet
+          bagikan yang sama — hanya saat streak berjalan. Tamu dan
+          pengguna yang belum pernah terhitung tidak melihat baris ini. */}
+      {statVisibility.showStats && (
+        <section data-testid="streak-stats" aria-label={si.statHeading}>
+          <div className="flex min-h-11 items-center justify-between">
+            <h2 className="text-sm leading-5 font-bold text-ink">{si.statHeading}</h2>
+            {statVisibility.showShare && (
+              <button
+                type="button"
+                data-testid="streak-stat-share"
+                aria-label={si.shareButton}
+                onClick={() => setShareSheetOpen(true)}
+                className="flex size-11 items-center justify-center rounded-full text-ink transition active:scale-[0.97] cursor-pointer focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                <Share2 className="w-5 h-5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            <div className="rounded-banner bg-gray-100 p-5">
+              <p
+                data-testid="streak-stat-current"
+                className="text-2xl leading-7 font-extrabold tracking-tight text-ink"
+              >
+                {formatStreakDays(streak.currentStreak, locale)}
+              </p>
+              <p className="mt-1 text-sm leading-5 text-muted">{si.statCurrentLabel}</p>
+            </div>
+            <div className="rounded-banner bg-gray-100 p-5">
+              <p
+                data-testid="streak-stat-longest"
+                className="text-2xl leading-7 font-extrabold tracking-tight text-ink"
+              >
+                {formatStreakDays(streak.longestStreak, locale)}
+              </p>
+              <p className="mt-1 text-sm leading-5 text-muted">{si.statLongestLabel}</p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 4 shortcut (mockup 02: grid 4 kolom, panel gray-100). */}
       <div className="grid grid-cols-4 gap-2" aria-label={t.profileView.shortcutsLabel}>
