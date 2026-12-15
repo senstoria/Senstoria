@@ -4018,6 +4018,7 @@ export default function App() {
               </div>
             }>
             <LibraryView
+              barsHidden={barsHidden}
               bottles={bottles}
               wearLogs={wearLogs}
               perfumes={allActivePerfumes}
