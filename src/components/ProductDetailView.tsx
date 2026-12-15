@@ -298,6 +298,22 @@ Ulasan & Piramida Aroma di Senstoria:`;
     return <ViewEmptyResults locale={locale} onClear={onClearPreview ?? (() => {})} />;
   }
 
+  // 15 Des 2026 (referensi Dossier, adopsi 1+2): piramida notes dengan
+  // penjelasan awam per tingkat + pill karakter aroma. Pill hanya dari
+  // primary_family/secondary_family yang ada di data — tanpa keduanya
+  // pill tidak dirender (tidak pernah placeholder/tebakan). Tingkat
+  // dengan notes kosong tidak dirender sama sekali.
+  const detailCopy = translations[locale].productDetail;
+  const characterFamilies = [perfume.primary_family, perfume.secondary_family]
+    .map(family => family?.trim())
+    .filter((family): family is string => Boolean(family));
+  const pyramidTiers = [
+    { key: 'top', label: detailCopy.pyramidTopLabel, explainer: detailCopy.pyramidTopExplainer, duration: detailCopy.pyramidTopDuration, dotClass: 'bg-bar', notes: perfume.top_notes },
+    { key: 'heart', label: detailCopy.pyramidHeartLabel, explainer: detailCopy.pyramidHeartExplainer, duration: detailCopy.pyramidHeartDuration, dotClass: 'bg-secondary', notes: perfume.heart_notes },
+    { key: 'base', label: detailCopy.pyramidBaseLabel, explainer: detailCopy.pyramidBaseExplainer, duration: detailCopy.pyramidBaseDuration, dotClass: 'bg-border', notes: perfume.base_notes },
+  ].map(tier => ({ ...tier, noteList: tier.notes.split(',').map(n => n.trim()).filter(Boolean) }))
+    .filter(tier => tier.noteList.length > 0);
+
   return (
     <div className="space-y-12 md:space-y-16">
       
@@ -468,97 +484,56 @@ Ulasan & Piramida Aroma di Senstoria:`;
             )}
           </div>
 
-          {/* Notes Pyramid (Top / Heart / Base) - Three-Row Visual (Requirement 7) */}
-          <div className="space-y-3">
+          {/* Notes Pyramid (Top / Heart / Base) — kartu hangat radius
+              banner (token family-sand), pill karakter dari family,
+              penjelasan awam per tingkat (referensi Dossier 15 Des
+              2026). Chip notes tetap tombol filter. */}
+          {(pyramidTiers.length > 0 || characterFamilies.length > 0) && (
+          <div data-testid="detail-notes-pyramid" className="space-y-4 rounded-banner bg-family-sand p-5">
             <div className="space-y-0.5">
               <h3 className="text-ink">
-                {translations[locale].productDetail.piramidaAroma}
+                {detailCopy.piramidaAroma}
               </h3>
-              <p className="text-[14px] leading-[20px] text-secondary">
-                {translations[locale].productDetail.strukturKomposisiNotesTigaBaris}
+              <p className="text-[14px] leading-[20px] text-warm">
+                {detailCopy.strukturKomposisiNotesTigaBaris}
               </p>
             </div>
-            
+
+            {characterFamilies.length > 0 && (
+              <p data-testid="detail-character-pill"
+                className="inline-flex max-w-full items-center rounded-full bg-paper px-4 py-2 text-[14px] font-medium text-ink">
+                {fmt(detailCopy.scentCharacter, characterFamilies.join(' · '))}
+              </p>
+            )}
+
             <div className="space-y-2.5">
-              {/* Row 1: Top Notes */}
-              <div className="bg-card p-4 border border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="sm:w-44 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 bg-bar inline-block"></span>
-                    <p className="text-[12px] uppercase font-bold text-ink tracking-wider">{translations[locale].productDetail.pyramidTopLabel}</p>
+              {pyramidTiers.map(tier => (
+                <div key={tier.key} className="flex flex-col gap-3 rounded-size bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="shrink-0 space-y-1 sm:w-52">
+                    <div className="flex items-center gap-2">
+                      <span className={`inline-block h-2 w-2 ${tier.dotClass}`} aria-hidden="true"></span>
+                      <p className="text-[12px] font-bold uppercase tracking-wider text-ink">{tier.label}</p>
+                    </div>
+                    <p className="text-[13px] leading-[18px] text-warm">{tier.explainer}</p>
+                    <span className="block font-mono text-[12px] text-secondary">{tier.duration}</span>
                   </div>
-                  <span className="text-[12px] text-secondary block pt-0.5 font-mono">{translations[locale].productDetail.pyramidTopDuration}</span>
-                </div>
-                <div className="flex flex-wrap gap-2 flex-1">
-                  {perfume.top_notes.split(',').map(n => {
-                    const c = n.trim();
-                    return (
+                  <div className="flex flex-1 flex-wrap gap-2">
+                    {tier.noteList.map(note => (
                       <button
-                        key={c}
+                        key={note}
                         type="button"
-                        onClick={() => onFilterByNote(c)}
-                        className="px-3 py-1.5 bg-surface border border-hairline hover:border-bar hover:bg-card text-xs font-medium text-ink transition cursor-pointer active:scale-[0.97]"
+                        onClick={() => onFilterByNote(note)}
+                        className="inline-flex min-h-11 items-center rounded-full bg-gray-100 px-4 text-[13px] font-medium text-ink transition hover:bg-photo focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus active:scale-[0.97]"
                       >
-                        {c}
+                        {note}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Row 2: Heart Notes */}
-              <div className="bg-card p-4 border border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="sm:w-44 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 bg-secondary inline-block"></span>
-                    <p className="text-[12px] uppercase font-bold text-ink tracking-wider">{translations[locale].productDetail.pyramidHeartLabel}</p>
+                    ))}
                   </div>
-                  <span className="text-[12px] text-secondary block pt-0.5 font-mono">{translations[locale].productDetail.pyramidHeartDuration}</span>
                 </div>
-                <div className="flex flex-wrap gap-2 flex-1">
-                  {perfume.heart_notes.split(',').map(n => {
-                    const c = n.trim();
-                    return (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => onFilterByNote(c)}
-                        className="px-3 py-1.5 bg-surface border border-hairline hover:border-bar hover:bg-card text-xs font-medium text-ink transition cursor-pointer active:scale-[0.97]"
-                      >
-                        {c}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Row 3: Base Notes */}
-              <div className="bg-card p-4 border border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="sm:w-44 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 bg-border inline-block"></span>
-                    <p className="text-[12px] uppercase font-bold text-ink tracking-wider">{translations[locale].productDetail.pyramidBaseLabel}</p>
-                  </div>
-                  <span className="text-[12px] text-secondary block pt-0.5 font-mono">{translations[locale].productDetail.pyramidBaseDuration}</span>
-                </div>
-                <div className="flex flex-wrap gap-2 flex-1">
-                  {perfume.base_notes.split(',').map(n => {
-                    const c = n.trim();
-                    return (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => onFilterByNote(c)}
-                        className="px-3 py-1.5 bg-surface border border-hairline hover:border-bar hover:bg-card text-xs font-medium text-ink transition cursor-pointer active:scale-[0.97]"
-                      >
-                        {c}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              ))}
             </div>
           </div>
+          )}
 
           {/* Performance Specifications */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 border-y border-hairline py-6">
