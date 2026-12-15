@@ -157,18 +157,39 @@ test('FragranceLibrary — tidak ada tautan masuk dari dalam aplikasi (hanya URL
 });
 
 // ── Perilaku kartu: tanpa jalan ke Detail, tombol afiliasi tergerbang ──
-test('FragranceLibrary — CatalogView mode afiliasi: foto/nama bukan tombol, pill Lihat diganti', () => {
+test('FragranceLibrary — CatalogView mode afiliasi: foto/nama bukan tombol, tombol afiliasi menggantikan pill', () => {
   const src = catalogSrc();
   assert.ok(src.includes('affiliateMode?: boolean;'), 'prop affiliateMode tidak ada');
   assert.ok(src.includes('affiliateLinks?: Record<string, AffiliateAvailability>;'), 'prop affiliateLinks tidak ada');
-  // Foto: bukan role=button dalam mode afiliasi (spread kondisional).
-  assert.ok(src.includes("affiliateMode ? {} : {"), 'foto tidak memakai spread kondisional affiliateMode');
-  // Nama: teks biasa dalam mode afiliasi.
-  assert.ok(src.includes('{affiliateMode ? (\n                                perfume.name'), 'nama tidak dirender sebagai teks biasa dalam mode afiliasi');
-  // Pill Lihat diganti tombol afiliasi.
-  assert.ok(src.includes('{affiliateMode ? (\n                            renderAffiliateButtons(perfume.id)'), 'pill Lihat tidak diganti tombol afiliasi');
+  // 15 Des 2026 (Opsi B): kartu katalog satu target ketuk — cabang
+  // afiliasi dirender terpisah dan TIDAK memuat tombol kartu Detail;
+  // tombol satu-target hanya ada di cabang non-afiliasi.
+  assert.ok(src.includes('{affiliateMode ? ('), 'cabang afiliasi kartu tidak ada');
+  assert.ok(!src.includes("role: 'button'"), 'foto masih memakai role=button lama');
+  assert.ok(!src.includes('role="button"'), 'masih ada role="button" di CatalogView');
+  // Nama: teks biasa (h3) dalam mode afiliasi.
+  assert.ok(/<h3 className="text-\[20px\] leading-\[26px\] font-bold text-ink line-clamp-2">\s*\{perfume\.name\}/.test(src), 'nama tidak dirender sebagai teks biasa dalam mode afiliasi');
+  // Tombol beli afiliasi dirender di kartu afiliasi.
+  assert.ok(src.includes('{renderAffiliateButtons(perfume.id)}'), 'tombol afiliasi tidak dirender di kartu');
   // Toggle Compare disembunyikan dalam mode afiliasi.
   assert.ok(src.includes('{!affiliateMode && ('), 'toggle Compare tidak disembunyikan dalam mode afiliasi');
+});
+
+test('CatalogView — kartu satu target ketuk: satu tombol foto+brand+nama, tanpa pill Lihat (15 Des 2026)', () => {
+  const src = catalogSrc();
+  // Satu tombol kartu dengan aria-label "brand nama"; mode bandingkan
+  // memakai aria-pressed pada tombol yang sama.
+  assert.ok(src.includes('aria-label={`${perfume.brand} ${perfume.name}`}'), 'tombol kartu tanpa aria-label brand+nama');
+  assert.ok(src.includes('aria-pressed={isCompareMode ? isCompared : undefined}'), 'aria-pressed bandingkan tidak di tombol kartu');
+  // Pill "Lihat/View" terpisah sudah dihapus di semua mode.
+  assert.ok(!src.includes("locale === 'id' ? 'Lihat' : 'View'"), 'pill Lihat/View masih ada');
+  // Brand bukan lagi tombol filter di kartu katalog biasa (tetap tombol
+  // hanya di cabang afiliasi): tepat satu pemanggilan setSelectedBrands
+  // dari kartu, di dalam cabang afiliasi.
+  const cardBrandCalls = src.split('setSelectedBrands([perfume.brand])').length - 1;
+  assert.equal(cardBrandCalls, 1, 'jalan pintas filter brand dari kartu harus tinggal di cabang afiliasi saja');
+  // Hati adalah tombol saudara absolut, tidak bersarang di tombol kartu.
+  assert.ok(src.includes('className="absolute top-2 right-2 z-10 min-h-[44px] min-w-[44px]'), 'hati bukan tombol saudara absolut 44px');
 });
 
 test('FragranceLibrary — tombol afiliasi hanya tampil bila ada tautan asli, lewat /go', () => {
