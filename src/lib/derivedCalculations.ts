@@ -666,7 +666,7 @@ export function localDateKey(date: Date): string {
 }
 
 /** Local date key for an ISO date or timestamp; null when unparseable. */
-function localDateKeyOf(iso: string | undefined): string | null {
+export function localDateKeyOf(iso: string | undefined): string | null {
   if (!iso) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
   const parsed = new Date(iso);

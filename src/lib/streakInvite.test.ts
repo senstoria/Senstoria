@@ -10,6 +10,7 @@ import {
   formatStreakDays,
   parseInvitedBy,
   readInvitedBy,
+  streakMomentAfterLog,
   streakStatVisibility,
 } from './streakInvite.ts';
 
@@ -215,5 +216,132 @@ describe('Invite friends Stage 1 — link parsing and share payload', () => {
     assert.strictEqual(formatStreakDays(0, 'en'), '0 days');
     assert.strictEqual(formatStreakDays(1, 'en'), '1 day');
     assert.strictEqual(formatStreakDays(12, 'en'), '12 days');
+  });
+});
+
+describe('Streak Stage 3 — post-log moment trigger (Option C)', () => {
+  it('first counted log today extends the streak and shows with the right number', () => {
+    const d = streakMomentAfterLog({
+      hasUser: true,
+      previousLogs: [sameDay('a', 13), sameDay('b', 12), sameDay('c', 11)],
+      newLog: sameDay('new', 14),
+      now: NOW,
+    });
+    assert.strictEqual(d.show, true);
+    assert.strictEqual(d.days, 4);
+    assert.strictEqual(d.kind, 'extend');
+    assert.strictEqual(d.last7Days[6].counted, true);
+    assert.strictEqual(d.last7Days[6].isToday, true);
+  });
+
+  it('first counted day ever shows as a start', () => {
+    const d = streakMomentAfterLog({
+      hasUser: true,
+      previousLogs: [],
+      newLog: sameDay('new', 14),
+      now: NOW,
+    });
+    assert.deepStrictEqual(
+      { show: d.show, days: d.days, kind: d.kind },
+      { show: true, days: 1, kind: 'start' },
+    );
+  });
+
+  it('day 1 after a recorded streak shows as a restart, not a failure', () => {
+    const d = streakMomentAfterLog({
+      hasUser: true,
+      previousLogs: [sameDay('a', 10), sameDay('b', 9), sameDay('c', 8)],
+      newLog: sameDay('new', 14),
+      now: NOW,
+    });
+    assert.deepStrictEqual(
+      { show: d.show, days: d.days, kind: d.kind },
+      { show: true, days: 1, kind: 'restart' },
+    );
+  });
+
+  it('second log of the same day stays quiet', () => {
+    const d = streakMomentAfterLog({
+      hasUser: true,
+      previousLogs: [sameDay('a', 14), sameDay('b', 13)],
+      newLog: sameDay('new', 14),
+      now: NOW,
+    });
+    assert.strictEqual(d.show, false);
+    assert.strictEqual(d.days, 0);
+    assert.strictEqual(d.kind, null);
+  });
+
+  it('guest/demo logs never show the moment', () => {
+    const d = streakMomentAfterLog({
+      hasUser: false,
+      previousLogs: [sameDay('a', 13)],
+      newLog: sameDay('new', 14),
+      now: NOW,
+    });
+    assert.strictEqual(d.show, false);
+  });
+
+  it('backdated and future-dated logs never show the moment', () => {
+    const backdated = log(
+      'back',
+      new Date(2026, 11, 13, 12).toISOString(),
+      new Date(2026, 11, 14, 12).toISOString(),
+    );
+    const future = log(
+      'fut',
+      new Date(2026, 11, 15, 12).toISOString(),
+      new Date(2026, 11, 14, 12).toISOString(),
+    );
+    for (const newLog of [backdated, future]) {
+      const d = streakMomentAfterLog({
+        hasUser: true,
+        previousLogs: [sameDay('a', 13)],
+        newLog,
+        now: NOW,
+      });
+      assert.strictEqual(d.show, false);
+    }
+  });
+
+  it('a log without created_at does not qualify (grandfathering is for history)', () => {
+    const legacyStyle = log('new', new Date(2026, 11, 14, 12).toISOString());
+    const d = streakMomentAfterLog({
+      hasUser: true,
+      previousLogs: [sameDay('a', 13)],
+      newLog: legacyStyle,
+      now: NOW,
+    });
+    assert.strictEqual(d.show, false);
+  });
+
+  it('deduped writes and already-recorded logs never show the moment', () => {
+    const deduped = streakMomentAfterLog({
+      hasUser: true,
+      previousLogs: [sameDay('a', 13)],
+      newLog: sameDay('new', 14),
+      deduped: true,
+      now: NOW,
+    });
+    assert.strictEqual(deduped.show, false);
+    const alreadyThere = streakMomentAfterLog({
+      hasUser: true,
+      previousLogs: [sameDay('new', 14), sameDay('a', 13)],
+      newLog: sameDay('new', 14),
+      now: NOW,
+    });
+    assert.strictEqual(alreadyThere.show, false);
+  });
+
+  it('a deleted earlier log today does not block the moment', () => {
+    const deleted = { ...sameDay('gone', 14), deleted_at: new Date(2026, 11, 14, 13).toISOString() };
+    const d = streakMomentAfterLog({
+      hasUser: true,
+      previousLogs: [deleted, sameDay('a', 13)],
+      newLog: sameDay('new', 14),
+      now: NOW,
+    });
+    assert.strictEqual(d.show, true);
+    assert.strictEqual(d.days, 2);
   });
 });
