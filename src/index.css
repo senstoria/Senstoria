@@ -1010,6 +1010,35 @@ a:active {
   transform: translateY(calc(100% + 24px));
 }
 
+/* Tab bar kaca terang (Q6 Opsi A, keputusan founder 15 Des 2026 —
+   referensi Apple Store via Inspicado, catatan riset
+   inspicado-research/glass-tabbar-2026-12-15.md). Pill frost putih
+   72% + blur; ikon/label nonaktif ink solid (muted gagal kontras di
+   atas foto gelap), kapsul aktif ink dengan label paper. Kasus
+   terburuk kaca di atas hitam: komposit abu terang, ink ≈ 10:1.
+   Fallback wajib: tanpa backdrop-filter → putih 94% (kontras tetap
+   tanpa blur); prefers-reduced-transparency → opak penuh. Geometri,
+   posisi, dan hide-on-scroll tidak berubah dari pill ink sebelumnya. */
+.tabbar-glass {
+  background-color: rgb(255 255 255 / 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid rgb(7 4 4 / 0.12);
+  box-shadow: 0 10px 32px rgb(7 4 4 / 0.18);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tabbar-glass {
+    background-color: rgb(255 255 255 / 0.94);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar-glass {
+    background-color: var(--color-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* Sisa Batch 1 (15 Des 2026): offset sticky nav rak Library mengikuti
    header mobile hide-on-scroll — header tampil: di bawah header
    (--banner-height); header sembunyi (kelas collapsed dari LibraryView

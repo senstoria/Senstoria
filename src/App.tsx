@@ -4739,7 +4739,7 @@ export default function App() {
 
         {showTabBar && (
           <nav
-            className={`vt-tabbar fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex h-[60px] w-[88%] items-stretch rounded-[30px] bg-ink p-1.5 shadow-sheet lg:hidden ${barsHidden ? 'chrome-hidden-tabbar' : 'chrome-anim'}`}
+            className={`vt-tabbar tabbar-glass fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex h-[60px] w-[88%] items-stretch rounded-[30px] p-1.5 lg:hidden ${barsHidden ? 'chrome-hidden-tabbar' : 'chrome-anim'}`}
             aria-label={t.app.mainNavAria}
           >
             {/* Daftar tab dari discoverNav.ts NAV_TABS — Katalog keluar
@@ -4757,8 +4757,8 @@ export default function App() {
                   aria-label={t.nav[tab]}
                   aria-current={active ? 'page' : undefined}
                   className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full focus-visible:outline-2 focus-visible:-outline-offset-3 ${active
-                    ? 'basis-[30%] shrink-0 bg-paper font-bold text-ink'
-                    : 'flex-1 text-paper/90'}`}
+                    ? 'basis-[30%] shrink-0 bg-ink font-bold text-paper'
+                    : 'flex-1 text-ink'}`}
                 >
                   <Icon
                     aria-hidden="true"
