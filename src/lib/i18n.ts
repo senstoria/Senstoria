@@ -35,6 +35,8 @@ export interface Translations {
     startFinder: string;
     openLibrary: string;
     quickLog: string;
+    addFirstBottle: string;
+    openLibraryButton: string;
     quickAdd: string;
     quickFinder: string;
     quickCatalog: string;
@@ -1989,6 +1991,8 @@ export const translations: Record<Locale, Translations> = {
       startFinder: 'Ikuti Scent Finder',
       openLibrary: 'Buka Lemari Koleksi',
       quickLog: 'Catat Semprot',
+      addFirstBottle: 'Tambah botol pertamamu',
+      openLibraryButton: 'Buka Lemari',
       quickAdd: 'Tambah Botol',
       quickFinder: 'Scent Finder',
       quickCatalog: 'Katalog',
@@ -2000,7 +2004,7 @@ export const translations: Record<Locale, Translations> = {
       todayStatusLogged: 'Sudah dicatat hari ini',
       todayExample: 'CONTOH',
       curatorTitle: 'Pilihan Kurator',
-      curatorEmpty: 'Belum ada pilihan kurator.',
+      curatorEmpty: 'Belum ada pilihan kurator. Dapatkan rekomendasi aroma sesuai seleramu.',
       whatsNewCount: 'Menampilkan {0} dari {1} parfum',
       currentlyWearingLabel: 'Currently Wearing',
       wishlistLabel: 'Wishlist',
@@ -4337,6 +4341,8 @@ export const translations: Record<Locale, Translations> = {
       startFinder: 'Start Scent Finder',
       openLibrary: 'Open My Library',
       quickLog: 'Log Wear',
+      addFirstBottle: 'Add your first bottle',
+      openLibraryButton: 'Open Library',
       quickAdd: 'Add Bottle',
       quickFinder: 'Scent Finder',
       quickCatalog: 'Catalog',
@@ -4348,7 +4354,7 @@ export const translations: Record<Locale, Translations> = {
       todayStatusLogged: 'Logged today',
       todayExample: 'EXAMPLE',
       curatorTitle: "Curator's Pick",
-      curatorEmpty: "No curator's pick yet.",
+      curatorEmpty: "No curator's pick yet. Get a scent recommendation based on your taste.",
       whatsNewCount: 'Showing {0} of {1} fragrances',
       currentlyWearingLabel: 'Currently Wearing',
       wishlistLabel: 'Wishlist',

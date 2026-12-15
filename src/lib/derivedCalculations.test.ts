@@ -2,7 +2,9 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { 
   calculateRemainingPercentage, 
-  isLowBottle, 
+  isLowBottle,
+  isLoggableBottle,
+  hasLoggableBottles, 
   computeCollectionSummary,
   computeScentDna,
   computeDiaryStats,
@@ -441,5 +443,35 @@ describe('Senstoria Derived Calculations & Invariants', () => {
       }
       assert.strictEqual(counts.familyCounts['Amber'], 7);
     });
+  });
+});
+
+describe('hasLoggableBottles (Home primary CTA rule)', () => {
+  const bottle = (over: Partial<BottleState>): BottleState => ({
+    id: 'b1', perfume_id: 'p1', status: 'in_use', size_ml: 50, remaining_ml: 40, ...over,
+  });
+
+  it('no bottles → nothing to log (Add your first bottle CTA)', () => {
+    assert.strictEqual(hasLoggableBottles([]), false);
+  });
+
+  it('in_use or sealed bottle with liquid → loggable (Log Wear CTA)', () => {
+    assert.strictEqual(hasLoggableBottles([bottle({})]), true);
+    assert.strictEqual(hasLoggableBottles([bottle({ status: 'sealed' })]), true);
+  });
+
+  it('finished, deleted, or empty bottles are not loggable', () => {
+    assert.strictEqual(hasLoggableBottles([bottle({ status: 'finished' })]), false);
+    assert.strictEqual(hasLoggableBottles([bottle({ deleted_at: '2026-12-01T00:00:00Z' })]), false);
+    assert.strictEqual(hasLoggableBottles([bottle({ remaining_ml: 0 })]), false);
+  });
+
+  it('one loggable bottle among unloggable ones is enough', () => {
+    assert.strictEqual(hasLoggableBottles([
+      bottle({ id: 'b1', status: 'finished' }),
+      bottle({ id: 'b2', remaining_ml: 0 }),
+      bottle({ id: 'b3', status: 'sealed', remaining_ml: 5 }),
+    ]), true);
+    assert.strictEqual(isLoggableBottle(bottle({ status: 'sealed', remaining_ml: 5 })), true);
   });
 });
