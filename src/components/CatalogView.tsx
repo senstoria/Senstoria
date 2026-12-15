@@ -1634,21 +1634,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       </div>
                     </div>
                   </div>
-                  {/* Amended Tahap 2 skeleton matches the Nike-style
-                      card: photo (1:1) + names left + Buy pill right,
-                      no concentration, no price label — and since
-                      2 Nov 2026 no price bar either (price removed
-                      from the card, so the skeleton drops its price
-                      placeholder to match the final card). */}
-                  <div className="space-y-3 pt-1">
-                    <div className="flex items-stretch justify-between gap-3">
-                      <div className="space-y-1 flex-1">
-                        <div className="h-4 w-3/5 bg-ink" />
-                        <div className="h-5 w-2/5 bg-ink" />
-                      </div>
-                      <div className="h-[50px] w-24 rounded-full bg-ink" />
-                    </div>
-                  </div>
+                  {/* Skeleton mengikuti bentuk kartu satu-target
+                      (15 Des 2026): panel foto 1:1 + brand + nama,
+                      tanpa placeholder pill "Lihat/Buy" (pill itu
+                      sudah dihapus dari kartu asli; harga juga sudah
+                      dihapus dari kartu sejak 2 Nov 2026). */}
                 </div>
               ))}
             </div>
@@ -1690,8 +1680,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 halaman Discover — Finder kini dibuka dari tab Discover
                 (dan dari banner Detail, yang tidak disentuh). Teks
                 cold-start ikut terhapus karena ia mengajak ke Finder.
-                Bar ini sekarang hanya memegang toggle Compare (perilaku
-                tidak berubah: full-card toggle, max 3, tray, CompareView).
+                Bar ini sekarang hanya memegang toggle Compare (mode
+                bandingkan: tombol kartu tunggal men-toggle pilihan,
+                max 3, tray, CompareView).
                 Bar tetap selalu tampil (bukan hanya cold-start) supaya
                 toggle Compare tidak hilang setelah kuis dijawab. */}
             {/* Fragrance Library: toggle Compare DISEMBUNYIKAN — Bandingkan
@@ -1731,8 +1722,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 return (
                   <div
                     key={perfume.id}
-                    onClick={isCompareMode ? () => onToggleCompare(perfume.id) : undefined}
-                    className={`flex flex-col space-y-3 break-inside-avoid mb-[23px] animate-card-enter ${isCompareMode ? 'cursor-pointer' : ''}`}
+                    className="relative flex flex-col space-y-3 break-inside-avoid mb-[23px] animate-card-enter"
                     style={{ animationDelay: `${Math.min(idx, 7) * 30}ms` }}
                   >
                     {/* Tahap 2 (kartu gaya Nike): plain 1:1 photo panel
@@ -1762,201 +1752,204 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         mengisi karena kotak <img> tetap berukuran
                         intrinsik. Kartu (bungkus nama/teks) tetap sudut
                         0 arah Nike; yang rounded hanya panel fotonya.
-                        Outside compare mode the photo still opens
-                        Detail (PR #30 behaviour kept). Tahap 4: while
-                        compare mode is on, the photo instead toggles
-                        compare, and the whole card body does the same
-                        (outer div onClick above); the photo area is
-                        keyboard-focusable (Enter/Space) with
-                        aria-pressed showing the selected state, and a
-                        selected card gets a "Terpilih / Selected"
-                        badge only — no ring (founder 2 Nov 2026:
-                        the black ring around a selected card is
-                        removed; the badge alone marks selection).
-                        Controls inside the card keep
-                        their own actions and stop propagation, so Buy
-                        (pop-up), Love (wishlist) and brand (brand
-                        filter) never toggle compare. */}
-                    <div className="space-y-3">
-                      {/* Fragrance Library: foto BUKAN tombol — tidak ada
-                          jalan ke Detail dari halaman ini. Di Katalog biasa
-                          foto tetap membuka Detail seperti sebelumnya. */}
-                      <div
-                        {...(affiliateMode ? {} : {
-                          role: 'button' as const,
-                          tabIndex: 0,
-                          'aria-label': `${perfume.brand} ${perfume.name}`,
-                          'aria-pressed': isCompareMode ? isCompared : undefined,
-                          onClick: (e: React.MouseEvent) => {
-                            e.stopPropagation();
-                            if (isCompareMode) onToggleCompare(perfume.id);
-                            else onSelectPerfume(perfume.id);
-                          },
-                          onKeyDown: (e: React.KeyboardEvent) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              if (isCompareMode) onToggleCompare(perfume.id);
-                              else onSelectPerfume(perfume.id);
-                            }
-                          },
-                        })}
-                        className={`aspect-square w-full bg-white overflow-hidden rounded-photo flex items-center justify-center relative group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus ${affiliateMode ? '' : 'cursor-pointer'}`}
-                      >
-                        {/* Tahap 4: visible selected marker, compare
-                            mode only. Koreksi badge (klarifikasi
-                            founder 1 Nov 2026 20:36 WIB — yang
-                            dimaksud BUKAN jarak antar kartu, melainkan
-                            jarak badge ini dari tepi kartu/foto):
-                            badge memakai rounded-chip (token 20px)
-                            dan inset top-4/left-4 (dari top-2/left-2)
-                            agar tidak mepet tepi dan tidak boxy.
-                            Gap grid antar kartu TIDAK diubah; ring
-                            kartu terpilih DIHAPUS per perintah
-                            founder 2 Nov 2026 — hanya badge
-                            Selected yang menandai kartu terpilih. */}
-                        {isCompareMode && isCompared && (
-                          <span className="absolute top-4 left-4 z-10 flex items-center gap-1 bg-bar text-paper text-[12px] font-semibold px-2 py-1 rounded-chip whitespace-nowrap">
-                            <Check className="w-3.5 h-3.5" />
-                            {translations[locale].catalogView.compareSelectedLabel}
-                          </span>
-                        )}
-                        {/* Item 9/32: the card photo is a verified real photo
-                            (perfume.image_url) when one exists. When no
-                            canonical photo exists yet, the type-at-scale
-                            placeholder (brand + name set large) stands in —
-                            it is never presented as a real photo, and never
-                            as a drawing or a grey box (Batch 1, Hallmark
-                            80/81). */}
-                        {perfume.image_url ? (
-                          <img
-                            src={perfume.image_url}
-                            alt={`${perfume.brand} ${perfume.name}`}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <PerfumeTypePlaceholder brand={perfume.brand} name={perfume.name} />
-                        )}
-
-                        {/* Top corner actions — Tahap 4: Love ONLY.
-                            The PR #28 per-card compare button is
-                            DELETED here (not hidden): in compare mode
-                            the full card itself is the selector, so a
-                            per-card icon would duplicate it and
-                            contradict the founder instruction. Love
-                            keeps its own action and stops propagation
-                            so it never toggles compare. */}
-                        <div className="absolute top-2 right-2 flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onToggleWishlist(perfume.id);
-                            }}
-                            className="min-h-[44px] min-w-[44px] p-2 rounded-full bg-white shadow-sm hover:bg-surface text-bar transition toggle-icon cursor-pointer active:scale-[0.97] flex items-center justify-center"
-                            title={translations[locale].catalogView.toggleWishlistTitle}
-                            aria-label={translations[locale].catalogView.saveToWishlistAria}
-                            aria-pressed={isWishlisted}
-                          >
-                            <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-bar text-bar toggle-icon-on' : 'text-secondary'}`} />
-                          </button>
-                        </div>
-
-                      </div>
-
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-col gap-2 lg:flex-row lg:items-stretch lg:justify-between lg:gap-3">
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedBrands([perfume.brand]);
-                              }}
-                              className="block min-h-[24px] flex items-center text-[14px] leading-[20px] text-ink hover:underline cursor-pointer text-left"
-                            >
-                              {perfume.brand}
-                            </button>
-
-                            <h3 className="text-[20px] leading-[26px] font-bold text-ink line-clamp-2">
-                              {affiliateMode ? (
-                                perfume.name
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (isCompareMode) onToggleCompare(perfume.id);
-                                    else onSelectPerfume(perfume.id);
-                                  }}
-                                  aria-pressed={isCompareMode ? isCompared : undefined}
-                                  className="cursor-pointer hover:underline text-left"
-                                >
-                                  {perfume.name}
-                                </button>
-                              )}
-                            </h3>
-                          </div>
-
-                          {/* Fragrance Library: pill "Lihat" (jalan ke Detail)
-                              diganti tombol beli afiliasi — hanya platform
-                              yang punya tautan asli; tanpa tautan = tanpa
-                              tombol. TANPA harga (J-12). */}
-                          {affiliateMode ? (
-                            renderAffiliateButtons(perfume.id)
+                        aspect-square ada di PANELNYA sendiri (span/div
+                        panel), bukan pembungkus — pelajaran kartu Home:
+                        bila aspect-square hanya di pembungkus sementara
+                        isinya size-full, foto portrait membuat panel
+                        persegi panjang, bukan 1:1.
+                        15 Des 2026 (keputusan founder, Opsi B — samakan
+                        dengan kartu Home PR #135): SATU target ketuk per
+                        kartu. Di katalog biasa satu <button> membungkus
+                        panel foto + brand + nama (+ match %) sebagai
+                        span — bukan heading di dalam tombol — dengan
+                        aria-label "brand nama" (identitas yang sama
+                        seperti aria-label foto lama; nama saja bisa
+                        ambigu antar-brand). Mode normal: ketuk membuka
+                        Detail. Mode bandingkan: tombol yang sama
+                        men-toggle pilihan (aria-pressed = terpilih),
+                        badge "Terpilih / Selected" saja yang menandai
+                        — tanpa ring (founder 2 Nov 2026). Konsekuensi
+                        yang diterima founder: jalan pintas filter brand
+                        hilang dari kartu (brand jadi teks biasa; filter
+                        brand tetap ada di drawer filter), pill
+                        "Lihat/View" dihapus di semua mode, dan mode
+                        bandingkan tidak lagi punya jalan keluar ke
+                        Detail dari kartu. Hati (wishlist) tetap tombol
+                        saudara absolut z-10, tidak bersarang, dan tidak
+                        pernah men-toggle bandingkan. Keyboard:
+                        Enter/Space bawaan <button>.
+                        Item 9/32: description and notes are NOT on the
+                        card — they live only in the product detail;
+                        note filtering works from the detail page and
+                        from active filters.
+                        2 Nov 2026 (permintaan baru a): HARGA DIHAPUS
+                        DARI KARTU KATALOG. The red ± nominal row
+                        that used to sit here (Brand → Aroma →
+                        Price) is gone: no nominal, no ±, no red
+                        price text, and no ± title/aria on the
+                        card. Deliberately NOT changed: the price
+                        DATA (reference_price_idr) stays in the
+                        seed data; Detail, the Buy pop-up, and
+                        Compare still show prices; the Harga /
+                        Price filter section in the drawer still
+                        filters on the same data. The sample-data
+                        badge that used to sit beside the card price
+                        is gone with it — sample labelling on the
+                        card now rests on the "Sample data" badge
+                        beside the catalog count, as before. Match %
+                        below is untouched. */}
+                    {affiliateMode ? (
+                      /* Fragrance Library: TIDAK ada tombol Detail —
+                         halaman mandiri tanpa jalan ke halaman
+                         Senstoria mana pun. Foto/nama teks biasa,
+                         brand tetap tombol filter di dalam halaman
+                         ini, pill Lihat diganti tombol beli afiliasi
+                         (hanya platform dengan tautan asli; tanpa
+                         tautan = tanpa tombol, TANPA harga J-12).
+                         Perilaku mode ini tidak berubah oleh
+                         restrukturisasi satu-target 15 Des 2026. */
+                      <div className="space-y-3">
+                        <div className="aspect-square w-full bg-white overflow-hidden rounded-photo flex items-center justify-center relative">
+                          {/* Item 9/32: foto asli terverifikasi
+                              (perfume.image_url) bila ada; bila belum
+                              ada foto kanonis, placeholder type-at-scale
+                              (brand + nama besar) — tidak pernah
+                              disajikan sebagai foto asli, gambar, atau
+                              kotak abu-abu (Batch 1, Hallmark 80/81). */}
+                          {perfume.image_url ? (
+                            <img
+                              src={perfume.image_url}
+                              alt={`${perfume.brand} ${perfume.name}`}
+                              className="h-full w-full object-cover"
+                              loading="lazy"
+                            />
                           ) : (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onSelectPerfume(perfume.id);
-                              }}
-                              aria-label={`${locale === 'id' ? 'Lihat' : 'View'} ${perfume.name}`}
-                              className="flex min-h-11 shrink-0 items-center self-end rounded-pill focus-visible:ring-2 focus-visible:ring-focus cursor-pointer active:scale-[0.97]"
-                            >
-                              <span className="rounded-pill bg-ink px-4 py-1.5 text-xs font-semibold text-paper">{locale === 'id' ? 'Lihat' : 'View'}</span>
-                            </button>
+                            <PerfumeTypePlaceholder brand={perfume.brand} name={perfume.name} />
                           )}
                         </div>
 
-                          {/* Item 9/32: description and notes are NOT on the
-                              card anymore — they live only in the product
-                              detail, which opens when the photo (or the
-                              title) is tapped outside compare mode
-                              (in compare mode those taps toggle compare
-                              instead). The note-chip shortcut is
-                              gone with them; note filtering still works
-                              from the detail page and from active filters. */}
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-col gap-2 lg:flex-row lg:items-stretch lg:justify-between lg:gap-3">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedBrands([perfume.brand]);
+                                }}
+                                className="block min-h-[24px] flex items-center text-[14px] leading-[20px] text-ink hover:underline cursor-pointer text-left"
+                              >
+                                {perfume.brand}
+                              </button>
 
-                          {/* 2 Nov 2026 (permintaan baru a): HARGA DIHAPUS
-                              DARI KARTU KATALOG. The red ± nominal row
-                              that used to sit here (Brand → Aroma →
-                              Price) is gone: no nominal, no ±, no red
-                              price text, and no ± title/aria on the
-                              card. Deliberately NOT changed: the price
-                              DATA (reference_price_idr) stays in the
-                              seed data; Detail, the Buy pop-up, and
-                              Compare still show prices; the Harga /
-                              Price filter section in the drawer still
-                              filters on the same data (see the PR body
-                              review question: should the Harga filter
-                              also go now that card prices are gone?).
-                              The sample-data badge that used to sit
-                              beside the card price is gone with it —
-                              sample labelling on the card now rests on
-                              the "Sample data" badge beside the catalog
-                              count, as before. Match % below is
-                              untouched. */}
+                              <h3 className="text-[20px] leading-[26px] font-bold text-ink line-clamp-2">
+                                {perfume.name}
+                              </h3>
+                            </div>
+
+                            {renderAffiliateButtons(perfume.id)}
+                          </div>
+
                           {/* Sprint 3: match % from saved quiz answers; cold-start banner replaces it */}
                           {savedQuiz.hasRealAnswers && (
                             <p className="text-[12px] font-mono tabular-nums text-ink">
                               {fmt(translations[locale].common.matchPercent, calculateMatchScore(perfume, savedQuiz.answers).matchScore)}
                             </p>
                           )}
+                        </div>
                       </div>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`${perfume.brand} ${perfume.name}`}
+                        aria-pressed={isCompareMode ? isCompared : undefined}
+                        onClick={() => {
+                          if (isCompareMode) onToggleCompare(perfume.id);
+                          else onSelectPerfume(perfume.id);
+                        }}
+                        className="block w-full cursor-pointer rounded-photo text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+                      >
+                        <span className="relative isolate flex aspect-square w-full items-center justify-center overflow-hidden rounded-photo bg-white">
+                          {/* Tahap 4: visible selected marker, compare
+                              mode only. Koreksi badge (klarifikasi
+                              founder 1 Nov 2026 20:36 WIB — yang
+                              dimaksud BUKAN jarak antar kartu, melainkan
+                              jarak badge ini dari tepi kartu/foto):
+                              badge memakai rounded-chip (token 20px)
+                              dan inset top-4/left-4 (dari top-2/left-2)
+                              agar tidak mepet tepi dan tidak boxy.
+                              Gap grid antar kartu TIDAK diubah; ring
+                              kartu terpilih DIHAPUS per perintah
+                              founder 2 Nov 2026 — hanya badge
+                              Selected yang menandai kartu terpilih. */}
+                          {isCompareMode && isCompared && (
+                            <span className="absolute top-4 left-4 z-10 flex items-center gap-1 bg-bar text-paper text-[12px] font-semibold px-2 py-1 rounded-chip whitespace-nowrap">
+                              <Check className="w-3.5 h-3.5" />
+                              {translations[locale].catalogView.compareSelectedLabel}
+                            </span>
+                          )}
+                          {/* Item 9/32: foto asli terverifikasi
+                              (perfume.image_url) bila ada; bila belum
+                              ada foto kanonis, placeholder type-at-scale
+                              (brand + nama besar) — tidak pernah
+                              disajikan sebagai foto asli, gambar, atau
+                              kotak abu-abu (Batch 1, Hallmark 80/81).
+                              alt kosong: aria-label tombol sudah
+                              menyebut brand + nama. */}
+                          {perfume.image_url ? (
+                            <img
+                              src={perfume.image_url}
+                              alt=""
+                              className="h-full w-full object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <PerfumeTypePlaceholder brand={perfume.brand} name={perfume.name} />
+                          )}
+                        </span>
 
-                    </div>
+                        <span className="mt-3 block min-w-0 space-y-1">
+                          <span className="flex min-h-6 items-center text-sm text-ink">
+                            {perfume.brand}
+                          </span>
+                          <span className="block text-xl leading-6.5 font-bold text-ink line-clamp-2">
+                            {perfume.name}
+                          </span>
+                          {/* Sprint 3: match % from saved quiz answers;
+                              di dalam tombol kartu supaya ketukannya
+                              sama dengan sisa kartu — aria-label tombol
+                              tetap bersih ("brand nama"). */}
+                          {savedQuiz.hasRealAnswers && (
+                            <span className="block text-[12px] font-mono tabular-nums text-ink">
+                              {fmt(translations[locale].common.matchPercent, calculateMatchScore(perfume, savedQuiz.answers).matchScore)}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    )}
 
+                    {/* Top corner actions — Love ONLY, tombol saudara
+                        absolut di atas panel foto (z-10), tidak
+                        bersarang di tombol kartu. The PR #28 per-card
+                        compare button is DELETED (not hidden): in
+                        compare mode the card button itself is the
+                        selector, so a per-card icon would duplicate
+                        it and contradict the founder instruction.
+                        Love keeps its own action and stops
+                        propagation so it never toggles compare. */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleWishlist(perfume.id);
+                      }}
+                      className="absolute top-2 right-2 z-10 min-h-[44px] min-w-[44px] p-2 rounded-full bg-white shadow-sm hover:bg-surface text-bar transition toggle-icon cursor-pointer active:scale-[0.97] flex items-center justify-center"
+                      title={translations[locale].catalogView.toggleWishlistTitle}
+                      aria-label={translations[locale].catalogView.saveToWishlistAria}
+                      aria-pressed={isWishlisted}
+                    >
+                      <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-bar text-bar toggle-icon-on' : 'text-secondary'}`} />
+                    </button>
                   </div>
                 );
               })}
