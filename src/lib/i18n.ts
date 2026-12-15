@@ -1465,6 +1465,12 @@ export interface Translations {
     pyramidTopLabel: string;
     pyramidHeartLabel: string;
     pyramidBaseLabel: string;
+    // 15 Des 2026 (referensi Dossier): penjelasan awam per tingkat
+    // piramida + label pill karakter aroma (dari family saja).
+    pyramidTopExplainer: string;
+    pyramidHeartExplainer: string;
+    pyramidBaseExplainer: string;
+    scentCharacter: string;
     shareButton: string;
     // Fase N4 (D1/D5/D6): panduan ukuran, accordion detail produk,
     // CTA tulis ulasan di slider 0 ulasan.
@@ -3426,6 +3432,10 @@ export const translations: Record<Locale, Translations> = {
       pyramidTopLabel: 'Top Notes',
       pyramidHeartLabel: 'Heart Notes',
       pyramidBaseLabel: 'Base Notes',
+      pyramidTopExplainer: 'Yang pertama tercium saat disemprot.',
+      pyramidHeartExplainer: 'Jantung aromanya, muncul setelah kesan awal mereda.',
+      pyramidBaseExplainer: 'Yang bertahan paling lama di kulit.',
+      scentCharacter: 'Karakter aroma: {0}',
       shareButton: 'Bagikan',
       sizeGuideTitle: 'Panduan Ukuran Botol',
       sizeGuideSubtitle: 'Tiga ukuran botol standar — pilih sesuai kebutuhanmu.',
@@ -5776,6 +5786,10 @@ export const translations: Record<Locale, Translations> = {
       pyramidTopLabel: 'Top Notes',
       pyramidHeartLabel: 'Heart Notes',
       pyramidBaseLabel: 'Base Notes',
+      pyramidTopExplainer: 'The first notes you smell when you spray.',
+      pyramidHeartExplainer: 'The heart of the scent, once the opening settles.',
+      pyramidBaseExplainer: 'What lingers longest on skin.',
+      scentCharacter: 'This perfume is: {0}',
       shareButton: 'Share',
       sizeGuideTitle: 'Bottle Size Guide',
       sizeGuideSubtitle: 'Three standard bottle sizes — choose what fits your needs.',
