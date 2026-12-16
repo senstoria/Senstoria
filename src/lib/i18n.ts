@@ -1051,20 +1051,67 @@ export interface Translations {
     sizeSheetSubtitle: string;
     addToLibrary: string;
   };
-  // Discover (Des 2026) — hub penemuan: 4 kartu ke layar yang sudah ada.
+  // Discover (Des 2026) — hub penemuan: kartu ke layar-layar penemuan.
+  // 16 Des 2026 (perintah founder): + Dari Lemari Kamu sebagai kartu
+  // kedua (baris pertama di bawah "Jalan lain").
   discoverView: {
     title: string;
     intro: string;
     heroCta: string;
     otherWaysHeading: string;
-    curatorTitle: string;
-    curatorBody: string;
     finderTitle: string;
     finderBody: string;
+    fromShelfTitle: string;
+    fromShelfBody: string;
+    curatorTitle: string;
+    curatorBody: string;
     tryItFirstTitle: string;
     tryItFirstBody: string;
     wishlistTitle: string;
     wishlistBody: string;
+  };
+  // Dari Lemari Kamu (16 Des 2026) — rekomendasi kemiripan dari parfum
+  // yang sudah dicintai; alasan notes bersama, tanpa persen/skor tampil.
+  fromShelfView: {
+    title: string;
+    intro: string;
+    progressNone: string;
+    progressOne: string;
+    progressTwo: string;
+    progressThree: string;
+    slotEmpty: string;
+    removePick: string;
+    clearPicks: string;
+    share: string;
+    shareCopied: string;
+    shareFailed: string;
+    fromLemariHeading: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    searchNoResults: string;
+    resultsHeading: string;
+    resultsCountOne: string;
+    resultsCountMany: string;
+    reasonsLabel: string;
+    refineHeading: string;
+    tabAll: string;
+    tabTop: string;
+    tabHeart: string;
+    tabBase: string;
+    genderAll: string;
+    sortLabel: string;
+    sortMatch: string;
+    sortName: string;
+    clearFilters: string;
+    removeFilter: string;
+    emptyNoPicksTitle: string;
+    emptyNoPicksBody: string;
+    emptyNoMatchesTitle: string;
+    emptyNoMatchesBody: string;
+    emptyNoMatchesCta: string;
+    emptyFilteredNotes: string;
+    emptyFilteredGender: string;
+    emptyFilteredBoth: string;
   };
   fragranceLibrary: {
     title: string;
@@ -3065,17 +3112,60 @@ export const translations: Record<Locale, Translations> = {
     // Discover (Des 2026) — hub penemuan: 4 kartu ke layar yang sudah ada.
     discoverView: {
       title: 'Temukan',
-      intro: 'Semua jalan menemukan aroma yang cocok — kuis, kurator, coba decant, dan daftar parfum yang ingin kamu coba.',
+      intro: 'Semua jalan menemukan aroma yang cocok — kuis, dari lemarimu, kurator, coba decant, dan daftar parfum yang ingin kamu coba.',
       heroCta: 'Mulai kuis',
       otherWaysHeading: 'Jalan lain',
-      curatorTitle: 'Tanya Kurator',
-      curatorBody: 'Tanya dengan kata-katamu sendiri. Kurator memandu ke Finder — tidak memilih produk, tidak mengubah skor.',
       finderTitle: 'Scent Finder',
       finderBody: 'Jawab kuis singkat dan lihat % kecocokan parfum dengan seleramu.',
+      fromShelfTitle: 'Dari Lemari Kamu',
+      fromShelfBody: 'Pilih sampai tiga parfum yang kamu cintai — kami carikan kerabat aromanya dari notes bersama.',
+      curatorTitle: 'Tanya Kurator',
+      curatorBody: 'Tanya dengan kata-katamu sendiri. Kurator memandu ke Finder — tidak memilih produk, tidak mengubah skor.',
       tryItFirstTitle: 'Coba Dulu',
       tryItFirstBody: 'Decant 5 ml / 10 ml — hadir saat peluncuran.',
       wishlistTitle: 'Wishlist',
       wishlistBody: 'Daftar parfum yang ingin kamu coba.',
+    },
+    fromShelfView: {
+      title: 'Dari Lemari Kamu',
+      intro: 'Pilih sampai tiga parfum yang sudah kamu cintai. Kami cocokkan notes bersamanya dengan {0} parfum terbit di katalog kami saat ini — katalognya masih kecil dan terus tumbuh, jadi hasilnya apa adanya.',
+      progressNone: 'Mulai dari satu parfum yang paling kamu cintai.',
+      progressOne: 'Awal yang baik. Tambah lagi supaya profil seleramu lebih terbaca.',
+      progressTwo: 'Satu lagi untuk profil paling utuh.',
+      progressThree: 'Tiga favorit terkumpul — ini profil seleramu.',
+      slotEmpty: 'Belum dipilih',
+      removePick: 'Hapus {0} dari pilihan',
+      clearPicks: 'Hapus semua pilihan',
+      share: 'Bagikan pilihan',
+      shareCopied: 'Tautan tersalin',
+      shareFailed: 'Tautan gagal disalin',
+      fromLemariHeading: 'Favorit di lemarimu',
+      searchLabel: 'Cari parfum di katalog',
+      searchPlaceholder: 'Cari nama atau brand…',
+      searchNoResults: 'Tidak ada parfum terbit yang cocok dengan pencarian itu.',
+      resultsHeading: 'Berkerabat dengan favoritmu',
+      resultsCountOne: '{0} parfum',
+      resultsCountMany: '{0} parfum',
+      reasonsLabel: 'Notes bersama',
+      refineHeading: 'Saring hasil',
+      tabAll: 'Semua',
+      tabTop: 'Top',
+      tabHeart: 'Heart',
+      tabBase: 'Base',
+      genderAll: 'Semua',
+      sortLabel: 'Urutkan',
+      sortMatch: 'Kecocokan',
+      sortName: 'Nama A–Z',
+      clearFilters: 'Hapus saringan',
+      removeFilter: 'Hapus saringan {0}',
+      emptyNoPicksTitle: 'Belum ada pilihan',
+      emptyNoPicksBody: 'Pilih satu parfum favoritmu — dari lemarimu atau dari katalog — dan kerabat aromanya muncul di sini, lengkap dengan notes yang mereka bagi.',
+      emptyNoMatchesTitle: 'Belum ada kerabat di katalog',
+      emptyNoMatchesBody: 'Katalog kami masih kecil, jadi belum ada parfum terbit yang berbagi notes dengan pilihanmu. Coba favorit lain, atau cicipi dulu lewat decant sebelum berkomitmen.',
+      emptyNoMatchesCta: 'Lihat Coba Dulu',
+      emptyFilteredNotes: 'Saringan notes menyisihkan semuanya. Longgarkan satu notes untuk melihat hasil lagi.',
+      emptyFilteredGender: 'Saringan gender menyisihkan semuanya. Kembalikan ke Semua untuk melihat hasil lagi.',
+      emptyFilteredBoth: 'Kombinasi saringan notes dan gender menyisihkan semuanya. Longgarkan salah satunya untuk melihat hasil lagi.',
     },
     fragranceLibrary: {
       title: 'Fragrance Library',
@@ -5459,17 +5549,60 @@ export const translations: Record<Locale, Translations> = {
     // Discover (Dec 2026) — discovery hub: 4 cards to existing screens.
     discoverView: {
       title: 'Discover',
-      intro: 'Every way to find a scent that fits — the quiz, the curator, decant trials, and the perfumes you want to try.',
+      intro: 'Every way to find a scent that fits — the quiz, from your shelf, the curator, decant trials, and the perfumes you want to try.',
       heroCta: 'Start the quiz',
       otherWaysHeading: 'Other ways in',
-      curatorTitle: 'Ask the Curator',
-      curatorBody: 'Ask in your own words. The curator guides you to Finder — never picks a product, never changes a score.',
       finderTitle: 'Scent Finder',
       finderBody: 'Answer a short quiz and see each perfume’s match % for your taste.',
+      fromShelfTitle: 'From Your Shelf',
+      fromShelfBody: 'Pick up to three perfumes you love — we find their scent relatives through shared notes.',
+      curatorTitle: 'Ask the Curator',
+      curatorBody: 'Ask in your own words. The curator guides you to Finder — never picks a product, never changes a score.',
       tryItFirstTitle: 'Try it First',
       tryItFirstBody: 'Decant 5 ml / 10 ml — coming at launch.',
       wishlistTitle: 'Wishlist',
       wishlistBody: 'Perfumes you want to try.',
+    },
+    fromShelfView: {
+      title: 'From Your Shelf',
+      intro: 'Pick up to three perfumes you already love. We match their shared notes against the {0} published perfumes in our catalog today — the catalog is still small and growing, so results are shown as they are.',
+      progressNone: 'Start with the one perfume you love most.',
+      progressOne: 'Good start. Add more so your taste profile reads clearer.',
+      progressTwo: 'One more for the fullest profile.',
+      progressThree: 'Three favourites gathered — this is your taste profile.',
+      slotEmpty: 'Not picked yet',
+      removePick: 'Remove {0} from picks',
+      clearPicks: 'Clear all picks',
+      share: 'Share picks',
+      shareCopied: 'Link copied',
+      shareFailed: 'Could not copy the link',
+      fromLemariHeading: 'Favourites on your shelf',
+      searchLabel: 'Search the catalog',
+      searchPlaceholder: 'Search name or brand…',
+      searchNoResults: 'No published perfume matches that search.',
+      resultsHeading: 'Related to your favourites',
+      resultsCountOne: '{0} perfume',
+      resultsCountMany: '{0} perfumes',
+      reasonsLabel: 'Shared notes',
+      refineHeading: 'Refine results',
+      tabAll: 'All',
+      tabTop: 'Top',
+      tabHeart: 'Heart',
+      tabBase: 'Base',
+      genderAll: 'All',
+      sortLabel: 'Sort',
+      sortMatch: 'Best match',
+      sortName: 'Name A–Z',
+      clearFilters: 'Clear filters',
+      removeFilter: 'Remove {0} filter',
+      emptyNoPicksTitle: 'No picks yet',
+      emptyNoPicksBody: 'Pick one perfume you love — from your shelf or from the catalog — and its scent relatives appear here, with the notes they share.',
+      emptyNoMatchesTitle: 'No relatives in the catalog yet',
+      emptyNoMatchesBody: 'Our catalog is still small, so no published perfume shares notes with your picks yet. Try another favourite, or taste first with a decant before committing.',
+      emptyNoMatchesCta: 'See Try it First',
+      emptyFilteredNotes: 'The note filters set everything aside. Loosen one note to see results again.',
+      emptyFilteredGender: 'The gender filter set everything aside. Switch back to All to see results again.',
+      emptyFilteredBoth: 'The note and gender filters together set everything aside. Loosen one of them to see results again.',
     },
     fragranceLibrary: {
       title: 'Fragrance Library',

@@ -196,6 +196,9 @@ import {
 import { INITIAL_WEAR_LOGS, INITIAL_SCENT_STORIES, INITIAL_REVIEWS } from './data/seedDiaryData.ts';
 const ScentFinderView = React.lazy(() => import('./components/ScentFinderView.tsx').then(m => ({ default: m.ScentFinderView })));
 const DiscoverView = React.lazy(() => import('./components/DiscoverView.tsx').then(m => ({ default: m.DiscoverView })));
+// Dari Lemari Kamu (16 Des 2026): rekomendasi kemiripan dari parfum
+// favorit — lazy seperti layar Discover lain.
+const FromShelfView = React.lazy(() => import('./components/FromShelfView.tsx').then(m => ({ default: m.FromShelfView })));
 const AdminDashboardView = React.lazy(() => import('./components/AdminDashboardView.tsx').then(m => ({ default: m.AdminDashboardView })));
 // Sprint 7: CatalogView lazy-loads too (the last static view import). This
 // is the bundle decision for the 1,007 kB raw chunk: splitting the catalog
@@ -232,7 +235,7 @@ const ScentDnaScreen = React.lazy(() => import('./components/ProfileExtrasView.t
 // Semua pemakaian setView('diary') lama (Beranda, Detail, Pustaka)
 // tetap berarti "buka Jurnal" tanpa perubahan. Tab Diary dihapus dari
 // NAV_TABS (discoverNav.ts); tab Pustaka aktif juga saat view 'diary'.
-type ScreenView = 'home' | 'library' | 'diary' | 'catalog' | 'discover' | 'tryItFirst' | 'finder' | 'compare' | 'detail' | 'wishlist' | 'curator' | 'admin' | 'legal' | 'auth' | 'profile' | 'editProfile' | 'settings' | 'language' | 'inbox' | 'notifications' | 'visibility' | 'about' | 'membership' | 'orders' | 'scentDna' | 'cart' | 'bag' | 'checkout' | 'sharedStory' | 'fragranceLibrary';
+type ScreenView = 'home' | 'library' | 'diary' | 'catalog' | 'discover' | 'tryItFirst' | 'finder' | 'fromShelf' | 'compare' | 'detail' | 'wishlist' | 'curator' | 'admin' | 'legal' | 'auth' | 'profile' | 'editProfile' | 'settings' | 'language' | 'inbox' | 'notifications' | 'visibility' | 'about' | 'membership' | 'orders' | 'scentDna' | 'cart' | 'bag' | 'checkout' | 'sharedStory' | 'fragranceLibrary';
 
 // Product Detail share meta (26 Nov 2026): Detail overwrites the document
 // title + og/twitter tags with the product; leaving Detail restores the
@@ -281,6 +284,8 @@ const FEATURE_ROUTE_BY_VIEW: Partial<Record<ScreenView, string>> = {
   diary: '/journal',
   discover: '/discover',
   finder: '/finder',
+  // Dari Lemari Kamu (16 Des 2026): deep link Inggris kanonis, pola sama.
+  fromShelf: '/from-your-shelf',
   tryItFirst: '/try-it-first',
   compare: '/compare',
   wishlist: '/wishlist',
@@ -317,6 +322,7 @@ const FEATURE_VIEW_BY_ROUTE: Record<string, ScreenView> = {
   journal: 'diary',
   discover: 'discover',
   finder: 'finder',
+  'from-your-shelf': 'fromShelf',
   'try-it-first': 'tryItFirst',
   compare: 'compare',
   wishlist: 'wishlist',
@@ -426,7 +432,7 @@ export default function App() {
       const catalog = pathname.match(/^\/(catalog|katalog)(?:\/([^/]+))?\/?$/);
       if (catalog) return catalog[2] ? 'detail' : 'catalog';
 
-      const feature = pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover|fragrancelibrary)(?:\/.*)?$/);
+      const feature = pathname.match(/^\/(library|journal|finder|from-your-shelf|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover|fragrancelibrary)(?:\/.*)?$/);
       return feature ? FEATURE_VIEW_BY_ROUTE[feature[1]] : 'home';
     } catch {
       return 'home';
@@ -438,7 +444,7 @@ export default function App() {
   // 2 = detail/layar dalam). Naik = maju, turun = mundur, sama = tab
   // (crossfade). Satu wrapper — semua 90+ situs setView ikut.
   const VIEW_DEPTH: Record<ScreenView, number> = {
-    home: 1, library: 1, diary: 1, catalog: 1, discover: 1, tryItFirst: 1, finder: 1,
+    home: 1, library: 1, diary: 1, catalog: 1, discover: 1, tryItFirst: 1, finder: 1, fromShelf: 1,
     compare: 1, wishlist: 1, curator: 1, cart: 1, profile: 1, fragranceLibrary: 1,
     detail: 2, editProfile: 2, settings: 2, language: 2, inbox: 2,
     notifications: 2, visibility: 2, about: 2, membership: 2, orders: 2,
@@ -676,7 +682,7 @@ export default function App() {
       return true;
     };
     const parseFeaturePath = (): ScreenView | null => {
-      const m = window.location.pathname.match(/^\/(library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover|fragrancelibrary)(?:\/.*)?$/);
+      const m = window.location.pathname.match(/^\/(library|journal|finder|from-your-shelf|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover|fragrancelibrary)(?:\/.*)?$/);
       return m ? FEATURE_VIEW_BY_ROUTE[m[1]] : null;
     };
     const openFeaturePath = (): boolean => {
@@ -1086,6 +1092,24 @@ export default function App() {
   // Discover hub card is not per-perfume and stays. ownedPerfumeIds
   // is still used by Finder to exclude owned perfumes.
   const ownedPerfumeIds = bottles.filter(b => !b.deleted_at).map(b => b.perfume_id);
+  // Dari Lemari Kamu (16 Des 2026): favorit Lemari yang ter-resolve ke
+  // parfum published, untuk quick-add pilihan. Derivasi rak yang sama
+  // dengan LibraryView (favoriteBottles); tamu/tanpa favorit → [] dan
+  // seksi quick-add tidak dirender (tanpa data contoh).
+  const favoritePerfumes = React.useMemo(() => {
+    const seen = new Set<string>();
+    const out: typeof publicPerfumes = [];
+    for (const bottle of bottles) {
+      if (bottle.deleted_at || !bottle.is_favorite || bottle.status === 'finished') continue;
+      if (seen.has(bottle.perfume_id)) continue;
+      const perfume = publicPerfumes.find(p => p.id === bottle.perfume_id);
+      if (perfume) {
+        seen.add(perfume.id);
+        out.push(perfume);
+      }
+    }
+    return out;
+  }, [bottles, publicPerfumes]);
   // Sprint 2 (W-1 fix): wishlist/compare start EMPTY for every visitor.
   // Seed ids load only in explicit demo mode; signed-in users load their
   // per-account lists from Firestore in the sync effect below.
@@ -3939,14 +3963,34 @@ export default function App() {
           )}
 
           {/* ══════════════ 2B. DISCOVER (DES 2026 — HUB PENEMUAN) ══════════════ */}
-          {/* Tab ke-4 menggantikan Katalog: 4 kartu ke layar yang sudah ada
-              (Kurator, Finder, Try it First, Wishlist). Layar tingkat atas —
-              tab bar tampil seperti di Home/Pustaka/Jurnal. */}
+          {/* Tab ke-4 menggantikan Katalog: kartu ke layar penemuan
+              (Finder, Dari Lemari Kamu, Kurator, Try it First, Wishlist).
+              Layar tingkat atas — tab bar tampil seperti di
+              Home/Pustaka/Jurnal. */}
           {view === 'discover' && (
             <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="discover" />}>
             <DiscoverView
               locale={locale}
               onOpenCard={(target) => setView(target)}
+            />
+            </React.Suspense>
+          )}
+
+          {/* ══════════════ 2C. DARI LEMARI KAMU (16 Des 2026) ══════════════ */}
+          {/* Rekomendasi kemiripan dari parfum favorit; layar anak
+              Discover, tab bar tetap tampil seperti Finder/Wishlist. */}
+          {view === 'fromShelf' && (
+            <React.Suspense fallback={<DelayedViewSkeleton locale={locale} layout="discover" />}>
+            <FromShelfView
+              locale={locale}
+              perfumes={publicPerfumes}
+              favoritePerfumes={favoritePerfumes}
+              onSelectPerfume={id => {
+                setSelectedPerfumeId(id);
+                setView('detail');
+              }}
+              onGoToTryItFirst={() => setView('tryItFirst')}
+              onToast={showToast}
             />
             </React.Suspense>
           )}

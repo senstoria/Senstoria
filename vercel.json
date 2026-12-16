@@ -9,6 +9,7 @@
     { "source": "/discover/:path*", "destination": "/index.html" },
     { "source": "/fragrancelibrary/:path*", "destination": "/index.html" },
     { "source": "/finder/:path*", "destination": "/index.html" },
+    { "source": "/from-your-shelf/:path*", "destination": "/index.html" },
     { "source": "/try-it-first/:path*", "destination": "/index.html" },
     { "source": "/compare/:path*", "destination": "/index.html" },
     { "source": "/admin/:path*", "destination": "/index.html" },

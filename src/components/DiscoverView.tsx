@@ -1,5 +1,5 @@
 import React from 'react';
-import { MessageCircle, Sparkles, Droplet, Heart, ChevronRight, type LucideIcon } from 'lucide-react';
+import { MessageCircle, Sparkles, Droplet, Heart, BookHeart, ChevronRight, type LucideIcon } from 'lucide-react';
 import { translations, type Locale } from '../lib/i18n.ts';
 import { DISCOVER_CARDS, type DiscoverCardId } from '../lib/discoverNav.ts';
 
@@ -14,9 +14,9 @@ interface DiscoverViewProps {
  * Arah A "Finder dulu" (disetujui founder 5 Des 2026): h1 + intro satu
  * baris → kartu hero Scent Finder (tipografi saja, tanpa foto/radar —
  * penekanan lewat skala dan urutan, bukan hue, tanpa warna baru) →
- * sub-judul polos "Jalan lain" → 3 baris ringkas (Kurator, Coba Dulu,
- * Wishlist). Tiap kartu membuka layar yang sudah ada; tidak ada layar
- * baru di balik kartu. Tanpa harga, tanpa angka tanpa sumber, tanpa
+ * sub-judul polos "Jalan lain" → baris ringkas mengikuti DISCOVER_CARDS
+ * (16 Des 2026: Dari Lemari Kamu pertama, lalu Kurator, Coba Dulu,
+ * Wishlist). Tanpa harga, tanpa angka tanpa sumber, tanpa
  * dark mode. Gaya Arah G: ground putih, ink, kartu radius foto 22px,
  * sentuh 44px (ikon 44px + padding), press 0.97 (N11), datar tanpa
  * bayangan. Hover terlihat (bg-gray-100 — hover border-ink lama adalah
@@ -28,6 +28,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({ locale, onOpenCard }
   const content: Record<DiscoverCardId, { icon: LucideIcon; title: string; body: string }> = {
     curator: { icon: MessageCircle, title: t.curatorTitle, body: t.curatorBody },
     finder: { icon: Sparkles, title: t.finderTitle, body: t.finderBody },
+    fromShelf: { icon: BookHeart, title: t.fromShelfTitle, body: t.fromShelfBody },
     tryItFirst: { icon: Droplet, title: t.tryItFirstTitle, body: t.tryItFirstBody },
     wishlist: { icon: Heart, title: t.wishlistTitle, body: t.wishlistBody },
   };

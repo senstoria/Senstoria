@@ -29,19 +29,20 @@ test('Discover — tab bar: 4 tab, Discover slot ke-3, tanpa Katalog, tanpa Diar
   assert.equal(DISCOVER_ROUTE, '/discover');
 });
 
-// ── Empat kartu hub (urutan dikunci: Finder dulu — Arah A, Des 2026) ──
-test('Discover — 4 kartu berurutan: Finder, Kurator, Try it First, Wishlist', () => {
+// ── Lima kartu hub (urutan dikunci: Finder dulu — Arah A, Des 2026;
+// Dari Lemari Kamu kedua — perintah founder 16 Des 2026) ──
+test('Discover — 5 kartu berurutan: Finder, Dari Lemari Kamu, Kurator, Try it First, Wishlist', () => {
   assert.deepEqual(
     DISCOVER_CARDS.map(c => c.id),
-    ['finder', 'curator', 'tryItFirst', 'wishlist'],
+    ['finder', 'fromShelf', 'curator', 'tryItFirst', 'wishlist'],
   );
   assert.deepEqual(
     DISCOVER_CARDS.map(c => c.view),
-    ['finder', 'curator', 'tryItFirst', 'wishlist'],
+    ['finder', 'fromShelf', 'curator', 'tryItFirst', 'wishlist'],
   );
   assert.deepEqual(
     DISCOVER_CARDS.map(c => c.route),
-    ['/finder', '/tanya-kurator', '/try-it-first', '/wishlist'],
+    ['/finder', '/from-your-shelf', '/tanya-kurator', '/try-it-first', '/wishlist'],
   );
 });
 
@@ -54,6 +55,7 @@ test('Discover — i18n: label tab + semua kartu ada di ID + EN, tanpa string ko
     'heroCta', 'otherWaysHeading',
     'curatorTitle', 'curatorBody',
     'finderTitle', 'finderBody',
+    'fromShelfTitle', 'fromShelfBody',
     'tryItFirstTitle', 'tryItFirstBody',
     'wishlistTitle', 'wishlistBody',
   ] as const;
