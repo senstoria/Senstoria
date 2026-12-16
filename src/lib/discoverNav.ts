@@ -26,7 +26,7 @@ export const NAV_TABS: ReadonlyArray<{ view: NavTabView; href: string }> = [
   { view: 'profile', href: '/profile' },
 ];
 
-export type DiscoverCardId = 'curator' | 'finder' | 'tryItFirst' | 'wishlist';
+export type DiscoverCardId = 'curator' | 'finder' | 'fromShelf' | 'tryItFirst' | 'wishlist';
 
 export interface DiscoverCardDef {
   id: DiscoverCardId;
@@ -37,10 +37,15 @@ export interface DiscoverCardDef {
 
 /** Urutan kartu di halaman Discover — Finder dulu (Arah A, Des 2026,
     disetujui founder 5 Des 2026): Finder satu-satunya alat yang
-    menghasilkan hasil; Kurator mengantar ke Finder; Coba Dulu pratinjau;
-    Wishlist daftar pribadi. Jangan diubah diam-diam. */
+    menghasilkan hasil dari kuis; Kurator mengantar ke Finder; Coba Dulu
+    pratinjau; Wishlist daftar pribadi. 16 Des 2026 (perintah founder):
+    Dari Lemari Kamu masuk sebagai kartu KEDUA (baris pertama di bawah
+    "Jalan lain") — rekomendasi kemiripan dari parfum yang sudah
+    dicintai, jalan penemuan kedua yang menghasilkan hasil. Jangan
+    diubah diam-diam. */
 export const DISCOVER_CARDS: ReadonlyArray<DiscoverCardDef> = [
   { id: 'finder', view: 'finder', route: '/finder' },
+  { id: 'fromShelf', view: 'fromShelf', route: '/from-your-shelf' },
   { id: 'curator', view: 'curator', route: '/tanya-kurator' },
   { id: 'tryItFirst', view: 'tryItFirst', route: '/try-it-first' },
   { id: 'wishlist', view: 'wishlist', route: '/wishlist' },

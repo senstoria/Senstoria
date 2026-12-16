@@ -189,7 +189,7 @@ describe('Fase N6 — Profil / Settings / Bahasa (P1, P10, P12, P13)', () => {
     // /admin, link saja, tanpa tombol Admin Panel.
     // Des 2026 (Discover): 'discover' ditambahkan di ujung.
     // Fragrance Library (Des 2026): 'fragrancelibrary' ditambahkan di ujung.
-    const routeAlternation = 'library|journal|finder|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover|fragrancelibrary';
+    const routeAlternation = 'library|journal|finder|from-your-shelf|try-it-first|compare|wishlist|tanya-kurator|keranjang|bag|checkout|profile|edit-profile|settings|language|inbox|notifications|visibility|about|membership|orders|scent-dna|admin|discover|fragrancelibrary';
     assert.ok(
       appSrc.includes(`(${routeAlternation})`),
       'regex parseFeaturePath harus memuat semua rute N6'

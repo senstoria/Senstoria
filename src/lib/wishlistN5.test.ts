@@ -116,7 +116,8 @@ describe('Fase N5 — Wishlist sebagai layar (E1–E2, P3, BR-03)', () => {
       // Fase N6 menambahkan rute setelah wishlist — alternasi tidak lagi
       // berakhir di wishlist; yang ditegaskan: wishlist ada DI DALAM
       // alternasi (diikuti '|' karena ada rute sesudahnya).
-      /\/\^\s*\\\s*\/\s*\(library\|journal\|finder\|try-it-first\|compare\|wishlist\|/.test(appSrc),
+      // 16 Des 2026: from-your-shelf masuk setelah finder (Dari Lemari Kamu).
+      /\/\^\s*\\\s*\/\s*\(library\|journal\|finder\|from-your-shelf\|try-it-first\|compare\|wishlist\|/.test(appSrc),
       'regex parseFeaturePath harus memuat wishlist (tanpanya deep link /wishlist jatuh ke Beranda)'
     );
     assert.ok(appSrc.includes("view === 'wishlist'"), 'App harus me-render WishlistView saat view wishlist');
