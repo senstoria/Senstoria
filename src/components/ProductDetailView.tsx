@@ -21,11 +21,12 @@ import {
   MessageSquare,
   ThumbsUp,
   Share2,
+  Search,
   Copy,
   CheckCircle2,
   MessageCircle,
   X,
-  ChevronDown
+  ChevronRight
 } from 'lucide-react';
 import { INITIAL_REVIEWS } from '../data/seedDiaryData.ts';
 import { SeedPerfume } from '../data/seedPerfumes.ts';
@@ -43,9 +44,80 @@ import { Bottle } from './Bottle.tsx';
 import type { StatePreview } from '../lib/statePreview.ts';
 import { useDelayedFlag } from '../lib/statePreview.ts';
 import { ViewEmptyResults, ViewError, ViewNotFound, ViewSkeleton } from './StateViews.tsx';
-import { FamilyPill, GenderTextPill } from './PerfumeCardPills.tsx';
+import { FamilyPill, GenderTextPill, genderPillLabel } from './PerfumeCardPills.tsx';
+import {
+  mainNotes as deriveMainNotes,
+  noteCategory,
+  productSizes,
+  rankYouMightLove,
+  rankLayeringSuggestions,
+  type NoteCategory,
+} from '../lib/detailDossier.ts';
 
 const DEMO_REVIEW_IDS = new Set(INITIAL_REVIEWS.map(review => review.id));
+
+/** Ikon garis orisinal per kategori notes (15 Des 2026, gaya Main Notes
+ *  Dossier tanpa ilustrasi bahan/AI): satu set stroke 1.5, viewBox 24,
+ *  aria-hidden — label teks di bawah ikon yang dibaca. */
+const NOTE_ICON_PATHS: Record<NoteCategory, React.ReactNode> = {
+  citrus: (<><circle cx="12" cy="13" r="7" /><path d="M12 6c0-2 1.5-3.5 4-4-.3 2.5-1.8 4-4 4Z" /><path d="M12 6v7" /></>),
+  floral: (<><circle cx="12" cy="12" r="2.2" /><path d="M12 3.5c1.8 2 1.8 4.6 0 6.3-1.8-1.7-1.8-4.3 0-6.3Z" /><path d="M20.5 12c-2 1.8-4.6 1.8-6.3 0 1.7-1.8 4.3-1.8 6.3 0Z" /><path d="M12 20.5c-1.8-2-1.8-4.6 0-6.3 1.8 1.7 1.8 4.3 0 6.3Z" /><path d="M3.5 12c2-1.8 4.6-1.8 6.3 0-1.7 1.8-4.3 1.8-6.3 0Z" /></>),
+  woody: (<><path d="M12 21v-8" /><path d="M12 13 6 7M12 11l5-6M12 15l-4-3M12 15l4-3" /><circle cx="12" cy="4.5" r="1.6" /></>),
+  spice: (<><path d="M12 3v18" /><path d="M12 7c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4ZM12 7c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4ZM12 13c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4ZM12 13c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4Z" /></>),
+  amber: (<><path d="M12 3c3.5 4.5 6 8 6 11a6 6 0 1 1-12 0c0-3 2.5-6.5 6-11Z" /><path d="M9.5 14.5a2.8 2.8 0 0 0 2 3" /></>),
+  musk: (<><path d="M4 15c3-5 6-7 8-7s5 2 8 7c-2.5 3.5-5 5-8 5s-5.5-1.5-8-5Z" /><circle cx="12" cy="14" r="2.4" /></>),
+  fruity: (<><circle cx="10" cy="14" r="6" /><circle cx="16.5" cy="10" r="4.5" /><path d="M13 6c1-2 3-3 5-3-.3 2.2-2 3.6-5 3Z" /></>),
+  green: (<><path d="M5 19C5 11 10 5 19 4c0 9-5 15-13 15" /><path d="M5 19c2-5 6-9 10-11" /></>),
+  herbal: (<><path d="M12 21V9" /><path d="M12 9C12 5.5 9.5 3.5 6 3.5c0 3.8 2.2 5.5 6 5.5ZM12 13c0-3.5 2.5-5.5 6-5.5 0 3.8-2.2 5.5-6 5.5Z" /></>),
+  other: (<><circle cx="12" cy="12" r="7.5" /><path d="M12 8v4l2.5 2" /></>),
+};
+
+const NoteCategoryIcon: React.FC<{ category: NoteCategory; className?: string }> = ({ category, className }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+    {NOTE_ICON_PATHS[category]}
+  </svg>
+);
+
+/** Ikon botol orisinal di samping label tingkat piramida. */
+const BottleTierIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+    <path d="M10 3h4M10.5 3v3L8 8.5V20a1.5 1.5 0 0 0 1.5 1.5h5A1.5 1.5 0 0 0 16 20V8.5L13.5 6V3" />
+    <path d="M8 14h8" />
+  </svg>
+);
+
+/** Satu seksi akordeon Detail: header ≥44px, chevron, aria-expanded,
+ *  animasi tinggi grid-rows yang aman reduced-motion. Konten tertutup
+ *  inert supaya tidak terjangkau keyboard. */
+const AccordionSection: React.FC<{
+  id: string;
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}> = ({ id, title, open, onToggle, children }) => (
+  <section data-testid={`detail-accordion-${id}`}>
+    <h2>
+      <button type="button" onClick={onToggle} aria-expanded={open}
+        aria-controls={`detail-accordion-panel-${id}`}
+        className="flex min-h-11 w-full items-center justify-between gap-3 py-3 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus">
+        <span className="text-[15px] font-semibold text-ink">{title}</span>
+        <ChevronRight aria-hidden="true"
+          className={`size-5 shrink-0 text-ink transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} />
+      </button>
+    </h2>
+    <div id={`detail-accordion-panel-${id}`} role="region" aria-label={title}
+      inert={!open}
+      className="grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none"
+      style={{ gridTemplateRows: open ? '1fr' : '0fr' }}>
+      <div className="min-h-0 overflow-hidden">
+        <div className="mb-4 rounded-2xl bg-family-sand p-4 sm:p-5">{children}</div>
+      </div>
+    </div>
+  </section>
+);
 
 interface ProductDetailViewProps {
   perfume: SeedPerfume;
@@ -75,6 +147,10 @@ interface ProductDetailViewProps {
   // Optional; App selalu memasoknya untuk parfum published.
   onAddToBag?: () => void;
   onOpenBag: () => void;
+  // Header Detail (founder 15 Des 2026): pill Search → katalog dengan
+  // pencarian terfokus; badge bag dari hitungan bag nyata App.
+  onOpenCatalogSearch?: () => void;
+  bagCount?: number;
   locale: Locale;
   // Tahap 2 (§4): keadaan layar lewat `?state=…` + jalan keluarnya.
   // loading → skeleton Detail; error → panel ViewError; empty → panel
@@ -106,6 +182,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   onShareCopyFailed,
   onAddToBag,
   onOpenBag,
+  onOpenCatalogSearch,
+  bagCount = 0,
   locale,
   previewState = null,
   onClearPreview,
@@ -122,6 +200,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const [shareCopied, setShareCopied] = useState(false);
 
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [gallerySlide, setGallerySlide] = useState(0);
+  const galleryTrackRef = useRef<HTMLDivElement>(null);
+  // Akordeon Detail ala Dossier: Notes Aroma terbuka default, sisanya tertutup.
+  const [openAccordion, setOpenAccordion] = useState<string | null>('notes');
   // Ide Figma (27 Nov 2026): deskripsi dipotong 2 baris dengan toggle
   // "Read More..." / "Show Less" — toggle hanya muncul bila teksnya
   // benar-benar meluber dari potongan (diukur pada elemen hidup),
@@ -130,15 +212,14 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const descRef = useRef<HTMLParagraphElement>(null);
   const [descNeedsToggle, setDescNeedsToggle] = useState(false);
   const [isSizeSheetOpen, setIsSizeSheetOpen] = useState(false);
-  const [selectedSize, setSelectedSize] = useState<number>(perfume.reference_price_size_ml || 50);
+  const sizesForProduct = useMemo(() => productSizes(perfume), [perfume]);
+  const [selectedSize, setSelectedSize] = useState<number>(() => productSizes(perfume)[0] ?? 0);
   // Fase N4 (D1): panduan ukuran botol (30/50/100 ml) sebagai sheet
   // terpisah — dibuka dari tautan di bawah info konsentrasi/ukuran dan
   // dari dalam size sheet.
   const [isGuideOpen, setIsGuideOpen] = useState(false);
-  // Fase N4 (D5): accordion "Lihat Detail Produk" — tertutup default
-  // (pola Nike PDP 5), hanya berisi field seed yang benar-benar ada.
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const availableSizes = useMemo(() => {
+    // Ukuran produk ini selalu ikut pilihan sheet tambah-botol.
     // Opsi A (28 Nov 2026): hanya baris published yang menentukan ukuran
     // katalog. Baris draft boleh membawa ukuran terverifikasi apa pun
     // (40/60/200 ml) atau 0 (belum tahu) tanpa bocor ke sheet ini.
@@ -147,15 +228,19 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     // 0 = belum tahu (Elixir, Le Parfum, Vulcan Feu). 0 bukan ukuran yang bisa
     // dipilih — saring keluar supaya sheet tidak menawarkan botol 0 ml.
     const sizes = new Set<number>(published.map(p => p.reference_price_size_ml).filter((s): s is number => s != null && s > 0));
+    for (const p of published) for (const size of productSizes(p)) sizes.add(size);
+    for (const size of productSizes(perfume)) sizes.add(size);
     return [...sizes].sort((a, b) => a - b);
   }, [allPerfumes, perfume]);
 
   // Ganti parfum → galeri, pilihan ukuran, dan deskripsi kembali ke awal.
   useEffect(() => {
     setIsGalleryOpen(false);
-    setSelectedSize(perfume.reference_price_size_ml || 50);
+    setGallerySlide(0);
+    setOpenAccordion('notes');
+    setSelectedSize(productSizes(perfume)[0] ?? 0);
     setIsDescExpanded(false);
-  }, [perfume.id, perfume.reference_price_size_ml]);
+  }, [perfume]);
 
   // Ukur apakah deskripsi meluber dari potongan 2 baris — hanya saat
   // tertutup (saat terbuka, clientHeight = tinggi penuh sehingga
@@ -164,7 +249,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     if (isDescExpanded) return;
     const el = descRef.current;
     if (el) setDescNeedsToggle(el.scrollHeight > el.clientHeight + 1);
-  }, [perfume.id, locale, isDescExpanded]);
+  }, [perfume.id, locale, isDescExpanded, openAccordion]);
 
   // Requirement 8: Track when user scrolls past the main buy section on mobile
   const mainBuySectionRef = useRef<HTMLDivElement>(null);
@@ -256,28 +341,21 @@ Ulasan & Piramida Aroma di Senstoria:`;
   );
 
   const heroReviews = publishedReviews.filter(review => !DEMO_REVIEW_IDS.has(review.id));
-  const longevity = computeCommunityReviewAggregate(heroReviews.filter(review => review.longevity_band), perfume.id);
-  const sillage = computeCommunityReviewAggregate(heroReviews.filter(review => review.sillage), perfume.id);
-  const projection = perfume.projection_expected;
-  const performanceStats = [
-    { label: 'Longevity', value: longevity.longevityDominantBand?.replace('jam', locale === 'id' ? 'jam' : 'hr'), tint: 'bg-[#F6E9E6]' },
-    { label: 'Sillage', value: sillage.sillageDominant, tint: 'bg-[#EDF1E6]' },
-    { label: 'Projection', value: Number.isInteger(projection) && projection >= 1 && projection <= 4
-      ? `${projection}/4` : undefined, tint: 'bg-[#EFEAF4]' },
-  ];
 
-
-  // Tahap 0 (26 Nov 2026, B-04): parfum lain dalam keluarga yang sama,
-  // dihitung sekali di sini agar seksi "Aroma Serupa" bisa menampilkan
-  // pesan jujur saat daftarnya kosong (mis. Enchantée adalah satu-satunya
-  // Floral di katalog 2 parfum), bukan heading di atas grid kosong.
-  // Opsi A (28 Nov 2026): hanya baris published — baris draft tidak boleh
-  // muncul sebagai parfum serupa di Detail produk published, sekalipun
-  // familynya sama (atau sama-sama tidak punya family).
+  // 15 Des 2026 (referensi Dossier): "You might love" diurutkan dari
+  // keluarga + notes bersama (detailDossier.rankYouMightLove, hanya
+  // published); "Saran layering" dari kuadran komplementer Edwards
+  // yang berbagi notes. Keduanya kosong secara jujur bila data tidak
+  // mendukung — tidak ada pasangan karangan.
   const similarPerfumes = useMemo(
-    () => (allPerfumes ?? []).filter(p => p.data_status === 'published' && p.id !== perfume.id && p.primary_family === perfume.primary_family).slice(0, 3),
-    [allPerfumes, perfume.id, perfume.primary_family]
+    () => rankYouMightLove(perfume, allPerfumes ?? []),
+    [allPerfumes, perfume]
   );
+  const layeringSuggestions = useMemo(
+    () => rankLayeringSuggestions(perfume, allPerfumes ?? []),
+    [allPerfumes, perfume]
+  );
+  const mainNoteList = useMemo(() => deriveMainNotes(perfume), [perfume]);
 
   // Tahap 2 (§4): keadaan lewat `?state=…`. Diletakkan setelah semua
   // hook di atas, sebelum return, supaya urutan hook tidak berubah.
@@ -315,56 +393,199 @@ Ulasan & Piramida Aroma di Senstoria:`;
   ].map(tier => ({ ...tier, noteList: tier.notes.split(',').map(n => n.trim()).filter(Boolean) }))
     .filter(tier => tier.noteList.length > 0);
 
+  const intensityLevelLabel = [
+    detailCopy.detailIntensityLevel1, detailCopy.detailIntensityLevel2,
+    detailCopy.detailIntensityLevel3, detailCopy.detailIntensityLevel4,
+  ][Math.max(0, Math.min(3, perfume.projection_expected - 1))] ?? '';
+
+  // Kartu terkait (You might love / saran layering): satu target
+  // ketuk, pill keluarga + gender, tanpa harga/rating di kartu.
+  const renderRelatedCard = (rel: SeedPerfume, note?: string, category?: string) => (
+    <button key={rel.id} type="button" onClick={() => onSelectPerfume?.(rel.id)}
+      data-testid="detail-related-card"
+      className="flex min-h-11 flex-col gap-3 rounded-banner border border-hairline bg-card p-3 text-left transition hover:border-bar focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus">
+      <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-size bg-photo">
+        {rel.image_url ? (
+          <img src={rel.image_url} alt="" className="h-[82%] w-[82%] object-contain" />
+        ) : (
+          <Bottle fragranceId={rel.id} name={rel.name} brand={rel.brand}
+            size="md" className="h-[82%] [&>svg]:h-full [&>svg]:w-auto" />
+        )}
+      </span>
+      <span className="space-y-1.5">
+        <span className="block text-xs font-semibold uppercase tracking-wider text-muted">{rel.brand}</span>
+        <span className="block text-[15px] font-bold leading-5 text-ink">{rel.name}</span>
+        {(rel.primary_family || rel.gender_label !== 'unknown') && (
+          <span className="flex flex-wrap gap-1.5">
+            <FamilyPill primaryFamily={rel.primary_family} />
+            <GenderTextPill genderLabel={rel.gender_label} locale={locale} />
+          </span>
+        )}
+        <span className="block truncate text-xs text-secondary">{rel.top_notes}</span>
+        {category && (
+          <span className="inline-flex w-fit rounded-full bg-family-sand px-2.5 py-1 text-xs font-semibold text-ink">{category}</span>
+        )}
+        {note && <span className="block text-xs font-medium text-warm">{note}</span>}
+        {category && (
+          <span className="line-clamp-2 block text-xs leading-4 text-secondary">
+            {locale === 'id' ? rel.description_id : rel.description_en}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+
+  const gallerySlideCount = perfume.image_url_2 ? 3 : 2;
+  const goToSlide = (index: number) => {
+    const clamped = Math.max(0, Math.min(gallerySlideCount - 1, index));
+    setGallerySlide(clamped);
+    const el = galleryTrackRef.current;
+    if (el) {
+      const reduced = typeof window !== 'undefined'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollTo({ left: clamped * el.clientWidth, behavior: reduced ? 'auto' : 'smooth' });
+    }
+  };
+
   return (
     <div className="space-y-12 md:space-y-16">
       
       <div className="grid gap-5 md:grid-cols-12 md:gap-x-12 md:items-start">
-        <div className="grid grid-cols-[44px_1fr_44px] items-center max-md:mx-1 md:col-span-full">
+        {/* Header Detail (founder 15 Des 2026): back, pill Search,
+            Share Product, bag (+badge nyata), hati tetap terjangkau.
+            Semua target ≥44px. */}
+        <div data-testid="detail-header" className="flex items-center gap-2 max-md:mx-1 md:col-span-full">
           <button type="button" onClick={onBackToCatalog}
-            aria-label={translations[locale].productDetail.kembaliKeKatalog}
-            className="grid size-11 place-items-center text-ink">
+            aria-label={detailCopy.kembaliKeKatalog}
+            className="grid size-11 shrink-0 place-items-center text-ink">
             <ArrowLeft className="size-5" aria-hidden="true" />
           </button>
-          <p className="text-center text-lg font-bold text-ink">Detail</p>
+          <button type="button" onClick={() => (onOpenCatalogSearch ?? onBackToCatalog)()}
+            aria-label={detailCopy.detailSearchAria}
+            data-testid="detail-search-pill"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-muted/40 bg-white px-4 text-sm font-medium text-muted">
+            <Search className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{detailCopy.detailSearchPill}</span>
+          </button>
+          <button type="button" onClick={handleShare}
+            aria-label={detailCopy.detailShareProduct}
+            data-testid="detail-share-button"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-muted/40 bg-white text-ink">
+            <Share2 className="size-5" aria-hidden="true" />
+          </button>
+          <button type="button" onClick={onOpenBag}
+            aria-label={fmt(detailCopy.detailBagAria, bagCount)}
+            data-testid="detail-bag-button"
+            className="relative grid size-11 shrink-0 place-items-center rounded-full border border-muted/40 bg-white text-ink">
+            <ShoppingBag className="size-5" aria-hidden="true" />
+            {bagCount > 0 && (
+              <span data-testid="detail-bag-badge" aria-hidden="true"
+                className="absolute -right-0.5 -top-0.5 grid min-h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[11px] font-bold text-white">
+                {bagCount}
+              </span>
+            )}
+          </button>
           <button type="button" onClick={onToggleWishlist} aria-pressed={isWishlisted}
-            aria-label={translations[locale].productDetail.addWishlist}
-            className={`grid size-11 place-items-center rounded-full border bg-white ${isWishlisted ? 'border-wishlist/20 text-wishlist' : 'border-muted/40 text-ink'}`}>
+            aria-label={detailCopy.addWishlist}
+            className={`grid size-11 shrink-0 place-items-center rounded-full border bg-white ${isWishlisted ? 'border-wishlist/20 text-wishlist' : 'border-muted/40 text-ink'}`}>
             <Heart className={`size-5 ${isWishlisted ? 'fill-current' : ''}`} aria-hidden="true" />
           </button>
         </div>
 
         <div className="min-w-0 space-y-3 md:col-span-5">
-          <div data-testid="detail-gallery"
-            className="relative isolate grid aspect-square place-items-center overflow-hidden rounded-hero bg-photo max-md:mx-1 md:col-span-5">
-            <span aria-hidden="true" className="display-watermark absolute top-0 left-1/2 -translate-x-1/2 whitespace-nowrap uppercase text-[clamp(40px,11vw,72px)]">
-              {perfume.primary_family || perfume.name}
-            </span>
-            <div className="relative flex h-[76%] w-[80%] -rotate-12 items-center justify-center">
-              {perfume.image_url ? (
-                <img src={perfume.image_url} alt={`${perfume.brand} ${perfume.name}`}
-                  className="h-full w-full object-contain" />
-              ) : (
-                <Bottle fragranceId={perfume.id} name={perfume.name} brand={perfume.brand}
-                  size="lg" className="h-full [&>svg]:h-full [&>svg]:w-auto" />
+          {/* Galeri carousel ala Dossier: slide 1 foto produk, slide 2
+              panel infografis notes dirender sebagai UI dari data,
+              slide 3 hanya bila foto kedua nyata ada di data. Desktop
+              memakai carousel yang sama (bukan thumbnail terpisah). */}
+          <div data-testid="detail-gallery" role="region" aria-roledescription="carousel"
+            aria-label={detailCopy.detailGalleryLabel} className="relative max-md:mx-1">
+            <div ref={galleryTrackRef} tabIndex={0}
+              aria-label={detailCopy.detailGalleryLabel}
+              onScroll={event => {
+                const el = event.currentTarget;
+                if (el.clientWidth > 0) setGallerySlide(Math.round(el.scrollLeft / el.clientWidth));
+              }}
+              onKeyDown={event => {
+                if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+                event.preventDefault();
+                goToSlide(gallerySlide + (event.key === 'ArrowRight' ? 1 : -1));
+              }}
+              className="flex snap-x snap-mandatory overflow-x-auto rounded-hero motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-2 md:gap-3 md:overflow-visible md:rounded-none">
+              <div role="group" aria-roledescription="slide"
+                aria-label={fmt(detailCopy.detailSlideOf, 1, gallerySlideCount)}
+                className="relative isolate grid aspect-square w-full shrink-0 snap-center place-items-center overflow-hidden bg-photo md:rounded-hero">
+                <span aria-hidden="true" className="display-watermark absolute top-0 left-1/2 -translate-x-1/2 whitespace-nowrap uppercase text-[clamp(40px,11vw,72px)]">
+                  {perfume.primary_family || perfume.name}
+                </span>
+                <div className="relative flex h-[76%] w-[80%] -rotate-12 items-center justify-center">
+                  {perfume.image_url ? (
+                    <img src={perfume.image_url} alt={`${perfume.brand} ${perfume.name}`}
+                      className="h-full w-full object-contain" />
+                  ) : (
+                    <Bottle fragranceId={perfume.id} name={perfume.name} brand={perfume.brand}
+                      size="lg" className="h-full [&>svg]:h-full [&>svg]:w-auto" />
+                  )}
+                </div>
+                <button type="button" onClick={() => setIsGalleryOpen(true)} aria-haspopup="dialog"
+                  className="absolute bottom-3 left-1/2 flex min-h-11 -translate-x-1/2 items-center rounded-full bg-white px-5 text-xs font-semibold text-ink">
+                  {locale === 'id' ? 'Lihat foto' : 'View photos'}
+                </button>
+              </div>
+
+              <div role="group" aria-roledescription="slide"
+                aria-label={fmt(detailCopy.detailSlideOf, 2, gallerySlideCount)}
+                data-testid="detail-gallery-notes"
+                className="flex aspect-square w-full shrink-0 snap-center flex-col justify-center gap-4 overflow-hidden bg-family-sand p-6 md:aspect-auto md:overflow-visible md:rounded-hero">
+                {characterFamilies.length > 0 && (
+                  <p className="inline-flex w-fit max-w-full items-center rounded-full bg-paper px-4 py-2 text-[14px] font-medium text-ink">
+                    {fmt(detailCopy.scentCharacter, characterFamilies.join(' · '))}
+                  </p>
+                )}
+                {mainNoteList.length > 0 && (
+                  <div>
+                    <p className="label-caps text-muted">{detailCopy.detailMainNotes}</p>
+                    <ul className="mt-2 flex flex-wrap gap-4">
+                      {mainNoteList.map(note => (
+                        <li key={note} className="flex w-16 flex-col items-center gap-1 text-center">
+                          <NoteCategoryIcon category={noteCategory(note)} className="size-8 text-ink" />
+                          <span className="text-xs font-medium leading-4 text-ink">{note}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <dl className="space-y-1.5 text-sm text-ink">
+                  {pyramidTiers.map(tier => (
+                    <div key={tier.key} className="flex gap-2">
+                      <dt className="shrink-0 font-bold">{tier.label}:</dt>
+                      <dd className="min-w-0">{tier.noteList.join(', ')}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              {perfume.image_url_2 && (
+                <div role="group" aria-roledescription="slide"
+                  aria-label={fmt(detailCopy.detailSlideOf, 3, gallerySlideCount)}
+                  className="relative grid aspect-square w-full shrink-0 snap-center place-items-center overflow-hidden bg-photo md:rounded-hero">
+                  <img src={perfume.image_url_2} alt={`${perfume.brand} ${perfume.name} — ${detailCopy.detailGallerySecondPhoto}`}
+                    className="h-full w-full object-contain" />
+                </div>
               )}
             </div>
-            <button type="button" onClick={() => setIsGalleryOpen(true)} aria-haspopup="dialog"
-              className="absolute bottom-3 left-1/2 flex min-h-11 -translate-x-1/2 items-center rounded-full bg-white px-5 text-xs font-semibold text-ink">
-              {locale === 'id' ? 'Lihat foto' : 'View photos'}
-            </button>
+            <div className="mt-1 flex items-center justify-center md:hidden">
+              {Array.from({ length: gallerySlideCount }, (_, i) => (
+                <button key={i} type="button" onClick={() => goToSlide(i)}
+                  aria-label={fmt(detailCopy.detailSlideOf, i + 1, gallerySlideCount)}
+                  aria-current={gallerySlide === i ? 'true' : undefined}
+                  data-testid={`detail-gallery-dot-${i}`}
+                  className="grid size-11 place-items-center">
+                  <span aria-hidden="true"
+                    className={`rounded-full transition-all motion-reduce:transition-none ${gallerySlide === i ? 'h-2 w-6 bg-ink' : 'size-2 bg-muted/50'}`} />
+                </button>
+              ))}
+            </div>
           </div>
-
-          <dl data-testid="detail-performance-stats" className="grid grid-cols-3 gap-2">
-            {performanceStats.map(({ label, value, tint }) => (
-              <div key={label} className={`min-w-0 rounded-xl p-2.5 text-ink ${tint}`}>
-                <dt className="text-xs font-bold">{label}</dt>
-                <dd className="mt-1 break-words text-sm font-semibold">{value ?? (locale === 'id' ? 'Belum ada data' : 'No data yet')}</dd>
-                {value && <dd className="mt-1 text-xs text-warm">{label === 'Projection'
-                  ? (locale === 'id' ? 'Estimasi katalog' : 'Catalog estimate')
-                  : (locale === 'id' ? 'Ulasan pelanggan' : 'Customer reviews')}</dd>}
-              </div>
-            ))}
-          </dl>
         </div>
 
         <div className="min-w-0 space-y-6 md:col-span-7">
@@ -382,9 +603,9 @@ Ulasan & Piramida Aroma di Senstoria:`;
                 </>
               )}
             </div>
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
               <h1 className="text-detail-title min-w-0 break-words text-ink">{perfume.name}</h1>
-              <p className="text-price-detail shrink-0 text-right text-ink">
+              <p className="text-price-detail shrink-0 text-ink sm:text-right">
                 {formatPriceOrNoData(perfume.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}
               </p>
             </div>
@@ -395,30 +616,38 @@ Ulasan & Piramida Aroma di Senstoria:`;
                 <span className="text-muted">({heroReviews.length} {translations[locale].productDetail.ulasan})</span>
               </p>
             )}
-            <p className="font-mono text-[14px] text-secondary tabular-nums">
-              {perfume.concentration ? `${perfume.concentration} · ` : ''}{perfume.reference_price_size_ml} ml
+            {/* Meta + pill ukuran dari data produk ini saja (varian,
+                atau reference_price_size_ml). Dulu pill hardcoded
+                30/50/100 sehingga meta "EDP · 200 ml" bertabrakan
+                dengan pill — sekarang keduanya sizesForProduct. */}
+            <p data-testid="detail-meta-line" className="font-mono text-[14px] text-secondary tabular-nums">
+              {[perfume.concentration, sizesForProduct.length > 0 ? `${selectedSize} ml` : detailCopy.detailSizeNoData]
+                .filter(Boolean).join(' · ')}
             </p>
 
             <div className="flex items-center justify-between gap-2">
               <h2 id="detail-size-label" className="text-sm font-bold text-ink">{locale === 'id' ? 'Ukuran' : 'Size'}</h2>
               <button type="button" onClick={() => setIsGuideOpen(true)}
                 className="min-h-11 text-xs font-medium text-secondary underline underline-offset-2">
-                {translations[locale].productDetail.sizeGuideLink}
+                {detailCopy.sizeGuideLink}
               </button>
             </div>
-            <div className="flex gap-2" role="group" aria-labelledby="detail-size-label">
-              {[30, 50, 100].map(size => {
-                const available = availableSizes.includes(size);
-                const selected = available && selectedSize === size;
-                return (
-                  <button key={size} type="button" aria-label={`${size} ml`}
-                    disabled={!available} aria-pressed={selected} onClick={() => setSelectedSize(size)}
-                    className={`grid size-11 place-items-center rounded-size border text-sm font-bold disabled:opacity-40 ${selected ? 'border-ink bg-ink text-white' : 'border-muted/40 bg-white text-ink'}`}>
-                    {size}
-                  </button>
-                );
-              })}
-            </div>
+            {sizesForProduct.length > 0 ? (
+              <div className="flex flex-wrap gap-2" role="group" aria-labelledby="detail-size-label" data-testid="detail-size-pills">
+                {sizesForProduct.map(size => {
+                  const selected = selectedSize === size;
+                  return (
+                    <button key={size} type="button" aria-label={`${size} ml`}
+                      aria-pressed={selected} onClick={() => setSelectedSize(size)}
+                      className={`grid min-h-11 min-w-11 place-items-center rounded-size border px-3 text-sm font-bold ${selected ? 'border-ink bg-ink text-white' : 'border-muted/40 bg-white text-ink'}`}>
+                      {size}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-secondary">{detailCopy.detailSizeNoData}</p>
+            )}
             {onAddToBag && (
               <div className="flex items-center gap-3 pt-1">
                 <a href="/bag" aria-label="Bag"
@@ -441,25 +670,8 @@ Ulasan & Piramida Aroma di Senstoria:`;
             )}
           </div>
 
-          <div className="border-b border-hairline pb-6 space-y-2">
-            <p ref={descRef} className={`text-[16px] leading-[28px] text-secondary pt-3 ${isDescExpanded ? '' : 'line-clamp-2'}`}>
-              {locale === 'id' ? perfume.description_id : perfume.description_en}
-            </p>
-            {descNeedsToggle && (
-              <button
-                type="button"
-                onClick={() => setIsDescExpanded(v => !v)}
-                aria-expanded={isDescExpanded}
-                className="min-h-[44px] text-[14px] font-medium text-ink underline underline-offset-2 cursor-pointer transition active:scale-[0.97]"
-              >
-                {isDescExpanded ? translations[locale].productDetail.showLess : translations[locale].productDetail.readMore}
-              </button>
-            )}
-
-            {/* Sprint 3: match % from saved quiz answers; cold-start banner replaces it */}
-            {/* Nike Fase 3: kartu % match putih — angka Display md
-                24px Archivo 700 tracking −4% di atas putih, bukan
-                lagi kartu colour-field biru. */}
+          {/* Finder box tetap terlihat di atas akordeon. */}
+          <div className="space-y-2">
             {savedQuiz.hasRealAnswers ? (
               <div className="bg-card border border-hairline p-5 mt-2 flex items-center gap-3">
                 <Sparkles className="w-5 h-5 text-bar shrink-0" aria-hidden="true" />
@@ -485,196 +697,209 @@ Ulasan & Piramida Aroma di Senstoria:`;
             )}
           </div>
 
-          {/* Notes Pyramid (Top / Heart / Base) — kartu hangat radius
-              banner (token family-sand), pill karakter dari family,
-              penjelasan awam per tingkat (referensi Dossier 15 Des
-              2026). Chip notes tetap tombol filter. */}
-          {(pyramidTiers.length > 0 || characterFamilies.length > 0) && (
-          <div data-testid="detail-notes-pyramid" className="space-y-4 rounded-banner bg-family-sand p-5">
-            <div className="space-y-0.5">
-              <h3 className="text-ink">
-                {detailCopy.piramidaAroma}
-              </h3>
-              <p className="text-[14px] leading-[20px] text-warm">
-                {detailCopy.strukturKomposisiNotesTigaBaris}
-              </p>
-            </div>
+          {/* Akordeon Detail ala Dossier (15 Des 2026): Notes Aroma
+              terbuka default → Tentang → Info pembelian → FAQ.
+              Harga/CTA/ukuran tetap di atas, tidak diduplikasi. */}
+          <div data-testid="detail-accordions" className="divide-y divide-hairline border-y border-hairline">
+            <AccordionSection id="notes" title={detailCopy.detailAccordionNotes}
+              open={openAccordion === 'notes'}
+              onToggle={() => setOpenAccordion(openAccordion === 'notes' ? null : 'notes')}>
+              {(pyramidTiers.length > 0 || characterFamilies.length > 0) && (
+              <div data-testid="detail-notes-pyramid" className="space-y-4">
+                <div className="space-y-0.5">
+                  <h3 className="text-ink">{detailCopy.piramidaAroma}</h3>
+                  <p className="text-[14px] leading-[20px] text-warm">
+                    {detailCopy.strukturKomposisiNotesTigaBaris}
+                  </p>
+                </div>
 
-            {characterFamilies.length > 0 && (
-              <p data-testid="detail-character-pill"
-                className="inline-flex max-w-full items-center rounded-full bg-paper px-4 py-2 text-[14px] font-medium text-ink">
-                {fmt(detailCopy.scentCharacter, characterFamilies.join(' · '))}
-              </p>
-            )}
+                {characterFamilies.length > 0 && (
+                  <p data-testid="detail-character-pill"
+                    className="inline-flex max-w-full items-center rounded-full bg-paper px-4 py-2 text-[14px] font-medium text-ink">
+                    {fmt(detailCopy.scentCharacter, characterFamilies.join(' · '))}
+                  </p>
+                )}
 
-            <div className="space-y-2.5">
-              {pyramidTiers.map(tier => (
-                <div key={tier.key} className="flex flex-col gap-3 rounded-size bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="shrink-0 space-y-1 sm:w-52">
-                    <div className="flex items-center gap-2">
-                      <span className={`inline-block h-2 w-2 ${tier.dotClass}`} aria-hidden="true"></span>
-                      <p className="text-[12px] font-bold uppercase tracking-wider text-ink">{tier.label}</p>
+                {mainNoteList.length > 0 && (
+                  <div data-testid="detail-main-notes">
+                    <p className="label-caps text-muted">{detailCopy.detailMainNotes}</p>
+                    <ul className="mt-3 flex flex-wrap gap-4">
+                      {mainNoteList.map(note => (
+                        <li key={note} className="flex w-16 flex-col items-center gap-1 text-center">
+                          <NoteCategoryIcon category={noteCategory(note)} className="size-9 text-ink" />
+                          <span className="text-xs font-medium leading-4 text-ink">{note}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  {pyramidTiers.map(tier => (
+                    <div key={tier.key} className="flex flex-col gap-3 rounded-size bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="shrink-0 space-y-1 sm:w-52">
+                        <div className="flex items-center gap-2">
+                          <BottleTierIcon className="size-4 shrink-0 text-ink" />
+                          <span className={`inline-block h-2 w-2 ${tier.dotClass}`} aria-hidden="true"></span>
+                          <p className="text-[12px] font-bold uppercase tracking-wider text-ink">{tier.label}</p>
+                        </div>
+                        <p className="text-[13px] leading-[18px] text-warm">{tier.explainer}</p>
+                        <span className="block font-mono text-[12px] text-secondary">{tier.duration}</span>
+                      </div>
+                      <div className="flex flex-1 flex-wrap gap-2">
+                        {tier.noteList.map(note => (
+                          <button
+                            key={note}
+                            type="button"
+                            onClick={() => onFilterByNote(note)}
+                            className="inline-flex min-h-11 items-center rounded-full bg-gray-100 px-4 text-[13px] font-medium text-ink transition hover:bg-photo focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus active:scale-[0.97]"
+                          >
+                            {note}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <p className="text-[13px] leading-[18px] text-warm">{tier.explainer}</p>
-                    <span className="block font-mono text-[12px] text-secondary">{tier.duration}</span>
-                  </div>
-                  <div className="flex flex-1 flex-wrap gap-2">
-                    {tier.noteList.map(note => (
-                      <button
-                        key={note}
-                        type="button"
-                        onClick={() => onFilterByNote(note)}
-                        className="inline-flex min-h-11 items-center rounded-full bg-gray-100 px-4 text-[13px] font-medium text-ink transition hover:bg-photo focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus active:scale-[0.97]"
-                      >
-                        {note}
-                      </button>
-                    ))}
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-          )}
+              </div>
+              )}
+            </AccordionSection>
 
-          {/* Performance Specifications */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 border-y border-hairline py-6">
-            <div className="space-y-1">
-              <span className="text-[12px] uppercase text-secondary flex items-center gap-1 font-medium">
-                <Clock className="w-3.5 h-3.5" /> {translations[locale].productDetail.durabilityLabel}
-              </span>
-              <span className="font-medium text-[16px] text-ink block">{perfume.longevity_expected_band}</span>
-            </div>
-            <div className="space-y-1">
-              <span className="text-[12px] uppercase text-secondary flex items-center gap-1 font-medium">
-                <Wind className="w-3.5 h-3.5" /> {translations[locale].productDetail.projectionLabel}
-              </span>
-              <span className="font-medium text-[16px] text-ink block font-mono tabular-nums">{fmt(translations[locale].productDetail.projectionLevel, perfume.projection_expected)}</span>
-            </div>
-            <div className="space-y-1">
-              <span className="text-[12px] uppercase text-secondary flex items-center gap-1 font-medium">
-                <Sun className="w-3.5 h-3.5" /> {translations[locale].productDetail.tropicalClimate}
-              </span>
-              <span className="font-medium text-[16px] text-ink block font-mono tabular-nums">{perfume.heat_suitability != null ? fmt(translations[locale].productDetail.heatScore, perfume.heat_suitability) : translations[locale].productDetail.iklimTanpaData}</span>
-            </div>
-            <div className="space-y-1">
-              <span className="text-[12px] uppercase text-secondary font-medium flex items-center gap-1.5">
-                <span>{translations[locale].product.referencePrice}</span>
-                {perfume.price_is_sample ? (
-                  <span className="px-1.5 py-0.5 bg-surface border border-hairline text-[12px] font-sans font-normal text-secondary">
-                    {translations[locale].sampleDataBadge}
-                  </span>
-                ) : perfume.price_checked_date ? (
-                  <span className="px-1.5 py-0.5 bg-surface border border-hairline text-[12px] font-sans font-normal text-secondary">
-                    {/* Fase N4 (D5/J-12): tanggal dicek diformat dari ISO
-                        seed ('2026-10-30' → '30 Okt 2026'), bukan
-                        mentah — sesuai kutipan rencana. */}
-                    {fmt(translations[locale].common.priceCheckedOn, formatCheckedDate(perfume.price_checked_date, locale))}
-                  </span>
-                ) : null}
-              </span>
-              {/* Nike Fase 3: harga tebal (20px/700, 24px di desktop)
-                  ala harga tebal Nike — sebelumnya 16px/medium. */}
-              <span className="font-bold text-[20px] md:text-[24px] font-mono tabular-nums text-ink block">
-                {formatPriceOrNoData(perfume.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}{perfume.reference_price_size_ml != null && perfume.reference_price_size_ml > 0 ? (
-                  <span className="font-normal text-secondary text-[12px]"> ({perfume.reference_price_size_ml} ml)</span>
-                ) : null}
-              </span>
-              <span className="text-[12px] text-secondary font-mono tabular-nums block">
-                {perfume.reference_price_idr != null && perfume.reference_price_idr > 0 && perfume.reference_price_size_ml != null && perfume.reference_price_size_ml > 0
-                  ? <>{formatCurrency(Math.round(perfume.reference_price_idr / perfume.reference_price_size_ml), locale)} / ml</>
-                  : translations[locale].productDetail.hargaBelumTersedia}
-              </span>
-            </div>
-          </div>
+            <AccordionSection id="about" title={detailCopy.detailAccordionAbout}
+              open={openAccordion === 'about'}
+              onToggle={() => setOpenAccordion(openAccordion === 'about' ? null : 'about')}>
+              <div className="space-y-5" data-testid="detail-product-details">
+                <div className="space-y-2">
+                  <p ref={descRef} className={`text-[16px] leading-[28px] text-secondary ${isDescExpanded ? '' : 'line-clamp-2'}`}>
+                    {locale === 'id' ? perfume.description_id : perfume.description_en}
+                  </p>
+                  {descNeedsToggle && (
+                    <button
+                      type="button"
+                      onClick={() => setIsDescExpanded(v => !v)}
+                      aria-expanded={isDescExpanded}
+                      className="min-h-[44px] text-[14px] font-medium text-ink underline underline-offset-2 cursor-pointer transition active:scale-[0.97]"
+                    >
+                      {isDescExpanded ? detailCopy.showLess : detailCopy.readMore}
+                    </button>
+                  )}
+                </div>
 
-          {/* ── FASE N4 (D5): ACCORDION "LIHAT DETAIL PRODUK" (PDP 5) ── */}
-          {/* Pola Nike "View Product Details": tertutup default, hanya
-              berisi field seed yang benar-benar ada — tanpa Benefits
-              karangan (isi Nike 5 Benefits + fabric tidak terbaca dan
-              tidak dikarang). Baris dirender hanya bila field-nya ada
-              (keluarga/tahun/klaim); The Perfection mis. tidak punya
-              primary_family maupun release_year, jadi kedua baris itu
-              tidak muncul untuknya. */}
-          <div className="border border-hairline bg-card" data-testid="detail-product-details">
-            <button
-              type="button"
-              onClick={() => setIsDetailsOpen(v => !v)}
-              aria-expanded={isDetailsOpen}
-              aria-controls="detail-product-details-panel"
-              className="w-full min-h-[48px] flex items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer transition active:scale-[0.97] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <span className="font-h3">{translations[locale].productDetail.productDetailsTitle}</span>
-              <ChevronDown className={`w-5 h-5 shrink-0 text-ink transition-transform ${isDetailsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </button>
-            {isDetailsOpen && (
-              <dl id="detail-product-details-panel" className="border-t border-hairline px-5 py-4 space-y-3 text-[14px] leading-[22px]">
-                {perfume.concentration && (
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                  <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowConcentration}</dt>
-                  <dd className="text-ink font-medium sm:text-right">{perfume.concentration}</dd>
+                {/* Intensitas: segmen terisi = projection_expected/4,
+                    hanya di sini (kartu statistik pastel lama dihapus
+                    supaya stat yang sama tidak tampil dua desain).
+                    Tanpa data valid → pesan jujur, bukan segmen karangan. */}
+                <div data-testid="detail-intensity" className="space-y-2">
+                  <p className="text-sm font-bold text-ink">{detailCopy.detailIntensityLabel}</p>
+                  {Number.isInteger(perfume.projection_expected) && perfume.projection_expected >= 1 && perfume.projection_expected <= 4 ? (
+                    <>
+                      <div className="flex gap-1.5" role="img"
+                        aria-label={`${detailCopy.detailIntensityLabel}: ${fmt(detailCopy.projectionLevel, perfume.projection_expected)} — ${intensityLevelLabel}`}>
+                        {[1, 2, 3, 4].map(segment => (
+                          <span key={segment} aria-hidden="true" data-filled={segment <= perfume.projection_expected ? 'true' : 'false'}
+                            className={`h-2 flex-1 rounded-full ${segment <= perfume.projection_expected ? 'bg-ink' : 'bg-photo'}`} />
+                        ))}
+                      </div>
+                      <p className="text-sm text-secondary">
+                        {intensityLevelLabel} · {fmt(detailCopy.projectionLevel, perfume.projection_expected)}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-secondary">{detailCopy.detailIntensityNoData}</p>
+                  )}
+                  <p className="text-sm text-secondary">
+                    {detailCopy.detailLongevityExpected}: {perfume.longevity_expected_band && perfume.longevity_expected_band !== 'unknown'
+                      ? perfume.longevity_expected_band
+                      : detailCopy.detailLongevityNoData}
+                  </p>
                 </div>
-                )}
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                  <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowSize}</dt>
-                  <dd className="text-ink font-medium sm:text-right tabular-nums">{perfume.reference_price_size_ml} ml</dd>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                  <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowPrice}</dt>
-                  <dd className="text-ink font-medium sm:text-right">
-                    <span className="tabular-nums">{formatPriceOrNoData(perfume.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}</span>
-                    {perfume.price_checked_date && (
-                      <span className="block text-[12px] font-normal text-secondary">
-                        {fmt(translations[locale].common.priceCheckedOn, formatCheckedDate(perfume.price_checked_date, locale))}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                {perfume.primary_family && (
+
+                <dl className="space-y-3 text-[14px] leading-[22px]">
+                  {perfume.concentration && (
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
+                      <dt className="text-secondary shrink-0">{detailCopy.detailRowConcentration}</dt>
+                      <dd className="text-ink font-medium sm:text-right">{perfume.concentration}</dd>
+                    </div>
+                  )}
+                  {genderPillLabel(perfume.gender_label, locale) && (
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
+                      <dt className="text-secondary shrink-0">{detailCopy.detailGenderRow}</dt>
+                      <dd className="text-ink font-medium sm:text-right">{genderPillLabel(perfume.gender_label, locale)}</dd>
+                    </div>
+                  )}
+                  {perfume.primary_family && (
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
+                      <dt className="text-secondary shrink-0">{detailCopy.detailRowFamily}</dt>
+                      <dd className="text-ink font-medium sm:text-right">
+                        {[perfume.primary_family, perfume.secondary_family].filter(Boolean).join(' · ')}
+                      </dd>
+                    </div>
+                  )}
                   <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                    <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowFamily}</dt>
-                    <dd className="text-ink font-medium sm:text-right">{perfume.primary_family}</dd>
-                  </div>
-                )}
-                {perfume.origin && (
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                  <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowOrigin}</dt>
-                  <dd className="text-ink font-medium sm:text-right">{perfume.origin === 'ID' ? 'Lokal Indonesia' : 'Global / Internasional'}</dd>
-                </div>
-                )}
-                {perfume.release_year && (
-                  <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                    <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowYear}</dt>
-                    <dd className="text-ink font-medium sm:text-right tabular-nums">{perfume.release_year}</dd>
-                  </div>
-                )}
-                {perfume.top_notes && (
-                  <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                    <dt className="text-secondary shrink-0">{translations[locale].productDetail.pyramidTopLabel}</dt>
-                    <dd className="text-ink font-medium sm:text-right">{perfume.top_notes}</dd>
-                  </div>
-                )}
-                {perfume.heart_notes && (
-                  <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                    <dt className="text-secondary shrink-0">{translations[locale].productDetail.pyramidHeartLabel}</dt>
-                    <dd className="text-ink font-medium sm:text-right">{perfume.heart_notes}</dd>
-                  </div>
-                )}
-                {perfume.base_notes && (
-                  <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                    <dt className="text-secondary shrink-0">{translations[locale].productDetail.pyramidBaseLabel}</dt>
-                    <dd className="text-ink font-medium sm:text-right">{perfume.base_notes}</dd>
-                  </div>
-                )}
-                {perfume.brand_claims && (
-                  <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
-                    <dt className="text-secondary shrink-0">{translations[locale].productDetail.detailRowBrandClaims}</dt>
-                    <dd className="text-ink font-medium sm:text-right">
-                      {perfume.brand_claims.replace(/^Klaim Brand:\s*/, '')}
+                    <dt className="text-secondary shrink-0">{detailCopy.tropicalClimate}</dt>
+                    <dd className="text-ink font-medium sm:text-right tabular-nums">
+                      {perfume.heat_suitability != null ? fmt(detailCopy.heatScore, perfume.heat_suitability) : detailCopy.iklimTanpaData}
                     </dd>
                   </div>
-                )}
+                  {perfume.origin && (
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
+                      <dt className="text-secondary shrink-0">{detailCopy.detailRowOrigin}</dt>
+                      <dd className="text-ink font-medium sm:text-right">{perfume.origin === 'ID' ? 'Lokal Indonesia' : 'Global / Internasional'}</dd>
+                    </div>
+                  )}
+                  {perfume.release_year && (
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
+                      <dt className="text-secondary shrink-0">{detailCopy.detailRowYear}</dt>
+                      <dd className="text-ink font-medium sm:text-right tabular-nums">{perfume.release_year}</dd>
+                    </div>
+                  )}
+                  {perfume.price_checked_date && (
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
+                      <dt className="text-secondary shrink-0">{detailCopy.detailRowPrice}</dt>
+                      <dd className="text-ink font-medium sm:text-right">
+                        {fmt(translations[locale].common.priceCheckedOn, formatCheckedDate(perfume.price_checked_date, locale))}
+                      </dd>
+                    </div>
+                  )}
+                  {perfume.brand_claims && (
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 sm:gap-3">
+                      <dt className="text-secondary shrink-0">{detailCopy.detailRowBrandClaims}</dt>
+                      <dd className="text-ink font-medium sm:text-right">
+                        {perfume.brand_claims.replace(/^Klaim Brand:\s*/, '')}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            </AccordionSection>
+
+            <AccordionSection id="buying" title={detailCopy.detailAccordionBuying}
+              open={openAccordion === 'buying'}
+              onToggle={() => setOpenAccordion(openAccordion === 'buying' ? null : 'buying')}>
+              <div className="space-y-3 text-[14px] leading-[22px] text-secondary">
+                <p>{detailCopy.detailBuyingFullSize}</p>
+                <p>{detailCopy.detailBuyingDecant}</p>
+                <p>{detailCopy.detailBuyingGated}</p>
+                <p className="text-[12px]">{AFFILIATE_DISCLOSURE[locale]}</p>
+              </div>
+            </AccordionSection>
+
+            <AccordionSection id="faq" title={detailCopy.detailAccordionFaq}
+              open={openAccordion === 'faq'}
+              onToggle={() => setOpenAccordion(openAccordion === 'faq' ? null : 'faq')}>
+              <dl className="space-y-4 text-[14px] leading-[22px]">
+                {[
+                  [detailCopy.detailFaqQ1, detailCopy.detailFaqA1],
+                  [detailCopy.detailFaqQ2, detailCopy.detailFaqA2],
+                  [detailCopy.detailFaqQ3, detailCopy.detailFaqA3],
+                ].map(([question, answer]) => (
+                  <div key={question} className="space-y-1">
+                    <dt className="font-bold text-ink">{question}</dt>
+                    <dd className="text-secondary">{answer}</dd>
+                  </div>
+                ))}
               </dl>
-            )}
+            </AccordionSection>
           </div>
 
           {/* Real Wearers vs Official Claims */}
@@ -1153,67 +1378,42 @@ Ulasan & Piramida Aroma di Senstoria:`;
         );
       })()}
 
-      {/* ── RELATED FRAGRANCES IN SAME FAMILY ── */}
-      {allPerfumes && onSelectPerfume && perfume.primary_family && (
-        <div className="border-t border-hairline pt-10 md:pt-12 space-y-6">
-          <div className="flex justify-between items-baseline">
-            <div className="space-y-0.5">
-              <h2 className="font-display text-ink">
-                {translations[locale].productDetail.furtherExploration}
-              </h2>
-              <p className="text-[14px] leading-[20px] text-secondary">
-                {fmt(translations[locale].productDetail.aromaSerupaDalamKeluarga0, perfume.primary_family ?? '')}
-              </p>
-            </div>
-            <button
-              onClick={() => onFilterByFamily(perfume.primary_family ?? '')}
-              className="text-[12px] text-secondary hover:text-ink underline font-medium"
-            >
-              {translations[locale].productDetail.lihatSemuaDiKatalog}
-            </button>
+      {/* ── YOU MIGHT LOVE (15 Des 2026, referensi Dossier) ──
+          Diurutkan keluarga + notes bersama dari katalog published;
+          kartu tanpa harga/rating (harga hanya di Detail). Keadaan
+          kosong tetap jujur. */}
+      {allPerfumes && onSelectPerfume && (
+        <div className="border-t border-hairline pt-10 md:pt-12 space-y-6" data-testid="detail-you-might-love">
+          <div className="space-y-0.5">
+            <h2 className="font-display text-ink">{detailCopy.detailYouMightLove}</h2>
+            <p className="text-[14px] leading-[20px] text-secondary">{detailCopy.detailYouMightLoveSub}</p>
           </div>
-
           {similarPerfumes.length === 0 ? (
-            <p className="text-[14px] leading-[20px] text-secondary">
-              {fmt(translations[locale].productDetail.aromaSerupaKosong0, perfume.primary_family ?? '')}
-            </p>
+            <p className="text-[14px] leading-[20px] text-secondary">{detailCopy.detailYouMightLoveEmpty}</p>
           ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
-            {similarPerfumes
-              .map(rel => (
-                <div
-                  key={rel.id}
-                  onClick={() => onSelectPerfume(rel.id)}
-                  className="bg-card border border-hairline p-5 space-y-3 cursor-pointer hover:border-bar transition flex flex-col justify-between h-full"
-                >
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-[12px] text-secondary uppercase tracking-wider font-medium">
-                      <span>{rel.brand}</span>
-                      <span className="font-mono">{rel.concentration}</span>
-                    </div>
-                    <h3 className="font-sans text-[18px] leading-[24px] font-medium text-ink line-clamp-2 h-[48px]">
-                      {rel.name}
-                    </h3>
-                    {/* Pill keluarga + gender (referensi Dossier 15 Des
-                        2026). Kartu terkait tidak punya panel foto,
-                        jadi pill gender sejajar pill keluarga di blok
-                        teks, bukan di foto seperti kartu lain. */}
-                    {(rel.primary_family || rel.gender_label !== 'unknown') && (
-                      <div className="flex flex-wrap gap-1.5">
-                        <FamilyPill primaryFamily={rel.primary_family} />
-                        <GenderTextPill genderLabel={rel.gender_label} locale={locale} />
-                      </div>
-                    )}
-                    <p className="text-[12px] text-secondary line-clamp-1">{rel.top_notes}</p>
-                  </div>
-                  <div className="pt-3 flex justify-between items-baseline text-[12px] font-mono border-t border-hairline">
-                    {rel.origin && <span className="text-secondary">{rel.origin === 'ID' ? 'Lokal' : 'Global'}</span>}
-                    <span className="font-medium text-ink tabular-nums">{formatPriceOrNoData(rel.reference_price_idr, translations[locale].productDetail.hargaBelumTersedia, locale)}</span>
-                  </div>
-                </div>
-              ))}
-          </div>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {similarPerfumes.map(({ perfume: rel }) => renderRelatedCard(rel))}
+            </div>
           )}
+        </div>
+      )}
+
+      {/* ── SARAN LAYERING ── hanya dirender bila aturan kuadran
+          komplementer Edwards menghasilkan kandidat nyata yang
+          berbagi notes; dilabeli saran, bukan kurasi. */}
+      {allPerfumes && onSelectPerfume && layeringSuggestions.length > 0 && (
+        <div className="border-t border-hairline pt-10 md:pt-12 space-y-6" data-testid="detail-layering">
+          <div className="space-y-0.5">
+            <h2 className="font-display text-ink">{detailCopy.detailLayeringTitle}</h2>
+            <p className="text-[14px] leading-[20px] text-secondary">{detailCopy.detailLayeringSub}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+            {layeringSuggestions.map(suggestion => renderRelatedCard(
+              suggestion.perfume,
+              fmt(detailCopy.detailSharedNotes, suggestion.sharedNotes),
+              fmt(detailCopy.detailLayeringPair, suggestion.fromQuadrant, suggestion.toQuadrant),
+            ))}
+          </div>
         </div>
       )}
 
@@ -1318,7 +1518,7 @@ Ulasan & Piramida Aroma di Senstoria:`;
             </div>
           ))}
           <p className="text-[12px] text-secondary leading-relaxed">
-            {fmt(translations[locale].productDetail.sizeGuideAvailable, `${availableSizes.join(', ')} ml`)}
+            {fmt(detailCopy.sizeGuideAvailable, sizesForProduct.length > 0 ? `${sizesForProduct.join(', ')} ml` : detailCopy.detailSizeNoData)}
           </p>
           <button
             type="button"

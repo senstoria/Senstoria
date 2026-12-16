@@ -101,7 +101,7 @@ describe('P1 katalog — pemetaan seed → dokumen (migrasi)', () => {
     assert.strictEqual(toSeedPerfume(makeDoc({ id: 'prf_z', data_status: 'published' })).data_status, 'published');
   });
 
-  it('toSeedPerfume membuang field khusus PerfumeDoc (variants + affiliate); konsentrasi/origin yang tidak ada tetap tidak ada', () => {
+  it('toSeedPerfume membuang affiliate, meneruskan variants (pill ukuran Detail 15 Des 2026); konsentrasi/origin yang tidak ada tetap tidak ada', () => {
     const doc: PerfumeDoc = {
       ...makeDoc({ id: 'strip' }),
       concentration: undefined,
@@ -114,7 +114,7 @@ describe('P1 katalog — pemetaan seed → dokumen (migrasi)', () => {
       affiliate_tokopedia_url: 'https://tokopedia.com/product-x',
     };
     const seed = toSeedPerfume(doc);
-    assert.strictEqual('variants' in seed, false);
+    assert.deepEqual(seed.variants, doc.variants);
     assert.strictEqual('affiliate_shopee_url' in seed, false);
     assert.strictEqual('affiliate_tokopedia_url' in seed, false);
     assert.strictEqual(seed.concentration, undefined);

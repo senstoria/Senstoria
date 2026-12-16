@@ -1493,6 +1493,46 @@ export interface Translations {
     detailRowYear: string;
     detailRowBrandClaims: string;
     detailWriteReview: string;
+    detailSearchPill: string;
+    detailSearchAria: string;
+    detailShareProduct: string;
+    detailBagAria: string;
+    detailGalleryLabel: string;
+    detailGalleryPhoto: string;
+    detailGalleryNotes: string;
+    detailGallerySecondPhoto: string;
+    detailSlideOf: string;
+    detailMainNotes: string;
+    detailAccordionNotes: string;
+    detailAccordionAbout: string;
+    detailAccordionBuying: string;
+    detailAccordionFaq: string;
+    detailIntensityLabel: string;
+    detailIntensityLevel1: string;
+    detailIntensityLevel2: string;
+    detailIntensityLevel3: string;
+    detailIntensityLevel4: string;
+    detailIntensityNoData: string;
+    detailLongevityExpected: string;
+    detailLongevityNoData: string;
+    detailGenderRow: string;
+    detailBuyingFullSize: string;
+    detailBuyingDecant: string;
+    detailBuyingGated: string;
+    detailFaqQ1: string;
+    detailFaqA1: string;
+    detailFaqQ2: string;
+    detailFaqA2: string;
+    detailFaqQ3: string;
+    detailFaqA3: string;
+    detailYouMightLove: string;
+    detailYouMightLoveSub: string;
+    detailYouMightLoveEmpty: string;
+    detailLayeringTitle: string;
+    detailLayeringSub: string;
+    detailLayeringPair: string;
+    detailSharedNotes: string;
+    detailSizeNoData: string;
   };
   review: {
     tulisUlasanParfumKomunitas: string;
@@ -3456,6 +3496,46 @@ export const translations: Record<Locale, Translations> = {
       detailRowYear: 'Tahun rilis',
       detailRowBrandClaims: 'Klaim brand',
       detailWriteReview: 'Tulis Ulasan',
+      detailSearchPill: "Search",
+      detailSearchAria: "Cari di katalog",
+      detailShareProduct: "Bagikan produk",
+      detailBagAria: "Bag, {0} item",
+      detailGalleryLabel: "Galeri produk",
+      detailGalleryPhoto: "Foto produk",
+      detailGalleryNotes: "Panel notes aroma",
+      detailGallerySecondPhoto: "Foto produk kedua",
+      detailSlideOf: "Slide {0} dari {1}",
+      detailMainNotes: "Notes utama",
+      detailAccordionNotes: "Notes Aroma",
+      detailAccordionAbout: "Tentang",
+      detailAccordionBuying: "Info pembelian",
+      detailAccordionFaq: "Pertanyaan umum",
+      detailIntensityLabel: "Intensitas proyeksi",
+      detailIntensityLevel1: "Lembut",
+      detailIntensityLevel2: "Sedang",
+      detailIntensityLevel3: "Kuat",
+      detailIntensityLevel4: "Sangat kuat",
+      detailIntensityNoData: "Belum ada data intensitas",
+      detailLongevityExpected: "Daya tahan diperkirakan",
+      detailLongevityNoData: "Belum ada data daya tahan",
+      detailGenderRow: "Gender",
+      detailBuyingFullSize: "Botol full-size dibeli melalui tautan afiliasi marketplace resmi (Shopee/Tokopedia) di halaman ini — Senstoria tidak menjual botol full-size langsung.",
+      detailBuyingDecant: "Decant Try It First (5/10 ml) masuk ke Bag Senstoria untuk mencoba aroma sebelum membeli botol penuh.",
+      detailBuyingGated: "Checkout decant belum dibuka sampai pembayaran tersedia; Bag saat ini hanya ringkasan pilihanmu, belum ada pembayaran yang diproses.",
+      detailFaqQ1: "Apakah Senstoria menjual botol full-size?",
+      detailFaqA1: "Tidak. Botol full-size dibeli di marketplace melalui tautan afiliasi; harga dan ketersediaan mengikuti toko tujuan.",
+      detailFaqQ2: "Bisakah mencoba dulu sebelum membeli botol penuh?",
+      detailFaqA2: "Itu tujuan decant Try It First 5/10 ml di Bag. Checkout-nya dibuka setelah pembayaran tersedia.",
+      detailFaqQ3: "Dari mana harga referensi berasal?",
+      detailFaqA3: "Harga referensi dicatat dari sumber resmi brand bila tersedia dan ditampilkan apa adanya; bila belum ada, halaman ini menuliskannya sebagai belum tersedia.",
+      detailYouMightLove: "Kamu mungkin suka",
+      detailYouMightLoveSub: "Diurutkan dari keluarga aroma dan notes yang sama di katalog terbit.",
+      detailYouMightLoveEmpty: "Belum ada parfum terbit lain yang berbagi keluarga atau notes dengan aroma ini.",
+      detailLayeringTitle: "Saran layering",
+      detailLayeringSub: "Saran dari aturan keluarga komplementer roda Michael Edwards (Floral berpasangan Woody, Ambery berpasangan Fresh) yang berbagi notes — bukan kurasi, coba dulu di kulitmu.",
+      detailLayeringPair: "{0} + {1}",
+      detailSharedNotes: "{0} notes sama",
+      detailSizeNoData: "Ukuran belum ada data",
     },
     review: {
       tulisUlasanParfumKomunitas: "Tulis Ulasan Parfum Komunitas",
@@ -5810,6 +5890,46 @@ export const translations: Record<Locale, Translations> = {
       detailRowYear: 'Release year',
       detailRowBrandClaims: 'Brand claims',
       detailWriteReview: 'Write a Review',
+      detailSearchPill: "Search",
+      detailSearchAria: "Search the catalog",
+      detailShareProduct: "Share Product",
+      detailBagAria: "Bag, {0} items",
+      detailGalleryLabel: "Product gallery",
+      detailGalleryPhoto: "Product photo",
+      detailGalleryNotes: "Scent notes panel",
+      detailGallerySecondPhoto: "Second product photo",
+      detailSlideOf: "Slide {0} of {1}",
+      detailMainNotes: "Main Notes",
+      detailAccordionNotes: "Scent Notes",
+      detailAccordionAbout: "About",
+      detailAccordionBuying: "Buying info",
+      detailAccordionFaq: "FAQs",
+      detailIntensityLabel: "Projection intensity",
+      detailIntensityLevel1: "Soft",
+      detailIntensityLevel2: "Moderate",
+      detailIntensityLevel3: "Strong",
+      detailIntensityLevel4: "Very strong",
+      detailIntensityNoData: "No intensity data yet",
+      detailLongevityExpected: "Expected longevity",
+      detailLongevityNoData: "No longevity data yet",
+      detailGenderRow: "Gender",
+      detailBuyingFullSize: "Full-size bottles are bought through the official marketplace affiliate links (Shopee/Tokopedia) on this page — Senstoria does not sell full-size bottles directly.",
+      detailBuyingDecant: "Try It First decants (5/10 ml) go into your Senstoria Bag so you can try a scent before committing to a full bottle.",
+      detailBuyingGated: "Decant checkout is not open until payments are available; the Bag is currently only a summary of your picks, no payment is processed.",
+      detailFaqQ1: "Does Senstoria sell full-size bottles?",
+      detailFaqA1: "No. Full-size bottles are bought on the marketplace through affiliate links; price and availability follow the destination store.",
+      detailFaqQ2: "Can I try before buying a full bottle?",
+      detailFaqA2: "That is what Try It First 5/10 ml decants in the Bag are for. Their checkout opens once payments are available.",
+      detailFaqQ3: "Where does the reference price come from?",
+      detailFaqA3: "The reference price is recorded from the brand official source when available and shown as-is; when there is none, this page says it is not available.",
+      detailYouMightLove: "You might love",
+      detailYouMightLoveSub: "Ranked by shared fragrance family and notes in the published catalog.",
+      detailYouMightLoveEmpty: "No other published perfume shares a family or notes with this scent yet.",
+      detailLayeringTitle: "Layering suggestion",
+      detailLayeringSub: "Suggested by the complementary-family rule of the Michael Edwards wheel (Floral pairs with Woody, Ambery pairs with Fresh) among scents that share notes — not a curation, try it on your skin first.",
+      detailLayeringPair: "{0} + {1}",
+      detailSharedNotes: "{0} shared notes",
+      detailSizeNoData: "Size not available yet",
     },
     review: {
       tulisUlasanParfumKomunitas: "Write Fragrance Review",
