@@ -190,14 +190,13 @@ export function seedToPerfumeDoc(seed: SeedPerfume): PerfumeDoc {
  * catatan di PerfumeDoc; baris baru dari form selalu punya tier eksplisit.
  */
 export function toSeedPerfume(doc: PerfumeDoc): SeedPerfume {
-  const { photo_url: _photo_url, photo_verified: _photo_verified, season: _season, deletedAt: _deletedAt, created_at: _created_at, updated_at: _updated_at, variants: _variants, affiliate_shopee_url: _affiliate_shopee_url, affiliate_tokopedia_url: _affiliate_tokopedia_url, ...rest } = doc;
+  const { photo_url: _photo_url, photo_verified: _photo_verified, season: _season, deletedAt: _deletedAt, created_at: _created_at, updated_at: _updated_at, affiliate_shopee_url: _affiliate_shopee_url, affiliate_tokopedia_url: _affiliate_tokopedia_url, ...rest } = doc;
   void _photo_url;
   void _photo_verified;
   void _season;
   void _deletedAt;
   void _created_at;
   void _updated_at;
-  void _variants;
   void _affiliate_shopee_url;
   void _affiliate_tokopedia_url;
   return {

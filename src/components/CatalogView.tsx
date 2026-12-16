@@ -69,6 +69,10 @@ interface CatalogViewProps {
   // tautan asli (affiliateLinks). Tanpa tautan = tanpa tombol, tidak pernah
   // tombol mati/palsu. Mode ini juga menyembunyikan toggle Compare
   // (Bandingkan adalah navigasi ke halaman lain) dan mengganti judul header.
+  // Dari pill Search header Detail: kosongkan query + fokus input
+  // pencarian sekali saat mount, lalu beri tahu App untuk reset.
+  autoFocusSearch?: boolean;
+  onAutoFocusSearchConsumed?: () => void;
   affiliateMode?: boolean;
   affiliateLinks?: Record<string, AffiliateAvailability>;
 }
@@ -88,6 +92,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   reviewAverages,
   previewState = null,
   onClearPreview,
+  autoFocusSearch = false,
+  onAutoFocusSearchConsumed,
   affiliateMode = false,
   affiliateLinks = {},
 }) => {
@@ -113,6 +119,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   // Tahap 2 (§4): `?state=empty-filter` — pencarian awal yang tidak
   // cocok dengan apa pun; input tetap terisi dan bisa dihapus pengguna.
   const [searchQuery, setSearchQuery] = useState(previewState === 'empty-filter' ? 'zzzz' : (urlInitial?.q ?? ''));
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!autoFocusSearch) return;
+    setSearchQuery('');
+    searchInputRef.current?.focus();
+    onAutoFocusSearchConsumed?.();
+    // Sekali saat mount dari pill Search Detail saja.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [selectedCountries, setSelectedCountries] = useState<string[]>(urlInitial?.origins ?? []);
   const [selectedFamilies, setSelectedFamilies] = useState<string[]>(urlParams?.has('family') ? (urlInitial?.families ?? []) : (initialFilterFamily ? [initialFilterFamily] : []));
   const [selectedConcentrations, setSelectedConcentrations] = useState<string[]>(urlInitial?.concentrations ?? []);
@@ -1162,6 +1177,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         <div className="relative">
           <Search className="w-4 h-4 text-secondary absolute left-3.5 top-3.5 pointer-events-none" />
           <input
+            ref={searchInputRef}
             type="text"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}

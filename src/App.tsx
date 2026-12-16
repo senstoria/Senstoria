@@ -955,6 +955,9 @@ export default function App() {
   const [catalogFilterNote, setCatalogFilterNote] = useState<string | null>(null);
   const [catalogFilterBrand, setCatalogFilterBrand] = useState<string | null>(null);
   const [catalogFilterFamily, setCatalogFilterFamily] = useState<string | null>(null);
+  // Pill Search di header Detail (15 Des 2026): buka Katalog dengan
+  // query kosong + input pencarian terfokus (sekali, lalu dikonsumsi).
+  const [catalogSearchFocus, setCatalogSearchFocus] = useState(false);
 
   // Custom Perfumes added privately by user (CAB-04)
   const [customPerfumes, setCustomPerfumes] = useState<SeedPerfume[]>(() => {
@@ -2717,6 +2720,14 @@ export default function App() {
     setView('catalog');
   };
 
+  const handleOpenCatalogSearch = () => {
+    setCatalogFilterNote(null);
+    setCatalogFilterBrand(null);
+    setCatalogFilterFamily(null);
+    setCatalogSearchFocus(true);
+    setView('catalog');
+  };
+
   const handleFilterByFamily = (family: string) => {
     setCatalogFilterFamily(family);
     setCatalogFilterNote(null);
@@ -3899,6 +3910,8 @@ export default function App() {
               initialFilterNote={catalogFilterNote}
               initialFilterBrand={catalogFilterBrand}
               initialFilterFamily={catalogFilterFamily}
+              autoFocusSearch={catalogSearchFocus}
+              onAutoFocusSearchConsumed={() => setCatalogSearchFocus(false)}
               locale={locale}
               previewState={statePreview}
               onClearPreview={clearStatePreview}
@@ -3966,6 +3979,8 @@ export default function App() {
               onShareCopyFailed={() => showToast(translations[locale].productDetail.linkCopyFailed)}
               onAddToBag={() => handleAddToBag(selectedPerfume.id)}
               onOpenBag={() => setView('bag')}
+              onOpenCatalogSearch={handleOpenCatalogSearch}
+              bagCount={salesBagUnitCount(salesBag)}
               locale={locale}
               onGoToFinder={() => setView('finder')}
               previewState={statePreview}

@@ -38,6 +38,10 @@ export interface SeedPerfume {
   // Same convention as concentration and primary_family above.
   reference_price_idr?: number;
   reference_price_size_ml?: number;
+  // Varian harga/ukuran nyata (1–3 baris dari dokumen katalog, diteruskan
+  // toSeedPerfume). Absen = hanya ukuran referensi di atas yang diketahui;
+  // Detail tidak pernah mengarang ukuran standar lain.
+  variants?: { price_idr: number; size_ml: number }[];
   price_is_sample: boolean;
   price_checked_date?: string; // ISO date; only for verified official prices
   top_notes: string;
@@ -76,6 +80,9 @@ export interface SeedPerfume {
   // listing thumbnail, or a guess. This is NOT the manual-add
   // cover_image_data_url (device-local, see below).
   image_url?: string;
+  // Foto produk kedua terverifikasi (opsional). Absen = galeri Detail
+  // tidak menampilkan slide foto kedua.
+  image_url_2?: string;
   image_source?: string; // e.g. brand official product page URL
   image_checked_date?: string; // ISO date the photo + source were verified
   // Canonical occasion tags (schema vocabulary). Absent when the brand

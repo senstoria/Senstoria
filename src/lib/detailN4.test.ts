@@ -109,17 +109,11 @@ describe('Fase N4 — Detail (D1–D6, N-02/N-05/N-06, S6/Y5/J-12)', () => {
   // derivasi memfilter published, dan daftar serupa tiap produk
   // published (dihitung dengan aturan yang sama) tidak berisi draft.
   it('detail: Aroma Serupa hanya berisi parfum published', () => {
-    const similarBlock = detailSrc.slice(
-      detailSrc.indexOf('const similarPerfumes = useMemo('),
-      detailSrc.indexOf('const similarPerfumes = useMemo(') + 400
-    );
+    // 15 Des 2026: derivasi pindah ke rankYouMightLove (detailDossier),
+    // yang memfilter published — dikunci di detailDossier.test.ts.
     assert.ok(
-      similarBlock.includes("p.data_status === 'published'"),
-      'similarPerfumes harus memfilter baris published'
-    );
-    assert.ok(
-      detailSrc.includes('perfume.primary_family && ('),
-      'seksi Aroma Serupa tetap dijaga oleh primary_family di render'
+      detailSrc.includes('rankYouMightLove(perfume, allPerfumes ?? [])'),
+      'similarPerfumes harus dari rankYouMightLove'
     );
     for (const p of PUBLISHED_PERFUMES) {
       const similar = SEED_PERFUMES.filter(
@@ -179,14 +173,17 @@ describe('Fase N4 — Detail (D1–D6, N-02/N-05/N-06, S6/Y5/J-12)', () => {
     assert.ok(detailSrc.includes('border-wishlist'), 'border wishlist tidak dipakai');
   });
 
-  it('F3: top bar contains Back and Wishlist, with Compare and Share below the purchase controls', () => {
+  it('F3 (15 Des 2026): header Detail back/Search/Share/bag/wishlist di atas galeri, Compare di bawah CTA', () => {
     const hero = detailSrc.indexOf('data-testid="detail-gallery"');
     const addToBag = detailSrc.indexOf('data-testid="detail-add-to-bag"');
     assert.ok(hero > 0 && addToBag > hero);
     assert.ok(detailSrc.indexOf('onClick={onBackToCatalog}') < hero);
     assert.ok(detailSrc.indexOf('onClick={onToggleWishlist}') < hero);
     assert.ok(detailSrc.indexOf('onClick={onToggleCompare}') > addToBag);
-    assert.ok(detailSrc.indexOf('onClick={handleShare}') > addToBag);
+    // Share kini di header (founder 15 Des 2026), sebelum galeri.
+    assert.ok(detailSrc.indexOf('onClick={handleShare}') < hero);
+    assert.ok(detailSrc.includes('detail-search-pill'));
+    assert.ok(detailSrc.includes('detail-bag-button'));
   });
 
   // Item 4 (D6 — N-06): track slider hanya dirender bila ada ulasan
@@ -208,10 +205,10 @@ describe('Fase N4 — Detail (D1–D6, N-02/N-05/N-06, S6/Y5/J-12)', () => {
   });
 
   // Item 3 (D5): accordion hanya berisi field seed yang ada.
-  it('D5: accordion "Lihat Detail Produk" dengan baris kondisional', () => {
-    assert.ok(detailSrc.includes('productDetailsTitle'));
+  it('D5 (15 Des 2026): akordeon Tentang menggantikan "Lihat Detail Produk", baris kondisional', () => {
+    assert.ok(detailSrc.includes('detailAccordionAbout'));
     assert.ok(detailSrc.includes('data-testid="detail-product-details"'));
-    assert.ok(detailSrc.includes('aria-expanded={isDetailsOpen}'));
+    assert.ok(detailSrc.includes('aria-expanded={open}'));
     assert.ok(detailSrc.includes('perfume.primary_family &&'));
     assert.ok(detailSrc.includes('perfume.release_year &&'));
     assert.ok(detailSrc.includes('perfume.brand_claims &&'));
@@ -239,7 +236,9 @@ describe('Fase N4 — Detail (D1–D6, N-02/N-05/N-06, S6/Y5/J-12)', () => {
   // menampilkan concentration bila ada (tanpa "undefined ·"), ukuran ml
   // tetap selalu tampil.
   it('D1/D5: info konsentrasi + ukuran ml tampil di header Detail', () => {
-    assert.ok(detailSrc.includes("{perfume.concentration ? `${perfume.concentration} · ` : ''}{perfume.reference_price_size_ml} ml"));
-    assert.ok(!detailSrc.includes('{perfume.concentration} · {perfume.reference_price_size_ml} ml'));
+    // 15 Des 2026: meta dari sizesForProduct (varian/reference) supaya
+    // sepakat dengan pill ukuran — mis. "EDP · 200 ml" + pill 200.
+    assert.ok(detailSrc.includes('data-testid="detail-meta-line"'));
+    assert.ok(detailSrc.includes('sizesForProduct.length > 0 ? `${selectedSize} ml`'));
   });
 });
